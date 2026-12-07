@@ -17,6 +17,7 @@ $gj_modules = array(
 	'content',        // Public guide data and REST endpoints.
 	'content-formatting', // Helpers for links in editor-authored content.
 	'site-data', // Build interactive discovery data from WordPress.
+	'popularity', // Anonymous destination visit counts and homepage ranking.
 	'templates',         // Server-rendered pages and browser enhancement data.
 	'internal-links', // Related guides and contextual links.
 	'blog',           // Native categories and related article navigation.

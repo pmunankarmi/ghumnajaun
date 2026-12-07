@@ -1785,6 +1785,9 @@ msgstr "नगरकोटका डाँडामाथि बिहानक�
 msgid "Morning in Chitlang"
 msgstr "चित्लाङमा बिहान"
 
+msgid "Most visited destinations"
+msgstr "सबैभन्दा धेरै हेरिएका गन्तव्यहरू"
+
 msgid "Mountain ranges from Dhulikhel"
 msgstr "धुलिखेलबाट देखिने हिमशृङ्खला"
 
@@ -2243,6 +2246,9 @@ msgstr "फेरि प्रयास गर्नुअघि 15 मिने
 
 msgid "Pond at Balaju Baisdhara Park"
 msgstr "बालाजु बाइसधारा पार्कको पोखरी"
+
+msgid "Popular destinations"
+msgstr "लोकप्रिय गन्तव्यहरू"
 
 msgid "Pottery Square in Bhaktapur"
 msgstr "भक्तपुरको कुम्हाले टोल"

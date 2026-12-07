@@ -2,6 +2,7 @@
 /** Home. @package Ghumnajaun */
 defined( 'ABSPATH' ) || exit;
 $data = gj_site_data();
+$most_visited = gj_most_visited_destinations( $data );
 $banner_place = $data['bannerPlaces'][0] ?? '';
 ?>
 <section data-screen="home">
@@ -63,6 +64,24 @@ $banner_place = $data['bannerPlaces'][0] ?? '';
 		</a>
 	</div>
 	<div class="body home-content container-xl">
+		<section class="featured" aria-labelledby="gj-popular-heading">
+			<div class="flex-heading" data-reveal="fade-up">
+				<div>
+					<p class="eyebrow"><?php esc_html_e( 'EXPLORE NEARBY', 'ghumnajaun' ); ?></p>
+					<h2 id="gj-popular-heading"><?php echo esc_html( $most_visited ? __( 'Most visited destinations', 'ghumnajaun' ) : __( 'Popular destinations', 'ghumnajaun' ) ); ?></h2>
+				</div>
+				<a class="page-link" data-filter="All" href="<?php echo esc_url( gj_home_url( '/explore/' ) ); ?>">
+					<?php esc_html_e( 'View all places', 'ghumnajaun' ); ?>
+					<span aria-hidden="true" class="link-arrow">↗</span>
+				</a>
+			</div>
+			<div
+				class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 place-row"
+				id="gj-featured"
+			>
+				<?php echo gj_destination_cards_html( $most_visited ?: $data['featured'], $data ); ?>
+			</div>
+		</section>
 		<?php if ( ! gj_is_nepali() && gj_option( 'home_intro' ) ) : ?>
 		<section aria-label="Plan a trip near Kathmandu">
 			<p><?php echo esc_html( gj_option( 'home_intro' ) ); ?></p>
@@ -79,24 +98,7 @@ $banner_place = $data['bannerPlaces'][0] ?? '';
 				<?php get_template_part( 'template-parts/home/cities', null, array( 'data' => $data ) ); ?>
 			</div>
 		</section>
-		<section class="featured">
-			<div class="flex-heading" data-reveal="fade-up">
-				<div>
-					<p class="eyebrow"><?php esc_html_e( 'EXPLORE NEARBY', 'ghumnajaun' ); ?></p>
-					<h2><?php esc_html_e( 'Day trips from Kathmandu Valley', 'ghumnajaun' ); ?></h2>
-				</div>
-				<a class="page-link" data-filter="All" href="<?php echo esc_url( gj_home_url( '/explore/' ) ); ?>">
-					<?php esc_html_e( 'View all places', 'ghumnajaun' ); ?>
-					<span aria-hidden="true" class="link-arrow">↗</span>
-				</a>
-			</div>
-			<div
-				class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 place-row"
-				id="gj-featured"
-			>
-				<?php echo gj_destination_cards_html( $data['featured'], $data ); ?>
-			</div>
-		</section>
+
 		<?php
 		// Keep the English trip shortlist editable in the native homepage editor.
 		if ( ! gj_is_nepali() && trim( get_post_field( 'post_content', get_queried_object_id() ) ) ) : ?>
