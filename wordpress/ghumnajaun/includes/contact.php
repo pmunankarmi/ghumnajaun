@@ -8,9 +8,6 @@
 
 defined( 'ABSPATH' ) || exit;
 require_once __DIR__ . '/contact-submissions.php';
-function gj_contact_form() {
-	get_template_part( 'template-parts/contact-form' );
-}
 add_action( 'wp_ajax_gj_contact', 'gj_send_contact' );
 add_action( 'wp_ajax_nopriv_gj_contact', 'gj_send_contact' );
 function gj_send_contact() {
@@ -42,6 +39,7 @@ function gj_send_contact() {
 
 	set_transient( $key, $count + 1, 15 * MINUTE_IN_SECONDS );
 	$submission_id = gj_save_contact_submission( $name, $email, $subject, $body );
+
 	if ( is_wp_error( $submission_id ) ) {
 		wp_send_json_error( array( 'message' => 'Unable to save your message. Please try again.' ), 503 );
 	}
@@ -59,13 +57,14 @@ function gj_send_contact() {
 	add_action( 'phpmailer_init', $configure_sender, PHP_INT_MAX );
 	try {
 		$sent = wp_mail(
-			gj_option( 'contact_recipient', get_option( 'admin_email' ) ),
+			( get_field( 'contact_recipient', 'option' ) ?: get_option( 'admin_email' ) ),
 			'Ghumna Jaun: ' . $subject,
 			$name . "\n" . $email . "\n\n" . $body,
 			array( 'From: Ghumna Jaun <' . $sender . '>', 'Reply-To: ' . $email )
 		);
 	} finally {
 		remove_action( 'phpmailer_init', $configure_sender, PHP_INT_MAX );
+
 		// WordPress reuses PHPMailer: do not leak the contact envelope into other mail.
 		if ( $mailer_state ) {
 			$mailer_state['mailer']->Sender = $mailer_state['sender'];

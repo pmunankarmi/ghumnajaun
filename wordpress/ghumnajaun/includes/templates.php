@@ -7,14 +7,6 @@
  */
 defined( 'ABSPATH' ) || exit;
 
-/** Capture a reusable template when a caller needs its markup as a string. */
-function gj_template_html( $slug, $args = array() ) {
-	ob_start();
-	get_template_part( 'template-parts/' . $slug, null, $args );
-
-	return ob_get_clean();
-}
-
 function gj_card_image_sizes() {
 	return '(max-width:575px) calc(100vw - 32px), (max-width:991px) calc(50vw - 32px), 360px';
 }
@@ -54,24 +46,6 @@ function gj_photo_image( $photo, $attributes = array() ) {
 	echo '>';
 }
 
-function gj_destination_cards_html( $names, $data = null, $distances = null ) {
-	$data = $data ?? gj_site_data();
-	$places = array();
-
-	foreach ( $data['places'] as $place ) {
-		$places[$place[0]] = $place;
-	}
-
-	return gj_template_html( 'cards/destinations', array( 'names' => $names, 'places' => $places, 'data' => $data, 'distances' => $distances ) );
-}
-
-function gj_article_cards_html( $limit = 0 ) {
-	$data = gj_site_data();
-	$posts = $limit ? array_slice( $data['blogPosts'], 0, $limit ) : $data['blogPosts'];
-
-	return gj_template_html( 'cards/articles', array( 'posts' => $posts, 'data' => $data ) );
-}
-
 function gj_family_destinations() {
 	$query = array(
 		'post_type' => 'destination',
@@ -90,16 +64,6 @@ function gj_family_destinations() {
 	}
 
 	return array_map( fn ( $post ) => gj_canonical_title( $post->ID ), get_posts( $query ) );
-}
-
-function gj_home_heading() {
-	$title = gj_option( 'home_title', 'Where shall we go today?' );
-
-	if ( $title === 'Where shall we go today?' && ! gj_is_nepali() ) {
-		return 'Where shall we<br>go today?';
-	}
-
-	return esc_html( gj_display_label( $title ) );
 }
 
 function gj_query_text( $key ) {
@@ -194,29 +158,8 @@ function gj_destination_listing( $data ) {
 	);
 }
 
-function gj_destination_context( $id ) {
-	$data = gj_site_data();
-	$name = gj_canonical_title( $id );
-
-	return array(
-
-		'id' => $id,
-
-		'data' => $data,
-
-		'name' => $name,
-
-		'details' => $data['tripDetails'][$name] ?? array(),
-
-		'guide' => $data['destinationGuides'][$name] ?? array(),
-
-		'map_url' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( gj_value( 'address', $id, $name ) ),
-
-	);
-}
-
 function gj_related_destinations( $id ) {
-	$ids = gj_value( 'related', $id, array() );
+	$ids = ( get_field( 'related', $id ) ?: array() );
 
 	if ( ! $ids ) {
 		$ids = get_posts( array(

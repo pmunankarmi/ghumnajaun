@@ -10,6 +10,6 @@ defined( 'ABSPATH' ) || exit;
 		class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 place-row"
 		id="gj-blog-posts"
 	>
-		<?php echo gj_article_cards_html(); ?>
+		<?php get_template_part( 'template-parts/cards/articles' ); ?>
 	</div>
 </section>

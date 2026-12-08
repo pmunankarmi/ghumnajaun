@@ -2,14 +2,18 @@
 /** Cards articles. @package Ghumnajaun */
 defined( 'ABSPATH' ) || exit;
 
-foreach ( $args['posts'] as $post ) :
+$data = $args['data'] ?? gj_site_data();
+$limit = (int) ( $args['limit'] ?? 0 );
+$posts = $limit ? array_slice( $data['blogPosts'], 0, $limit ) : $data['blogPosts'];
+
+foreach ( $posts as $post ) :
 
 	$post_id = $post['id'];
 
 	if ( is_category() && ! has_category( get_queried_object_id(), $post_id ) ) {
 		continue;
 	}
-	$photo = $args['data']['photos'][$post['photo']] ?? null;
+	$photo = $data['photos'][$post['photo']] ?? null;
 	?>
 <div class="col" data-reveal="fade-up">
 	<a class="place page-link blog-card" href="<?php echo esc_url( get_permalink( $post_id ) ); ?>">

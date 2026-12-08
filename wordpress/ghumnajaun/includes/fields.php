@@ -29,6 +29,8 @@ add_action( 'acf/init', function () {
 	};
 	$fields = array(
 
+		$field( 'section_overview', 'Overview and hero', 'accordion', array( 'open' => 1, 'multi_expand' => 0 ) ),
+
 		$field( 'card_label', 'Card subtitle' ),
 
 		$field( 'address', 'Address' ),
@@ -39,23 +41,7 @@ add_action( 'acf/init', function () {
 
 		$field( 'guide_location', 'Guide location label' ),
 
-		$field( 'destination_description', 'About this destination', 'wysiwyg' ),
-
-		$field( 'history', 'History', 'wysiwyg' ),
-
-		$field( 'history_source_title', 'History source name' ),
-
-		$field( 'history_source_url', 'History source URL', 'url' ),
-
-		$field( 'feature_image', 'Guide feature photo', 'image', array( 'return_format' => 'id' ) ),
-
-		$field( 'feature_caption', 'Feature photo caption' ),
-
-		$row( 'guide_links', 'Guide references', array( $field( 'guide_link_label', 'Link label' ), $field( 'guide_link_url', 'URL', 'url' ) ) ),
-
 		$field( 'hero_image', 'Hero banner image', 'image', array( 'return_format' => 'id', 'instructions' => 'Optional wide image for the hero. Leave empty to use the destination gallery slider.' ) ),
-
-		$field( 'gallery', 'Photo gallery', 'gallery', array( 'return_format' => 'id' ) ),
 
 		$row( 'facts', 'Visit facts', array(
 
@@ -68,6 +54,33 @@ add_action( 'acf/init', function () {
 			$field( 'fact_note_url', 'Note link', 'url' )
 
 		) ),
+
+		$field( 'section_visitor_information', 'Quick Visitor Information', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'quick_info_heading', 'Visitor information heading', 'text', array( 'placeholder' => 'Quick Visitor Information', 'instructions' => 'Optional. Leave empty to use Quick Visitor Information.' ) ),
+
+		$row( 'quick_info', 'Visitor information rows', array(
+			$field( 'quick_info_label', 'Visitor information label', 'text', array( 'required' => 1 ) ),
+			$field( 'quick_info_value', 'Details (include units)', 'text', array( 'required' => 1 ) ),
+		) ),
+
+		$field( 'quick_info_note', 'Visitor information note', 'textarea', array( 'rows' => 2 ) ),
+
+		$field( 'section_important_notice', 'Important Notice / Caution', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'important_notice_heading', 'Notice heading', 'text', array( 'placeholder' => 'Important Notice', 'instructions' => 'Optional. Leave empty to use Important Notice.' ) ),
+
+		$field( 'important_notice_content', 'Notice content', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Add important restrictions, closures or cautions for this destination. A highlighted notice appears above About this destination when content is entered. Leave empty to hide it.' ) ),
+
+		$field( 'section_about', 'About this destination', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'about_heading', 'About section heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'About this destination' ) ),
+
+		$field( 'destination_description', 'About this destination', 'wysiwyg' ),
+
+		$field( 'section_activities', 'Things to do', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'things_heading', 'Things to do heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Things to do' ) ),
 
 		$row( 'stops', 'Things to do', array(
 
@@ -83,13 +96,63 @@ add_action( 'acf/init', function () {
 
 		) ),
 
+		$field( 'feature_image', 'Guide feature photo', 'image', array( 'return_format' => 'id' ) ),
+
+		$field( 'feature_caption', 'Feature photo caption' ),
+
+		$row( 'guide_links', 'Guide references', array( $field( 'guide_link_label', 'Link label' ), $field( 'guide_link_url', 'URL', 'url' ) ) ),
+
+		$field( 'section_best_time', 'Best Time to Visit', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'best_time_heading', 'Best time section heading', 'text', array( 'placeholder' => 'Best Time to Visit', 'instructions' => 'Optional. Enter a destination-specific heading, or leave empty to use Best Time to Visit. The page title is not added automatically.' ) ),
+
+		$field( 'best_time_content', 'Best time to visit content', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Add the best seasons, time of day or festival timing. This section appears after Things to do when content is entered.' ) ),
+
+		$field( 'section_travel_tips', 'Visitor Information and Travel Tips', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'travel_tips_heading', 'Visitor information and travel tips heading', 'text', array( 'placeholder' => 'Visitor Information and Travel Tips', 'instructions' => 'Optional. Leave empty to use Visitor Information and Travel Tips.' ) ),
+
+		$field( 'travel_tips_content', 'Visitor information and travel tips content', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Add practical visitor information and travel tips. This section appears after Best Time to Visit when content is entered.' ) ),
+
+		$field( 'section_history', 'History', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'history_heading', 'History section heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'History' ) ),
+
+		$field( 'history', 'History', 'wysiwyg' ),
+
+		$field( 'history_source_title', 'History source name' ),
+
+		$field( 'history_source_url', 'History source URL', 'url' ),
+
+		$field( 'section_video', 'Video', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'video_title', 'Video heading' ),
+
+		$field( 'video_intro', 'Video introduction', 'textarea' ),
+
+		$field( 'video_url', 'Video URL', 'url' ),
+
+		$field( 'section_gallery', 'Photo gallery', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'gallery_heading', 'Photo gallery heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Photo gallery' ) ),
+
+		$field( 'gallery', 'Photo gallery', 'gallery', array( 'return_format' => 'id' ) ),
+
+		$field( 'section_visit', 'Plan your visit', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'visit_heading', 'Visit planning heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Plan your visit' ) ),
+
 		$field( 'visit_notes', 'Plan your visit', 'wysiwyg' ),
+
+		$field( 'facilities', 'Facilities and accessibility', 'textarea' ),
+
+		$field( 'section_transport', 'Getting there', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'transport_heading', 'Getting there heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Getting there' ) ),
 
 		$field( 'bus', 'By bus', 'textarea' ),
 
 		$field( 'car', 'By car or taxi', 'textarea' ),
-
-		$field( 'facilities', 'Facilities and accessibility', 'textarea' ),
 
 		$field( 'bus_source_label', 'Bus reference label' ),
 
@@ -99,19 +162,11 @@ add_action( 'acf/init', function () {
 
 		$field( 'transport_pin_query', 'Transport stop map query' ),
 
+		$field( 'section_dining', 'Eat and stay', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'eat_stay_heading', 'Food and accommodation heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Eat & stay' ) ),
+
 		$field( 'meal_note', 'Eat and stay introduction', 'textarea' ),
-
-		$row( 'day_plan', 'Day plan', array(
-
-			$field( 'stage_title', 'Stage' ),
-
-			$field( 'stage_description', 'Description', 'textarea' ),
-
-			$field( 'stage_link_label', 'Linked text' ),
-
-			$field( 'stage_link_url', 'Link destination' )
-
-		) ),
 
 		$row( 'dining_stays', 'Eat and stay', array(
 
@@ -129,21 +184,53 @@ add_action( 'acf/init', function () {
 
 		) ),
 
+		$field( 'section_day_plan', 'Day plan and nearby stops', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'day_plan_heading', 'Day plan heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Make a day of it' ) ),
+
+		$row( 'day_plan', 'Day plan', array(
+
+			$field( 'stage_title', 'Stage' ),
+
+			$field( 'stage_description', 'Description', 'textarea' ),
+
+			$field( 'stage_link_label', 'Linked text' ),
+
+			$field( 'stage_link_url', 'Link destination' )
+
+		) ),
+
 		$field( 'nearby_note', 'Nearby stops note', 'textarea' ),
 
-		$row( 'nearby_stops', 'Nearby stops', array( $field( 'nearby_label', 'Name' ), $field( 'nearby_url', 'Map or guide URL', 'url' ) ) ),
+		$row( 'nearby_stops', 'Nearby stops', array(
+			$field( 'nearby_label', 'Name' ),
+			$field( 'nearby_image', 'Photo', 'image', array( 'return_format' => 'id', 'instructions' => 'Optional. Leave empty to use the linked destination’s featured image.' ) ),
+			$field( 'nearby_description', 'Description', 'textarea', array( 'rows' => 3, 'instructions' => 'Optional. Leave empty to use a short excerpt from the linked destination.' ) ),
+			$field( 'nearby_url', 'Map or guide URL', 'url' ),
+		) ),
+
+		$field( 'section_faq', 'Frequently asked questions', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'faq_heading', 'FAQ section heading', 'text', array( 'instructions' => 'Optional. Leave empty to show Frequently asked questions.', 'placeholder' => 'Frequently asked questions' ) ),
+
+		$row( 'faqs', 'Destination FAQs', array(
+			$field( 'faq_question', 'Question', 'text', array( 'required' => 1 ) ),
+			$field( 'faq_answer', 'Answer', 'wysiwyg', array( 'required' => 1, 'toolbar' => 'basic', 'media_upload' => 0 ) ),
+		) ),
+
+		$field( 'section_sources', 'Sources and verification', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
 
 		$row( 'sources', 'Sources', array( $field( 'source_title', 'Source name' ), $field( 'source_url', 'URL', 'url' ) ) ),
 
 		$field( 'verification_date', 'Last verified', 'date_picker', array( 'return_format' => 'Y-m-d' ) ),
 
-		$field( 'video_title', 'Video heading' ),
+		$field( 'section_related', 'Related destinations', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
 
-		$field( 'video_intro', 'Video introduction', 'textarea' ),
+		$field( 'related_heading', 'Related destinations heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Related destinations' ) ),
 
-		$field( 'video_url', 'Video URL', 'url' ),
+		$field( 'related', 'Related destinations', 'relationship', array( 'post_type' => array( 'destination' ), 'return_format' => 'id' ) ),
 
-		$field( 'related', 'Related destinations', 'relationship', array( 'post_type' => array( 'destination' ), 'return_format' => 'id' ) )
+		$field( 'sections_end', '', 'accordion', array( 'endpoint' => 1 ) ),
 
 	);
 	gj_add_field_group( array(

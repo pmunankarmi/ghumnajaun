@@ -7,13 +7,13 @@ Ghumna Jaun is a native classic WordPress theme. WordPress, the existing ACF Pro
 | Change | Source |
 | --- | --- |
 | Header, branding and site controls | `header.php` |
-| Main navigation and search dialog | `template-parts/navigation.php`, `template-parts/search-dialog.php` |
-| Homepage | `front-page.php`, `template-parts/home.php` |
+| Main navigation and search dialog | `header.php` |
+| Homepage | `front-page.php` |
 | Destination archive and filters | `archive-destination.php`, `template-parts/explore.php` |
-| Destination guide | `single-destination.php`, `template-parts/destination.php` |
-| Individual guide sections | `template-parts/destination/` |
+| Destination guide structure, jumps and photo dialog | `single-destination.php` |
+| Destination sections and their ACF reads | `template-parts/destination/` |
 | Blog index and category archives | `home.php`, `category.php`, `template-parts/blog.php` |
-| Blog article | `single.php`, `template-parts/post.php` |
+| Blog article | `single.php` |
 | Editorial pages and contact form placement | `page.php` |
 | FAQ disclosures | `page-faq.php` |
 | Footer | `footer.php` |
@@ -29,11 +29,55 @@ Ghumna Jaun is a native classic WordPress theme. WordPress, the existing ACF Pro
 
 ## Native templates and content
 
-WordPress selects the root PHP template through its normal template hierarchy. Shared sections load with `get_template_part()`. The server renders the page content; JavaScript adds search suggestions, filters, sliders, photo dialogs, section tracking and optional embeds.
+WordPress selects the root PHP template through its normal template hierarchy. The homepage layout is in `front-page.php`. The destination template loads seven substantial section templates using ordinary `get_template_part()` calls: hero, things to do, history and video, gallery, plan your visit (including transport), eat and stay, and day plan. Each section reads its own ACF fields directly. Shared cards and blog/explore layouts remain reusable template parts. Single-use navigation, search, social icons, contact form and dialog markup lives in the template that owns it. The server renders the page content; JavaScript adds search suggestions, filters, sliders, photo dialogs, section tracking and optional embeds.
 
 There is no runtime `views/` or `data/` directory. Destinations, page bodies, articles, photos, categories and settings come from the database. Historical import fixtures remain outside the theme in `tools/data/legacy-theme/`; releases do not import or overwrite content.
 
 Native `.po` and `.mo` translation catalogs live in `languages/`. The browser dictionary is generated from the same reviewed Nepali labels. English and Nepali content retains the existing linked Polylang workflow.
+
+## ACF: where content is defined and read
+
+ACF Pro provides `get_field()`; the theme does not define it. `includes/fields.php` registers the fields and options, while `includes/languages.php` keeps the existing English/Nepali formatting and linked translations.
+
+- `front-page.php`: reads `home_title`, `home_eyebrow` and `home_intro` using `get_field( 'field_name', 'option' )`.
+- `single-destination.php`: reads the fields needed for section navigation and directions.
+- `template-parts/destination/`: sections call `get_field( 'field_name', get_the_ID() )` (using a local `$destination_id`) and loop through named repeater subfields directly. For example, `hero.php` reads `facts`, `things-to-do.php` reads `stops`, and `eat-and-stay.php` reads `dining_stays`.
+- `includes/site-data.php`: builds the shared JSON data used by interactive search, filters, sliders and cards. Destination page copy no longer comes through this adapter.
+- `includes/content.php`: supplies the existing public destination REST endpoints, including guide fields and image credits.
+
+There are no `gj_value()`, `gj_option()`, `gj_template_html()` or card-rendering wrapper functions. Shared card markup is loaded directly with `get_template_part()`. Native post content, titles, excerpts and attachments use WordPress functions. ACF Pro remains a required dependency.
+
+For a future Flutter app, the existing API routes are `/wp-json/ghumnajaun/v1/destinations`, `/destinations/{id}`, `/search` and `/filters` under the same namespace. The app supplies its own UI; PHP templates are website-only. App API behavior still needs end-to-end validation. Keep app-critical content registration and endpoints in a plugin when developing the app so they survive a theme change.
+
+## Destination section headings and activity photos
+
+Edit a destination and open **Destination guide**. Fields are grouped in native ACF accordions. Overview and hero opens by default; other sections start collapsed and open one at a time. Each section heading sits immediately above its related content fields, in the same order as the frontend: About, Things to do, History, Video, Photos, Visit planning, Getting there, Food and accommodation, Day plan and Related destinations. Each heading uses a single-line English/Nepali field pair. Headings never use the page title. Empty fields show standard labels such as “About this destination” and “Things to do”; the “On this page” navigation keeps its short, fixed translated labels independently of the editable headings. The existing Video heading field controls the vlog title.
+
+The History WYSIWYG field renders its complete sanitized content, including paragraphs, headings, lists and links. It is never reduced to the first paragraph.
+
+Above 700px, the Things to do photo panel sticks below the header and section navigation. Its photo and caption follow the activity being read while scrolling in either direction. At mobile widths it uses the original static image in the stacked layout. Activity photos come from the existing Things to do repeater; no additional image fields are required.
+
+Destination introduction text fills the content container, with the directions button below it. About and History copy also fill the container. Text-only sections and meal cards fill the available width. Plan your visit retains two columns of cards on desktop, and the day plan sits beside Nearby stops. These paired layouts stack on mobile; image and map layouts keep their visual columns.
+
+## FAQs for individual destinations
+
+In **Destinations → Edit → Destination guide**, open the **Frequently asked questions** accordion. The **FAQ section heading** sits directly above **Destination FAQs**. Add a question and formatted answer for each row. The existing English/Nepali field pairs and Polylang synchronization apply to these fields too. The heading never uses the page title.
+
+Complete FAQ rows appear as native expandable questions after the day plan, with a short **FAQs** navigation link. Destinations without complete questions and answers show neither the section nor its navigation link. The separate site-wide FAQ page is unchanged. The public destination API includes the new ACF fields for future app use.
+
+## Quick Visitor Information
+
+Edit **Destination guide → Quick Visitor Information** to change the heading, two-column table rows and note. Labels and values use single-line inputs, with units in the same value field. The section appears directly after the introduction and directions button and is hidden when no complete rows are saved. English and Nepali values use the existing linked translation workflow.
+
+## Best time and visitor tips
+
+**Destination guide → Important Notice / Caution** provides an optional heading and full editor in English/Nepali. Enter content to display an amber notice with a caution icon above About this destination. Empty notices stay hidden. The notice uses contrasting colors in both light and dark themes and fills the available width on mobile.
+
+Every destination has **Best Time to Visit** and **Visitor Information and Travel Tips** accordions under **Destination guide**. Each contains an optional single-line heading and a content editor, with English/Nepali field pairs. Enter content to show a full-width H2 section after Things to do, in that order. Empty sections and their navigation links stay hidden. Headings use the entered text or their standard label, without adding the page title. Existing destination content is not changed.
+
+## Nearby stop images and descriptions
+
+In **Destination guide → Day plan and nearby stops → Nearby stops**, each row has a Name, Photo, Description and Map or guide URL. Photo and description are optional: linked published destinations supply their featured image and a short excerpt when the overrides are empty. External map links use only the image and description you enter. Descriptions have English/Nepali field pairs; photos use a shared attachment. Nearby rows use a landscape thumbnail, destination name, short description and a separate Explore destination link. The day plan remains on the left and nearby stops on the right on desktop.
 
 ## Styles and assets
 
@@ -58,11 +102,21 @@ Use the existing PHP formatter with the repository configuration, check PHP synt
 Before publishing, check desktop and mobile pages in both languages, including search, filters, origin changes, photo dialogs, theme switching, map/video consent, article categories and contact validation. Never send a real contact message as an automated test.
 
 
-## Destination galleries and selected heroes
+## Analytics business events
 
-The destination Photo gallery uses the existing ACF gallery with native Media captions and a deduplicated full-screen viewer. An optional Hero banner image keeps a selected wide photo separate from portrait gallery images; leaving it empty retains the existing gallery slider. The description and video heading/introduction remain editable bilingual ACF fields. Video content is hidden until a URL is set.
+Site Kit owns the GA4 tag (`G-6L88WJ5X6E`). The theme loads `assets/analytics.js` only for signed-out visitors, matching Site Kit's logged-in exclusion. It never creates a replacement tag or changes consent settings.
 
-Tools → Karya Binayak update is an explicit, administrator-only import of the reviewed 26 November 2026 content and photo bundle. It verifies file hashes and linked destination records, saves private backups on affected posts, maps Media and post IDs on the current site, and records completion to prevent repeat writes. It updates only the linked Karya Binayak destinations and creates linked companion articles as drafts. The current video URL, other destinations and site settings are preserved. Original image copies contain no EXIF/GPS data; third-party photos retain their recorded source and license.
+- `get_directions`: one event per click on either `[data-trip-directions]` link. Parameters: `destination_name` (canonical shared name), `button_location` (`guide_header` or `mobile_bar`), and `page_language`.
+- `contact_submit`: one event after an HTTP-success response containing `success: true` from the contact endpoint. Topic is captured before resetting the form and mapped to an allowlisted category. Names, email addresses, message text and map URLs are not event parameters.
+
+Both names are marked as GA4 key events, once per event, without an invented monetary value. Do not create a second GA4 event rule based on these same events. `form_submit` remains an engagement signal, not a successful enquiry. The form reads its endpoint with `getAttribute('action')` because its hidden WordPress `action` input shadows `form.action`.
+
+Verification scripts and evidence are in `analytics-tracking/` at the repository root. The browser fixture serves copies of public page HTML with simulated contact responses; it sends no email. Fixture-only events use `debug_mode` and `analytics_test`. Production events do not set those flags. Final inbox delivery was not tested.
+
+
+## Contact sender identity
+
+Contact mail uses `Ghumna Jaun <noreply@ghumnajaun.com>` as the From address and the existing monitored `hello@ghumnajaun.com` mailbox as the SMTP envelope sender. The visitor's validated address is used only for Reply-To. This is scoped to the contact send operation; the PHPMailer hook and prior envelope sender are restored afterward, including delivery failures. Existing host MailChannels routing and DKIM signing remain in use. No SMTP secrets are stored in the theme. If the domain or mailbox changes, update the sender constant in `includes/contact.php` and verify authentication and delivery before publishing.
 
 
 ## Most visited destinations

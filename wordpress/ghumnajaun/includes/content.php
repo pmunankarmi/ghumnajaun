@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Public destination data and REST API endpoints.
  *
@@ -17,35 +18,6 @@ function gj_destinations( $args = array() ) {
 		'ignore_sticky_posts' => true
 
 	), $args ) );
-}
-function gj_cards( $args = array() ) {
-	$query = gj_destinations( $args );
-	echo '<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 place-row wp-cards">';
-	while ( $query->have_posts() ) {
-		$query->the_post();?><div class="col"><a class="place" href="<?php the_permalink(); ?>"><?php the_post_thumbnail( 'large', array( 'loading' => 'lazy' ) ); ?><div class="info"><h3><?php the_title(); ?></h3><p><?php echo esc_html( wp_trim_words( get_the_excerpt(), 22 ) ); ?></p><span>Explore guide ↗</span></div></a></div><?php }
-
-	echo '</div>';
-	wp_reset_postdata();
-
-	return $query;
-}
-function gj_photo_credit( $id ) {
-	$author = gj_value( 'photo_author', $id );
-	$source = gj_value( 'photo_source', $id );
-	$license = gj_value( 'photo_license', $id );
-	echo '<figcaption>';
-
-	if ( $source ) {
-		echo '<a href="' . esc_url( $source ) . '" rel="noopener">';
-	}
-
-	echo esc_html( trim( $author . ' · ' . $license, ' ·' ) );
-
-	if ( $source ) {
-		echo '</a>';
-	}
-
-	echo '</figcaption>';
 }
 function gj_record( $post ) {
 	$id = $post->ID;
@@ -79,11 +51,11 @@ function gj_record( $post ) {
 
 			'alt' => get_post_meta( $image, '_wp_attachment_image_alt', true ),
 
-			'author' => gj_value( 'photo_author', $image ),
+			'author' => get_field( 'photo_author', $image ),
 
-			'source' => gj_value( 'photo_source', $image ),
+			'source' => get_field( 'photo_source', $image ),
 
-			'license' => gj_value( 'photo_license', $image )
+			'license' => get_field( 'photo_license', $image )
 
 		),
 

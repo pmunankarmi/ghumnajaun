@@ -80,11 +80,19 @@
 	outline-offset: 5px;
 }
 #gj h1,
-#gj h2,
-#gj h3 {
+#gj h2 {
 	font-family: 'Instrument Serif', Georgia, serif;
 	font-weight: 400;
 	line-height: 1;
+	margin: 0;
+}
+#gj h3,
+#gj h4,
+#gj h5,
+#gj h6 {
+	font-family: 'DM Sans', sans-serif;
+	font-weight: 700;
+	line-height: 1.3;
 	margin: 0;
 }
 #gj h1 {
@@ -1674,12 +1682,13 @@ html:has(.search-dialog[open]) {
 }
 #gj .trip-summary {
 	display: flex;
-	justify-content: space-between;
-	align-items: center;
+	flex-direction: column;
+	align-items: flex-start;
 	gap: 20px;
 }
 #gj .trip-intro {
-	max-width: 60ch;
+	width: 100%;
+	max-width: none;
 	margin: 0;
 	font-size: clamp(1rem, 2vw, 1.19rem);
 	color: var(--muted);
@@ -1801,7 +1810,7 @@ html:has(.search-dialog[open]) {
 	font-size: clamp(36px, 4vw, 52px);
 }
 #gj .trip-history-copy {
-	max-width: 68ch;
+	max-width: none;
 	margin: 0 0 14px;
 	color: var(--muted);
 }
@@ -2040,6 +2049,20 @@ html:has(.search-dialog[open]) {
 #gj .trip-feature-photo {
 	margin: 0;
 }
+/* Keep the activity photo below both sticky navigation bars. */
+@media (min-width: 701px) {
+    #gj #gj-things .trip-feature-photo {
+        position: sticky;
+        top: calc(var(--trip-header-height, 0px) + var(--trip-jump-height, 72px) + 20px);
+        align-self: start;
+    }
+    #gj #gj-things .trip-feature-photo img {
+        max-height: min(360px, calc(100dvh - var(--trip-header-height, 0px) - var(--trip-jump-height, 72px) - 100px));
+    }
+}
+#gj .trip-history-copy > :last-child {
+    margin-bottom: 0;
+}
 #gj .trip-feature-photo img {
 	display: block;
 	width: 100%;
@@ -2260,9 +2283,6 @@ html:has(.search-dialog[open]) {
 	#gj .trip-hero h1 {
 		font-size: clamp(43px, 10.5vw, 66px);
 	}
-	#gj .trip-summary .trip-action {
-		display: none;
-	}
 	#gj .trip-facts {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
@@ -2321,8 +2341,8 @@ html:has(.search-dialog[open]) {
 }
 #gj .footer-columns h2 {
 	font:
-		700 15px/1.5 'DM Sans',
-		sans-serif;
+		400 15px/1.5 'Instrument Serif',
+		Georgia, serif;
 	margin: 0 0 16px;
 }
 #gj .footer-columns a {
@@ -2808,7 +2828,7 @@ html:lang(ne) #gj .about-lead {
 }
 
 /* Destination galleries reuse the accessible photo dialog and editable ACF gallery. */
-#gj .trip-description { max-width: 78ch; }
+#gj .trip-description { max-width: none; }
 #gj .trip-gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 #gj .trip-gallery-item { margin: 0; min-width: 0; }
 #gj .trip-gallery-item > a { display: block; overflow: hidden; border-radius: 12px; cursor: zoom-in; background: var(--photo-placeholder); }
@@ -2817,4 +2837,185 @@ html:lang(ne) #gj .about-lead {
 #gj .trip-gallery-item figcaption { margin-top: 8px; font-size: 14px; line-height: 1.5; }
 @media (max-width: 767px) {
  #gj .trip-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+}
+
+/* Text-only destination sections do not reserve an empty second column. */
+#gj .destination-trip :is(.trip-section-grid, .trip-meals):not(:has(img, picture, video, iframe, .trip-map)) {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+/* Destination FAQs follow the same full-width layout as other text-only sections. */
+#gj .destination-trip .faq-list,
+#gj .destination-trip .faq-list details p {
+	max-width: none;
+}
+
+/* Preserve the paired visit cards and day-plan/nearby-stop layout on desktop. */
+@media (min-width: 701px) {
+	#gj #gj-visit .trip-section-grid:has(> .trip-card ~ .trip-card),
+	#gj #gj-day > .trip-section-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Compact, editable visitor details below the destination introduction. */
+#gj .trip-visitor-information {
+    margin-top: 28px;
+    padding: clamp(16px, 2.5vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+}
+#gj .trip-visitor-information h2 {
+    margin: 0 0 18px;
+    font-size: clamp(26px, 3vw, 36px);
+}
+#gj .visitor-information-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: clamp(0.9rem, 1.4vw, 1rem);
+}
+#gj .visitor-information-table th,
+#gj .visitor-information-table td {
+    padding: 10px 12px;
+    text-align: start;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+#gj .visitor-information-table th:first-child {
+    width: 30%;
+    padding-inline-start: 0;
+}
+#gj .visitor-information-table td {
+    color: var(--muted);
+    padding-inline-end: 0;
+}
+#gj .visitor-information-note {
+    margin: 16px 0 0;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-style: italic;
+}
+@media (max-width: 700px) {
+    #gj .visitor-information-table th:first-child {
+        width: 36%;
+    }
+    #gj .visitor-information-table th,
+    #gj .visitor-information-table td {
+        padding-block: 9px;
+        padding-inline-end: 8px;
+    }
+}
+
+/* Nearby stops pair an optional photo with editable copy and the existing guide link. */
+#gj .trip-nearby-list {
+    display: grid;
+    gap: 20px;
+    margin-top: 18px;
+}
+#gj .trip-nearby-stop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
+    min-width: 0;
+}
+#gj .trip-nearby-stop:has(> .trip-nearby-image) {
+    grid-template-columns: 112px minmax(0, 1fr);
+}
+#gj .trip-nearby-stop + .trip-nearby-stop {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+#gj .trip-nearby-image {
+    display: block;
+    width: 112px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 14px;
+}
+#gj .trip-nearby-content {
+    min-width: 0;
+}
+#gj .trip-nearby-title {
+    margin: 0;
+    font: inherit;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    line-height: 1.4;
+}
+#gj .trip-nearby-title a {
+    overflow-wrap: anywhere;
+}
+#gj .trip-nearby-content p {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 0.94rem;
+    line-height: 1.6;
+}
+
+#gj .trip-nearby-link {
+    margin-top: 10px;
+}
+@media (max-width: 700px) {
+    #gj .trip-nearby-stop:has(> .trip-nearby-image) {
+        grid-template-columns: 84px minmax(0, 1fr);
+    }
+    #gj .trip-nearby-image {
+        width: 84px;
+        height: 72px;
+    }
+}
+
+#gj .trip-main > .trip-important-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    margin-block: 24px;
+    padding: clamp(18px, 3vw, 28px);
+    border: 1px solid light-dark(#ad6b0c, #c99037);
+    border-inline-start-width: 6px;
+    border-radius: 12px;
+    background: light-dark(#fff3d4, #3a2c17);
+    color: light-dark(#593900, #ffe3ac);
+}
+#gj .trip-notice-icon {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    margin-top: 3px;
+}
+#gj .trip-notice-copy {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#gj .trip-notice-copy h2 {
+    margin: 0 0 12px;
+    color: inherit;
+    font-size: clamp(28px, 3vw, 36px);
+}
+#gj .trip-notice-copy :is(p, li, a, h3, h4) {
+    color: inherit;
+}
+#gj .trip-notice-copy > div > :last-child {
+    margin-bottom: 0;
+}
+#gj .trip-notice-copy img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Keep prose spacing above headings rather than above paragraphs. */
+#gj .destination-trip p,
+#gj .destination-trip p + p {
+    margin-top: 0;
+}
+#gj .destination-trip :is(h2, h3, h4) {
+    margin-top: 24px;
+}
+#gj .destination-trip :is(h2, h3, h4):first-child {
+    margin-top: 0;
 }

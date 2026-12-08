@@ -174,6 +174,9 @@ msgstr "बगैँचामा"
 msgid "About"
 msgstr "बारेमा"
 
+msgid "About %s"
+msgstr "%s बारेमा"
+
 msgid "About Ghumna Jaun"
 msgstr "घुम्न जाऔँबारे"
 
@@ -407,6 +410,9 @@ msgstr "जानुअघि"
 
 msgid "Begin in the town"
 msgstr "बजारबाट यात्रा सुरु गर्नुहोस्"
+
+msgid "Best Time to Visit"
+msgstr "भ्रमणको उपयुक्त समय"
 
 msgid "Best Western Plus Godawari Resort"
 msgstr "बेस्ट वेस्टर्न प्लस गोदावरी रिसोर्ट"
@@ -855,6 +861,9 @@ msgstr "गन्तव्यको तस्बिर उपलब्ध छै
 msgid "Destination search and filters currently run in your browser. Search terms, selected cities, categories and starting points can appear in page URLs. When you open or share a URL, those values can be included in browser history, hosting logs or the shared link."
 msgstr "हाल गन्तव्य खोज्ने र छनोट गर्ने काम तपाईंको ब्राउजरमै हुन्छ। खोजेको शब्द, रोजेको सहर, वर्ग र यात्रा सुरु गर्ने ठाउँ पृष्ठको URL मा देखिन सक्छन्। त्यो URL खोल्दा वा अरूलाई पठाउँदा यी विवरण ब्राउजरको इतिहास, होस्टिङ अभिलेख वा पठाइएको लिङ्कमा समावेश हुन सक्छन्।"
 
+msgid "Details"
+msgstr "विवरण"
+
 msgid "Details for the journey"
 msgstr "यात्रासम्बन्धी जानकारी"
 
@@ -948,6 +957,9 @@ msgstr "घुम्ने ठाउँ"
 msgid "Explore Pharping or head back"
 msgstr "फर्पिङ घुम्नुहोस् वा फर्कनुहोस्"
 
+msgid "Explore destination"
+msgstr "गन्तव्यको जानकारी हेर्नुहोस्"
+
 msgid "Explore historic Sankhu"
 msgstr "ऐतिहासिक साँखु घुम्नुहोस्"
 
@@ -992,6 +1004,9 @@ msgstr "गाउँमा पैदल घुम्नुहोस्"
 
 msgid "External links and providers"
 msgstr "बाह्य लिङ्क र सेवा प्रदायक"
+
+msgid "FAQs"
+msgstr "बारम्बार सोधिने प्रश्नहरू"
 
 msgid "FOREST PICNIC GROUNDS · CHANGUNARAYAN"
 msgstr "वन क्षेत्रको पिकनिक स्थल · चाँगुनारायण"
@@ -1329,6 +1344,9 @@ msgstr "ऐतिहासिक कीर्तिपुर"
 msgid "History"
 msgstr "इतिहास"
 
+msgid "History of %s"
+msgstr "%s को इतिहास"
+
 msgid "Honeymoon"
 msgstr "मधुमास"
 
@@ -1362,6 +1380,9 @@ msgstr "यो वेबसाइट प्रयोग गर्दा तप�
 msgid "How our guides come together"
 msgstr "हाम्रा मार्गदर्शन कसरी तयार हुन्छन्"
 
+msgid "How to get to %s"
+msgstr "%s पुग्ने बाटो"
+
 msgid "INDOOR MUSEUM · SWAYAMBHU"
 msgstr "भित्री सङ्ग्रहालय · स्वयम्भू"
 
@@ -1394,6 +1415,9 @@ msgstr "बसबाट रत्नपार्कनजिक ओर्लन�
 
 msgid "If you’re meeting a driver or using public transport, agree on a return point before leaving town. The destination guide includes a map and directions with Sankhu and Bajrayogini as separate stops."
 msgstr "चालकसँग भेट्ने वा सार्वजनिक गाडी चढ्ने योजना छ भने बजारबाट निस्कनुअघि फर्कने ठाउँ तय गर्नुहोस्। गन्तव्यको मार्गदर्शनमा साँखु र बज्रयोगिनीलाई छुट्टाछुट्टै गन्तव्यका रूपमा देखाउने नक्सा र बाटोको जानकारी छन्।"
+
+msgid "Important Notice"
+msgstr "महत्त्वपूर्ण सूचना"
 
 msgid "In 2009, the chief priest of Kedarnath formally recognised Doleshwor Mahadev as the head of Kedarnath in pilgrimage tradition. The association draws Shiva devotees to the temple in Sipadol."
 msgstr "सन् 2009 मा केदारनाथका मुख्य पुजारीले धार्मिक परम्पराअनुसार डोलेश्वर महादेवलाई केदारनाथको शिरका रूपमा औपचारिक मान्यता दिएका थिए। यही सम्बन्धका कारण शिवभक्तहरू सिपाडोलको यस मन्दिरमा दर्शन गर्न आउँछन्।"
@@ -2145,6 +2169,9 @@ msgstr "तस्बिर उपलब्ध छैन"
 msgid "Photographer and license information is listed on the"
 msgstr "तस्बिर खिच्ने व्यक्ति र इजाजतपत्रको जानकारी:"
 
+msgid "Photos of %s"
+msgstr "%s का तस्बिरहरू"
+
 msgid "Pick a short loop through the animal exhibits and leave time for the aquarium or children’s area."
 msgstr "जनावर हेर्दै घुम्न छोटो बाटो रोज्नुहोस् र माछाघर वा बाल उद्यानका लागि पनि समय राख्नुहोस्।"
 
@@ -2199,6 +2226,12 @@ msgstr "ठाउँ, क्षेत्र वा गतिविधि"
 msgid "Places to go with kids"
 msgstr "बालबालिकासँग घुम्ने ठाउँ"
 
+msgid "Places to visit near %s"
+msgstr "%s नजिक घुम्ने ठाउँ"
+
+msgid "Plan a day around %s"
+msgstr "%s वरपर एकदिने घुमघामको योजना"
+
 msgid "Plan a meeting spot and allow time for breaks."
 msgstr "सबै भेट्ने ठाउँ तय गर्नुहोस् र बीचबीचमा आराम गर्ने समय राख्नुहोस्।"
 
@@ -2219,6 +2252,9 @@ msgstr "पुरानो बस्ती पैदल घुम्ने य�
 
 msgid "Plan your visit"
 msgstr "भ्रमणको तयारी"
+
+msgid "Plan your visit to %s"
+msgstr "%s भ्रमणको योजना"
 
 msgid "Please check your name, email, topic and message."
 msgstr "कृपया आफ्नो नाम, इमेल, विषय र सन्देश जाँच गर्नुहोस्।"
@@ -2270,6 +2306,9 @@ msgstr "सार्वजनिक डोमेन"
 
 msgid "Published entry fees"
 msgstr "प्रकाशित प्रवेश शुल्क"
+
+msgid "Quick Visitor Information"
+msgstr "आगन्तुकका लागि उपयोगी जानकारी"
 
 msgid "RAJESH DHUNGANA"
 msgstr "RAJESH DHUNGANA"
@@ -3021,6 +3060,9 @@ msgstr "यो वेबसाइट प्रयोग गर्दा यी �
 msgid "Things to do"
 msgstr "हेर्ने र गर्ने कुराहरू"
 
+msgid "Things to do at %s"
+msgstr "%s मा गर्न मिल्ने गतिविधि"
+
 msgid "This Bungamati shrine is associated with Rato Machhindranath, or Bung Dhya, the central deity of Lalitpur’s chariot festival. Plan the shrine as part of a walk through Bungamati and include Karya Binayak if you have time."
 msgstr "बुङ्गमतीको यो मन्दिर ललितपुरको रथयात्राका मुख्य देवता रातो मच्छिन्द्रनाथ अर्थात् बुङ्गद्यःसँग सम्बन्धित छ। बुङ्गमतीमा पैदल घुम्दा यहाँ दर्शन गर्नुहोस्। समय मिले कार्यविनायक पनि जानुहोस्।"
 
@@ -3252,6 +3294,9 @@ msgstr "दृश्य र बस्ने व्यवस्था"
 msgid "View at Bajrayogini Temple above Sankhu"
 msgstr "साँखुभन्दा माथिको बज्रयोगिनी मन्दिरको दृश्य"
 
+msgid "View details"
+msgstr "विवरण हेर्नुहोस्"
+
 msgid "View from Kakani"
 msgstr "ककनीबाट देखिने दृश्य"
 
@@ -3347,6 +3392,12 @@ msgstr "बालबालिकासँगको भ्रमण"
 
 msgid "Visitor"
 msgstr "आगन्तुक"
+
+msgid "Visitor Information"
+msgstr "आगन्तुकसम्बन्धी जानकारी"
+
+msgid "Visitor Information and Travel Tips"
+msgstr "आगन्तुक जानकारी र यात्रा सुझावहरू"
 
 msgid "Visitor information"
 msgstr "भ्रमणसम्बन्धी जानकारी"
@@ -3458,6 +3509,9 @@ msgstr "हामी कहाँ जाने"
 
 msgid "Where shall we go today?"
 msgstr "आज कहाँ घुम्न जाने?"
+
+msgid "Where to eat and stay near %s"
+msgstr "%s नजिक खानपान र बास"
 
 msgid "White Gumba"
 msgstr "सेतो गुम्बा"

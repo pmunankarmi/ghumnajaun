@@ -120,9 +120,9 @@ function gj_site_data() {
 			'src' => wp_get_attachment_image_url( $image->ID, 'large' ),
 			'alt' => get_post_meta( $image->ID, '_wp_attachment_image_alt', true ),
 			'caption' => wp_strip_all_tags( $image->post_excerpt ),
-			'author' => gj_value( 'photo_author', $image->ID ),
-			'source' => gj_value( 'photo_source', $image->ID ),
-			'license' => gj_value( 'photo_license', $image->ID )
+			'author' => get_field( 'photo_author', $image->ID ),
+			'source' => get_field( 'photo_source', $image->ID ),
+			'license' => get_field( 'photo_license', $image->ID )
 		);
 		$photo['original_src'] = $photo['src'];
 		$photo = array_merge( $photo, gj_photo_sizes( $image->ID ) );
@@ -169,7 +169,7 @@ function gj_site_data() {
 		$tags = gj_canonical_terms( $id, 'outing' );
 		$types = gj_canonical_terms( $id, 'place_type' );
 		$address = $f['address'] ?? '';
-		$type = gj_value( 'card_label', $id, implode( ' · ', $types ) );
+		$type = ( get_field( 'card_label', $id ) ?: implode( ' · ', $types ) );
 
 		$out['places'][] = array( $name, $type, implode( '|', $tags ) );
 		$out['urls'][$name] = get_permalink( $id );
@@ -234,9 +234,6 @@ function gj_site_data() {
 		if ( ! empty( $f['history'] ) ) {
 			$history = wp_strip_all_tags( $f['history'] );
 
-			if ( preg_match( '~<p[^>]*>(.*?)</p>~s', $f['history'], $historyMatch ) ) {
-				$history = wp_strip_all_tags( $historyMatch[1] );
-			}
 			$sources = $f['sources'] ?? array();
 			$guide['history'] = array(
 				$history,
@@ -398,7 +395,7 @@ function gj_site_data() {
 		}
 	}
 
-	$cityOrder = gj_option( 'home_cities', array() );
+	$cityOrder = ( get_field( 'home_cities', 'option' ) ?: array() );
 	$cityNames = array();
 
 	foreach ( $cityOrder as $termId ) {
@@ -467,7 +464,7 @@ function gj_site_data() {
 		$out['pages'][$file . '.html'] = gj_home_url( '/' . ( $slug ? $slug . '/' : '' ) );
 	}
 
-	$featured = gj_option( 'featured_destinations', array() );
+	$featured = ( get_field( 'featured_destinations', 'option' ) ?: array() );
 
 	foreach ( $featured as $id ) {
 		if ( isset( $names[$id] ) ) {
@@ -479,7 +476,7 @@ function gj_site_data() {
 		$out['featured'] = array_slice( array_values( array_unique( $names ) ), 0, 6 );
 	}
 
-	$banners = gj_option( 'home_banners', array() );
+	$banners = ( get_field( 'home_banners', 'option' ) ?: array() );
 
 	foreach ( $banners as $id ) {
 		if ( isset( $names[$id] ) ) {
@@ -499,7 +496,7 @@ function gj_site_data() {
 
 	if ( is_singular( 'destination' ) ) {
 		$out['currentPlace'] = gj_canonical_title( get_queried_object_id() );
-		$out['currentAddress'] = gj_value( 'address', get_queried_object_id(), $out['currentPlace'] );
+		$out['currentAddress'] = ( get_field( 'address', get_queried_object_id() ) ?: $out['currentPlace'] );
 	}
 
 	if ( is_singular( 'post' ) ) {
@@ -684,9 +681,6 @@ function gj_credits_html() {
 	}
 
 	return $html;
-}
-function gj_social_icons() {
-	get_template_part( 'template-parts/social-icons' );
 }
 
 function gj_rich_layout( $html ) {

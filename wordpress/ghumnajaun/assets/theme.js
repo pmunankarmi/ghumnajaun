@@ -717,10 +717,65 @@
 		const jumpSections = jumpLinks.map((link) =>
 			document.getElementById(link.hash.slice(1)),
 		);
+		// Match the sticky preview to the activity currently being read.
+		const featurePanel = screen.querySelector('[data-trip-feature]');
+		const featureImage = featurePanel?.querySelector('img');
+		const featureCaption = featurePanel?.querySelector('figcaption');
+		const desktopActivities = window.matchMedia('(min-width: 701px)');
+		const activityPhotos = [...screen.querySelectorAll('[data-trip-activities] .trip-stop-photo')]
+			.map((image) => ({
+				row: image.closest('li'),
+				key: image.dataset.tripPhoto,
+				title: image.closest('li')?.querySelector('h3')?.textContent.trim(),
+			}))
+			.filter((activity) => activity.row && photos[activity.key]?.src);
+		const originalFeature = featureImage && {
+			src: featureImage.getAttribute('src'),
+			srcset: featureImage.getAttribute('srcset'),
+			sizes: featureImage.getAttribute('sizes'),
+			alt: featureImage.getAttribute('alt'),
+			width: featureImage.getAttribute('width'),
+			height: featureImage.getAttribute('height'),
+		};
+		const originalCaption = featureCaption?.textContent;
+		let activeActivityPhoto = null;
+		function updateActivityPhoto() {
+			if (!featureImage || !activityPhotos.length) return;
+			if (!desktopActivities.matches) {
+				if (activeActivityPhoto) {
+					for (const [attribute, value] of Object.entries(originalFeature)) {
+						if (value === null) featureImage.removeAttribute(attribute);
+						else featureImage.setAttribute(attribute, value);
+					}
+					if (featureCaption) featureCaption.textContent = originalCaption;
+					activeActivityPhoto = null;
+				}
+				featurePanel.style.removeProperty('top');
+				return;
+			}
+			const menuBottom = jumpMenu.getBoundingClientRect().bottom;
+			featurePanel.style.top = Math.max(0, menuBottom + 20) + 'px';
+			if (activityPhotos[0].row.getBoundingClientRect().top > window.innerHeight) return;
+			const readingLine = menuBottom + Math.min(120, window.innerHeight * 0.18);
+			let active = activityPhotos[0];
+			for (const activity of activityPhotos) {
+				if (activity.row.getBoundingClientRect().top <= readingLine) active = activity;
+				else break;
+			}
+			if (active.key === activeActivityPhoto) return;
+			const photo = photos[active.key];
+			// Drop responsive attributes from the previous photo before applying the new one.
+			featureImage.removeAttribute('srcset');
+			featureImage.removeAttribute('sizes');
+			setPhoto(featureImage, photo, Math.ceil(featurePanel.getBoundingClientRect().width));
+			if (featureCaption) featureCaption.textContent = photo.caption || active.title || photo.alt || '';
+			activeActivityPhoto = active.key;
+		}
 		let activeLink = null;
 		let scrollFrame = 0;
 		function updateActiveSection() {
 			scrollFrame = 0;
+			updateActivityPhoto();
 			const menuBounds = jumpMenu.getBoundingClientRect();
 			const atPageEnd =
 				window.scrollY + window.innerHeight >=

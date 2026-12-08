@@ -354,3 +354,120 @@ add_filter( 'the_content', function ( $content ) {
 
 	return $content;
 }, 40 );
+
+/** Language-specific photo descriptions, shared by originals and responsive sizes. */
+function gj_photo_alt_key( $source ) {
+	$name = basename( (string) wp_parse_url( $source, PHP_URL_PATH ) );
+	$name = preg_replace( '/-gj-\d+(?=\.)/', '', $name );
+	$name = preg_replace( '/-\d+x\d+(?=\.)/', '', $name );
+	$name = preg_replace( '/-(scaled|rotated)(?=\.)/', '', $name );
+
+	return strtolower( pathinfo( $name, PATHINFO_FILENAME ) );
+}
+function gj_localized_photo_alt( $source ) {
+	static $descriptions = array(
+		'tribhuvan-park' => array( 'Stone monument and pond beneath trees at Tribhuvan Park in Thankot', 'थानकोटको त्रिभुवन पार्कमा रूखमुनि रहेको ढुङ्गाको स्मारक र पोखरी' ),
+		'mohini_jharana_04' => array( 'Mohini Jharna waterfall near Chitlang and Kulekhani, Nepal', 'चित्लाङ र कुलेखानी नजिकैको मोहिनी झरना' ),
+		'swayambhunath' => array( 'Swayambhunath stupa in Kathmandu', 'काठमाडौँको स्वयम्भूनाथ स्तूप' ),
+		'changu-narayan-temple' => array( 'Changu Narayan Temple in Bhaktapur', 'भक्तपुरको चाँगुनारायण मन्दिर' ),
+		'matsya-narayan-temple' => array( 'Matsya Narayan Temple in Machhegaun', 'मच्छेगाउँको मत्स्यनारायण मन्दिर' ),
+		'patan-durbar-square' => array( 'Patan Durbar Square illuminated at night', 'राति उज्यालोमा देखिएको पाटन दरबार क्षेत्र' ),
+		'bijeshwari-temple' => array( 'Bijeshwari Temple in Kathmandu', 'काठमाडौँको बिजेश्वरी मन्दिर' ),
+		'dhulikhel' => array( 'Mountain ranges from Dhulikhel', 'धुलिखेलबाट देखिने हिमशृङ्खला' ),
+		'shikali-temple' => array( 'Shikali Temple in Khokana', 'खोकनाको सिकाली मन्दिर' ),
+		'kathmandu-fun-valley' => array( 'Wave pool and waterslides at Kathmandu Fun Valley in Palanse', 'पलाँसेको काठमाडौँ फन भ्यालीमा रहेको छाल पोखरी र पानीका चिप्लेटी' ),
+		'rato-machhindranath-temple' => array( 'Red-painted shrine of Rato Machhindranath in Bungamati', 'बुङ्गमतीमा रातो रङले सजाइएको रातो मच्छिन्द्रनाथको मन्दिर' ),
+		'godawari-botanical-garden' => array( 'Flowering shrubs at Godawari Botanical Garden', 'गोदावरीको राष्ट्रिय वनस्पति उद्यानमा फुलेका झाडी' ),
+		'banepa' => array( 'Chandeshwori Temple in Banepa', 'बनेपाको चण्डेश्वरी मन्दिर' ),
+		'chandeshwori-temple-courtyard' => array( 'Chandeshwori Temple and its courtyard in Banepa', 'बनेपाको चण्डेश्वरी मन्दिर र आँगन' ),
+		'budhanilkantha' => array( 'The sleeping Vishnu at Budhanilkantha', 'बूढानीलकण्ठमा शयन गरिरहेका विष्णुको मूर्ति' ),
+		'four-binayak-ganesh-temples' => array( 'Devotees at Jal Binayak Temple in Chobhar', 'चोभारको जलविनायक मन्दिरमा भक्तजन' ),
+		'whoopee-land' => array( 'Colorful waterslides at Whoopee Land in Chobhar', 'चोभारको हुप्पी ल्यान्डमा रहेका रङ्गीन पानीका चिप्लेटी' ),
+		'ichangu-narayan-temple' => array( 'Ichangu Narayan Temple courtyard beneath a large tree in Nagarjun', 'नागार्जुनको इचङ्गु नारायण मन्दिरको आँगनमा रहेको ठूलो रूख' ),
+		'chandragiri-hills' => array( 'Himalayan range seen from Chandragiri', 'चन्द्रागिरिबाट देखिने हिमशृङ्खला' ),
+		'nagarkot' => array( 'Morning clouds over the hills at Nagarkot', 'नगरकोटका डाँडामाथि बिहानको बादल' ),
+		'mhepi-ajima-temple' => array( 'Mhepi Ajima Temple in Kathmandu', 'काठमाडौँको म्हेपी अजिमा मन्दिर' ),
+		'bhaktapur-durbar-square-palace-view' => array( 'The 55-Window Palace and royal square in Bhaktapur', 'भक्तपुरको पचपन्न झ्याले दरबार र दरबार क्षेत्र' ),
+		'bhaktapur-golden-gate' => array( 'Gilded carvings above the Golden Gate in Bhaktapur Durbar Square', 'भक्तपुर दरबार क्षेत्रको सुनको ढोकामाथिका सुनौला नक्काशी' ),
+		'bhaktapur-durbar-square' => array( 'Temple and open courtyard in Bhaktapur Durbar Square', 'भक्तपुर दरबार क्षेत्रको मन्दिर र खुला आँगन' ),
+		'bhaktapur-durbar-square-panorama' => array( 'Panoramic view of temples and brick buildings in Bhaktapur Durbar Square', 'भक्तपुर दरबार क्षेत्रका मन्दिर र इँटाका भवनको विस्तृत दृश्य' ),
+		'nyatapola-temple-taumadhi' => array( 'Nyatapola Temple in Taumadhi Square, Bhaktapur', 'भक्तपुरको टौमढीमा रहेको न्यातपोल मन्दिर' ),
+		'pottery-square-bhaktapur' => array( 'Pottery Square in Bhaktapur', 'भक्तपुरको कुमाले टोल' ),
+		'chandeshwori-temple-aerial-view' => array( 'Aerial view of the Chandeshwori Temple area in Banepa against a wooded hillside', 'वनले ढाकेको पहाडको फेदमा रहेको बनेपाको चण्डेश्वरी मन्दिर क्षेत्रको हवाई दृश्य' ),
+		'chandeshwori-temple' => array( 'Stone guardian figures at Chandeshwori Temple in Banepa', 'बनेपाको चण्डेश्वरी मन्दिरमा रहेका ढुङ्गाका द्वारपाल मूर्ति' ),
+		'surya-binayak-temple' => array( 'Devotee beside the carved entrance to Surya Binayak Temple in Bhaktapur', 'भक्तपुरको सूर्यविनायक मन्दिरको नक्काशीयुक्त प्रवेशद्वारछेउमा भक्तजन' ),
+		'simulation-science-center' => array( 'Rocket model outside the Simulation Science Center in Chobhar', 'चोभारको सिमुलेसन साइन्स सेन्टरबाहिर रहेको रकेटको नमुना' ),
+		'jump-ktm-jhamsikhel' => array( 'Jump Jhamsikhel sign inside the indoor trampoline park', 'झम्सिखेलको भित्री ट्राम्पोलिन पार्कमा रहेको जम्प झम्सिखेलको साइनबोर्ड' ),
+		'nagarkot-view-tower' => array( 'Nagarkot View Tower', 'नगरकोटको दृश्यावलोकन टावर' ),
+		'kakani' => array( 'Terraced hillsides and scattered houses in Kakani', 'ककनीका सिँढीदार पाखा र छरिएका घर' ),
+		'manjushree-park' => array( 'Chobhar Gorge at Manjushree Park', 'मञ्जुश्री पार्कमा रहेको चोभार गल्छी' ),
+		'nil-barahi-temple' => array( 'Brick buildings and steps on the wooded grounds of Nil Barahi Temple', 'नीलबाराही मन्दिरको वन क्षेत्रमा रहेका इँटाका भवन र सिँढी' ),
+		'pharping' => array( 'Fields and houses below Vajrayogini Temple in Pharping', 'फर्पिङको वज्रयोगिनी मन्दिरमुनिका खेत र घर' ),
+		'dakshinkali-temple' => array( 'Dakshinkali Temple in Nepal', 'दक्षिणकाली मन्दिर' ),
+		'chitlang' => array( 'Fields and houses beneath a misty wooded hillside in Chitlang', 'चित्लाङमा कुहिरो लागेको वनयुक्त पहाडमुनिका खेत र घर' ),
+		'kulekhani' => array( 'Indra Sarowar reservoir at Markhu, Kulekhani', 'कुलेखानीको मार्खुमा रहेको इन्द्रसरोवर जलाशय' ),
+		'3716aacc1bb574fd8.27122584-2048x1536-1' => array( 'Rolling green hills and pasture at Bheda Farm in Chitlang', 'चित्लाङको भेडा फार्मका हरिया डाँडा र चरन क्षेत्र' ),
+		'goat_cheese' => array( 'Rounds of locally made goat cheese in Chitlang, Makwanpur', 'मकवानपुरको चित्लाङमा स्थानीय रूपमा बनाइएका बाख्राको दूधका गोलाकार चिज' ),
+		'god_shiva_and_seven_tap' => array( 'Seven stone waterspouts and Shiva shrine at Satdhara in Chitlang', 'चित्लाङको सातधाराका सात ढुङ्गेधारा र शिवको मन्दिर' ),
+		'bajra-barahi-temple' => array( 'Carved stone relief at Bajra Barahi Temple in Chapagaon', 'चापागाउँको बज्रबाराही मन्दिरमा रहेको ढुङ्गाको नक्काशी' ),
+		'balaju-baisdhara-park' => array( 'Pond at Balaju Baisdhara Park', 'बालाजु बाइसधारा उद्यानको पोखरी' ),
+		'sankhu-bajrayogini' => array( 'Carved wooden roof struts at Bajrayogini Temple in Sankhu', 'साँखुको बज्रयोगिनी मन्दिरका नक्काशीदार काठका टुँडाल' ),
+		'namo-buddha' => array( 'Thrangu Tashi Yangtse Monastery at Namo Buddha', 'नमोबुद्धको ठ्राङ्गु टासी याङ्त्से गुम्बा' ),
+		'panauti' => array( 'Indreshwor Temple in Panauti', 'पनौतीको इन्द्रेश्वर मन्दिर' ),
+		'natural-history-museum' => array( 'Exhibits inside the Natural History Museum in Swayambhu', 'स्वयम्भूस्थित प्राकृतिक विज्ञान सङ्ग्रहालयभित्रका प्रदर्शनी सामग्री' ),
+		'central-zoo' => array( 'Gharials at the Central Zoo in Jawalakhel', 'जावलाखेलको सदर चिडियाखानामा रहेका घडियाल' ),
+		'bajrayogini-temple-view' => array( 'Shrine and prayer flags at Bajrayogini Temple above Sankhu', 'साँखुमाथिको बज्रयोगिनी मन्दिर परिसरमा रहेको मन्दिर र प्रार्थना ध्वजा' ),
+		'kathmandu-fun-park' => array( 'Ferris wheel at Kathmandu Fun Park in Bhrikutimandap', 'भृकुटीमण्डपको काठमाडौँ फन पार्कमा रहेको रोटे पिङ' ),
+		'bhrikutimandap-fun-park-view' => array( 'View across Kathmandu Fun Park at Bhrikutimandap', 'भृकुटीमण्डपको काठमाडौँ फन पार्कको दृश्य' ),
+		'adinath-lokeshwar-temple' => array( 'Adinath Lokeshwar Temple courtyard with a central stupa in Chobhar', 'चोभारको आदिनाथ लोकेश्वर मन्दिरको आँगनमा रहेको स्तूप' ),
+		'1000-steps-dhulikhel' => array( 'Kalidevi Temple above Dhulikhel', 'धुलिखेलमाथिको कालीदेवी मन्दिर' ),
+		'sangdaha-picnic-spot' => array( 'Roofed picnic shelter in the woods at Sangdaha Picnic Spot', 'साङदह पिकनिक स्थलको वनमा रहेको छानायुक्त पिकनिक टहरा' ),
+		'national-museum-of-nepal' => array( 'National Museum of Nepal in Chhauni', 'छाउनीस्थित नेपालको राष्ट्रिय सङ्ग्रहालय' ),
+		'mahalaxmi-temple-telkot' => array( 'Shree Pancha Laxmi temple grounds on a hillside near Telkot', 'तेलकोट नजिकैको डाँडामा रहेको श्री पञ्चलक्ष्मी मन्दिर परिसर' ),
+		'godawari-garden-view' => array( 'Open lawn surrounded by wooded hills at Godawari Botanical Garden', 'गोदावरीको राष्ट्रिय वनस्पति उद्यानमा वनयुक्त डाँडाले घेरिएको खुला चौर' ),
+		'godawari-hillside' => array( 'Visitors picnicking on a grassy lawn at Godawari Botanical Garden', 'गोदावरीको राष्ट्रिय वनस्पति उद्यानको चौरमा पिकनिक मनाइरहेका आगन्तुक' ),
+		'godawari-garden-stream' => array( 'Stream at Godawari Botanical Garden', 'गोदावरीको राष्ट्रिय वनस्पति उद्यानभित्रको खोला' ),
+		'godawari-fountain-pond' => array( 'Fenced fountain pond at Godawari Botanical Garden', 'गोदावरीको राष्ट्रिय वनस्पति उद्यानमा बारले घेरिएको फोहरायुक्त पोखरी' ),
+		'ashapuri-mahadev-temple' => array( 'Gold-roofed shrine at Ashapuri Mahadev Temple in Suryabinayak', 'सूर्यविनायकको आशापुरी महादेव मन्दिरमा रहेको सुनौलो छानायुक्त मन्दिर' ),
+		'doleshwor-mahadev-temple-courtyard' => array( 'Doleshwor Mahadev Temple courtyard with a Nandi statue and the wooded hillside behind it', 'नन्दीको मूर्ति रहेको डोलेश्वर महादेव मन्दिरको आँगन र पछाडिको वनले ढाकेको पहाड' ),
+		'chonga-ganesh-temple' => array( 'Metal roof and finial of Chonga Ganesh Temple in Sallaghari, Bhaktapur', 'भक्तपुरको सल्लाघारीस्थित चोङ्गा गणेश मन्दिरको धातुको छाना र गजुर' ),
+		'white-gumba' => array( 'Golden Buddhist statues at Seto Gumba in Nagarjun', 'नागार्जुनको सेतो गुम्बामा रहेका सुनौला बौद्ध मूर्ति' ),
+		'rudrayani-temple' => array( 'Rudrayani Temple in Khokana', 'खोकनाको रुद्रायणी मन्दिर' ),
+		'indrayani-temple-luti-ajima' => array( 'Shrine with a silver arch and oil lamps at Indrayani Temple in Kathmandu', 'काठमाडौँको इन्द्रायणी मन्दिरमा चाँदीको तोरण र तेलका दियासहितको मन्दिर' ),
+		'bagh-bhairab-temple' => array( 'Bagh Bhairab Temple in Kirtipur', 'कीर्तिपुरको बाघभैरव मन्दिर' ),
+		'karya-binayak-temple' => array( 'Karya Binayak Temple in Bungamati', 'बुङ्गमतीको कार्यविनायक मन्दिर' ),
+		'kirtipur' => array( 'Circular panoramic view of the historic buildings of Kirtipur', 'कीर्तिपुरका ऐतिहासिक भवनको गोलाकार विस्तृत दृश्य' ),
+		'santaneshwor-mahadev-temple' => array( 'Shiva lingam beneath a circular canopy at Santaneshwor Mahadev Temple', 'सन्तानेश्वर महादेव मन्दिरमा गोलाकार छत्रमुनि रहेको शिवलिङ्ग' ),
+		'doleshwor-mahadev-temple-nandi' => array( 'Gold-colored Nandi statue at Doleshwor Mahadev Temple in Sipadol', 'सिपाडोलको डोलेश्वर महादेव मन्दिरमा रहेको सुनौलो नन्दीको मूर्ति' ),
+		'doleshwor-mahadev-temple' => array( 'Covered shrine at Doleshwor Mahadev Temple in Sipadol, Bhaktapur', 'भक्तपुरको सिपाडोलस्थित डोलेश्वर महादेव मन्दिरमा छानामुनि रहेको मन्दिर' ),
+		'kathmandu-durbar-square' => array( 'Kathmandu Durbar Square', 'काठमाडौँ दरबार क्षेत्र' ),
+	);
+	$pair = $descriptions[gj_photo_alt_key( $source )] ?? null;
+
+	return $pair ? $pair[gj_is_nepali() ? 1 : 0] : null;
+}
+// A shared attachment must retain English and Nepali descriptions independently.
+add_filter( 'get_post_metadata', function ( $value, $id, $key, $single ) {
+	if ( $key !== '_wp_attachment_image_alt' || is_admin() || $value !== null ) {
+		return $value;
+	}
+	$alt = gj_localized_photo_alt( get_attached_file( $id ) ?: '' );
+
+	return $alt === null ? $value : ( $single ? $alt : array( $alt ) );
+}, 20, 4 );
+// Classic-editor figures have saved HTML, so update their alt text at rendering too.
+add_filter( 'the_content', function ( $content ) {
+	if ( is_admin() || ! is_singular( array( 'post', 'destination' ) ) ) {
+		return $content;
+	}
+	$processor = new WP_HTML_Tag_Processor( $content );
+	while ( $processor->next_tag( 'IMG' ) ) {
+		$alt = gj_localized_photo_alt( (string) $processor->get_attribute( 'src' ) );
+
+		if ( $alt !== null && $processor->get_attribute( 'role' ) !== 'presentation' && $processor->get_attribute( 'aria-hidden' ) !== 'true' ) {
+			$processor->set_attribute( 'alt', $alt );
+		}
+	}
+
+	return $processor->get_updated_html();
+}, 50 );

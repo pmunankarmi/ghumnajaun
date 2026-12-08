@@ -1,4 +1,5 @@
 <?php
+
 /**
  * Private inbox for contact form submissions.
  *
@@ -48,6 +49,7 @@ add_action( 'init', function () {
 // These are private records, not translated editorial content.
 add_filter( 'pll_get_post_types', function ( $types ) {
 	unset( $types['gj_submission'] );
+
 	return $types;
 }, 100 );
 
@@ -89,16 +91,19 @@ add_action( 'manage_gj_submission_posts_custom_column', function ( $column, $pos
 
 function gj_contact_mail_status( $post_id ) {
 	$labels = array( 'sent' => 'Accepted for delivery', 'failed' => 'Failed — message saved', 'pending' => 'Pending / not confirmed' );
+
 	return $labels[get_post_meta( $post_id, '_gj_mail_status', true )] ?? $labels['pending'];
 }
 
 add_filter( 'post_row_actions', function ( $actions, $post ) {
 	if ( 'gj_submission' === $post->post_type ) {
 		unset( $actions['inline hide-if-no-js'], $actions['view'] );
+
 		if ( isset( $actions['edit'] ) ) {
 			$actions['edit'] = '<a href="' . esc_url( get_edit_post_link( $post->ID ) ) . '">View message</a>';
 		}
 	}
+
 	return $actions;
 }, 10, 2 );
 
@@ -120,6 +125,7 @@ add_action( 'add_meta_boxes_gj_submission', function ( $post ) {
 
 add_filter( 'bulk_actions-edit-gj_submission', function ( $actions ) {
 	unset( $actions['edit'] );
+
 	return $actions;
 } );
 add_filter( 'post_date_column_status', function ( $status, $post ) {

@@ -18,6 +18,7 @@ function gj_seo_text( $text ) {
 /** Match the URL used by WordPress, including multipage posts and archive pagination. */
 function gj_seo_url() {
 	$url = is_singular() ? wp_get_canonical_url( get_queried_object_id() ) : get_pagenum_link( max( 1, (int) get_query_var( 'paged' ) ), false );
+
 	return remove_query_arg( array( 'from', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'fbclid' ), $url ?: get_permalink() );
 }
 
@@ -25,10 +26,12 @@ function gj_seo_description( $id ) {
 	if ( $id && post_password_required( $id ) ) {
 		return gj_seo_text( get_bloginfo( 'description' ) );
 	}
-	$description = gj_seo_text( $id ? gj_value( 'seo_description', $id ) : ( gj_archive_seo()['description'] ?? '' ) );
+	$description = gj_seo_text( $id ? get_field( 'seo_description', $id ) : ( gj_archive_seo()['description'] ?? '' ) );
+
 	if ( ! $description && $id ) {
 		$description = wp_trim_words( gj_seo_text( get_post_field( 'post_excerpt', $id ) ?: get_post_field( 'post_content', $id ) ), 30, '' );
 	}
+
 	return gj_seo_text( $description ?: get_bloginfo( 'description' ) );
 }
 
@@ -57,9 +60,9 @@ function gj_archive_seo() {
 	if ( is_post_type_archive( 'destination' ) ) {
 		return array(
 
-			'title' => gj_option( 'explore_seo_title', $ne ? 'काठमाडौं उपत्यकामा घुम्ने ठाउँ खोज्नुहोस् | घुम्न जाऔँ' : 'Explore Kathmandu Valley Places to Visit | Ghumna Jaun' ),
+			'title' => ( get_field( 'explore_seo_title', 'option' ) ?: ( $ne ? 'काठमाडौं उपत्यकामा घुम्ने ठाउँ खोज्नुहोस् | घुम्न जाऔँ' : 'Explore Kathmandu Valley Places to Visit | Ghumna Jaun' ) ),
 
-			'description' => gj_option( 'explore_seo_description', $ne ? 'काठमाडौं उपत्यकाका मन्दिर, सम्पदा, बगैंचा र पिकनिक स्थल खोज्नुहोस्। सहर र घुमघामको प्रकारअनुसार गन्तव्य छानेर आफ्नो यात्राको योजना बनाउनुहोस्।' : 'Explore Kathmandu Valley temples, heritage sites, gardens and picnic spots. Browse destinations by city and outing type to plan your next day out.' )
+			'description' => ( get_field( 'explore_seo_description', 'option' ) ?: ( $ne ? 'काठमाडौं उपत्यकाका मन्दिर, सम्पदा, बगैंचा र पिकनिक स्थल खोज्नुहोस्। सहर र घुमघामको प्रकारअनुसार गन्तव्य छानेर आफ्नो यात्राको योजना बनाउनुहोस्।' : 'Explore Kathmandu Valley temples, heritage sites, gardens and picnic spots. Browse destinations by city and outing type to plan your next day out.' ) )
 
 		);
 	}
@@ -103,7 +106,7 @@ add_filter( 'pre_get_document_title', function ( $title ) {
 	}
 
 	$id = gj_seo_page_id();
-	$custom = $id ? gj_value( 'seo_title', $id ) : ( gj_archive_seo()['title'] ?? '' );
+	$custom = $id ? get_field( 'seo_title', $id ) : ( gj_archive_seo()['title'] ?? '' );
 
 	if ( ! $custom ) {
 		return $title;
@@ -120,7 +123,7 @@ function gj_seo_filtered_discovery() {
 add_filter( 'wp_robots', function ( $robots ) {
 	$id = gj_seo_page_id();
 
-	if ( ( $id && gj_value( 'seo_noindex', $id ) ) || is_search() || is_404() || is_author() || ( is_singular() && post_password_required( $id ) ) || gj_seo_filtered_discovery() ) {
+	if ( ( $id && get_field( 'seo_noindex', $id ) ) || is_search() || is_404() || is_author() || ( is_singular() && post_password_required( $id ) ) || gj_seo_filtered_discovery() ) {
 		$robots['noindex'] = true;
 		unset( $robots['index'] );
 	}
@@ -139,6 +142,7 @@ add_filter( 'wp_sitemaps_posts_query_args', function ( $args ) {
 	);
 	$args['meta_query'] = empty( $args['meta_query'] ) ? $visible : array( 'relation' => 'AND', $args['meta_query'], $visible );
 	$args['has_password'] = false;
+
 	return $args;
 } );
 
@@ -159,16 +163,18 @@ add_action( 'wp_head', function () {
 	$protected = $id && post_password_required( $id );
 	// Try each source in order; a deleted attachment must not prevent the fallback.
 	$image_ids = array(
-		! $protected && $id ? (int) gj_value( 'seo_image', $id ) : 0,
+		! $protected && $id ? (int) get_field( 'seo_image', $id ) : 0,
 		! $protected && $id ? (int) get_post_thumbnail_id( $id ) : 0,
-		! $protected && $id ? (int) gj_value( 'feature_image', $id ) : 0,
-		(int) gj_option( 'seo_default_image' ),
-		(int) gj_option( 'home_cover' ),
+		! $protected && $id ? (int) get_field( 'feature_image', $id ) : 0,
+		(int) get_field( 'seo_default_image', 'option' ),
+		(int) get_field( 'home_cover', 'option' ),
 	);
 	$image_data = false;
 	$image_id = 0;
+
 	foreach ( array_unique( array_filter( $image_ids ) ) as $candidate ) {
 		$image_data = wp_get_attachment_image_src( $candidate, 'full' );
+
 		if ( $image_data ) {
 			$image_id = $candidate;
 			break;
@@ -208,11 +214,13 @@ add_action( 'wp_head', function () {
 				continue;
 			}
 			$locale = pll_get_post_language( $translation_id, 'locale' );
+
 			if ( $locale ) {
 				echo '<meta property="og:locale:alternate" content="' . esc_attr( str_replace( '-', '_', $locale ) ) . '">' . "\n";
 			}
 		}
 	}
+
 	foreach ( array( 'twitter:card' => $image ? 'summary_large_image' : 'summary', 'twitter:title' => $title, 'twitter:description' => $description ) as $key => $value ) {
 		echo '<meta name="' . esc_attr( $key ) . '" content="' . esc_attr( $value ) . '">' . "\n";
 	}
@@ -222,11 +230,13 @@ add_action( 'wp_head', function () {
 		echo '<meta property="og:image:width" content="' . (int) $image_data[1] . '">' . "\n";
 		echo '<meta property="og:image:height" content="' . (int) $image_data[2] . '">' . "\n";
 		$mime = get_post_mime_type( $image_id );
+
 		if ( $mime ) {
 			echo '<meta property="og:image:type" content="' . esc_attr( $mime ) . '">' . "\n";
 		}
 		echo '<meta name="twitter:image" content="' . esc_url( $image ) . '">' . "\n";
 		$alt = gj_seo_text( get_post_meta( $image_id, '_wp_attachment_image_alt', true ) );
+
 		if ( $alt ) {
 			echo '<meta property="og:image:alt" content="' . esc_attr( $alt ) . '">' . "\n";
 			echo '<meta name="twitter:image:alt" content="' . esc_attr( $alt ) . '">' . "\n";
@@ -272,8 +282,8 @@ add_action( 'wp_head', function () {
 			$schema['image'] = $image;
 		}
 
-		$lat = gj_value( 'latitude', $id );
-		$lng = gj_value( 'longitude', $id );
+		$lat = get_field( 'latitude', $id );
+		$lng = get_field( 'longitude', $id );
 
 		if ( is_numeric( $lat ) && is_numeric( $lng ) && abs( (float) $lat ) <= 90 && abs( (float) $lng ) <= 180 ) {
 			$schema['geo'] = array( '@type' => 'GeoCoordinates', 'latitude' => (float) $lat, 'longitude' => (float) $lng );

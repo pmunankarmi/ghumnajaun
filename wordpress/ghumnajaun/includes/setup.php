@@ -77,21 +77,13 @@ add_action( 'wp_enqueue_scripts', function () {
 	}
 
 	wp_enqueue_script( 'gj-runtime', $base . '/assets/theme.js', $runtime_dependencies, hash_file( 'sha256', get_template_directory() . '/assets/theme.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
-	// Match Site Kit's exclusion of all logged-in visitors.
+
+	// Match Site Kit's exclusion of all logged-in visitors. Bind before runtime actions.
 	if ( ! is_user_logged_in() ) {
 		wp_enqueue_script( 'gj-analytics', $base . '/assets/analytics.js', array(), hash_file( 'sha256', get_template_directory() . '/assets/analytics.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	}
 	wp_add_inline_script( 'gj-runtime', 'window.GJ=' . wp_json_encode( gj_runtime_data(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE ) . ';', 'before' );
 } );
-function gj_value( $name, $id = null, $default = '' ) {
-	$id = $id ?: get_the_ID();
-	$value = function_exists( 'get_field' ) ? get_field( $name, $id ) : get_post_meta( $id, $name, true );
-
-	return ( $value === false || $value === null || $value === '' ) ? $default : $value;
-}
-function gj_option( $name, $default = '' ) {
-	return function_exists( 'get_field' ) ? ( get_field( $name, 'option' ) ?: $default ) : $default;
-}
 function gj_logo() {
 	return wp_get_attachment_image_url( get_theme_mod( 'custom_logo' ), 'full' ) ?: get_template_directory_uri() . '/assets/logo-option-16.svg';
 }
@@ -199,7 +191,7 @@ function gj_uses_reference_logo() {
 }
 
 function gj_dark_logo() {
-	$id = (int) gj_option( 'site_logo_dark' );
+	$id = (int) get_field( 'site_logo_dark', 'option' );
 
 	return ( $id ? wp_get_attachment_image_url( $id, 'full' ) : false ) ?: ( gj_uses_reference_logo() ? get_template_directory_uri() . '/assets/logo-option-16-dark.svg' : gj_logo() );
 }
