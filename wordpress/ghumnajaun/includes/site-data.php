@@ -105,6 +105,8 @@ function gj_site_data() {
 		'urls' => array(),
 		'postUrls' => array(),
 		'pages' => array(),
+		'viewCounts' => array(),
+		'viewCountLabel' => __( '%s views', 'ghumnajaun' ),
 		'featured' => array(),
 		'bannerPlaces' => array()
 	);
@@ -148,6 +150,7 @@ function gj_site_data() {
 		$id = $p->ID;
 		$name = gj_canonical_title( $id );
 		$names[$id] = $name;
+		$out['viewCounts'][$name] = gj_destination_view_count( $id );
 
 		if ( function_exists( 'pll_get_post' ) ) {
 			$english = pll_get_post( $id, 'en' );

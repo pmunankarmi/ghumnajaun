@@ -333,13 +333,21 @@
 				: '')
 		);
 	};
+	const destinationViews = (name) => {
+		const count = Number(window.GJ.viewCounts?.[name] || 0);
+		if (!Number.isSafeInteger(count) || count < 10) return '';
+		const label = (window.GJ.viewCountLabel || '%s views')
+			.replace('%s', count.toLocaleString(document.documentElement.lang || 'en'))
+			.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+		return `<span class="destination-views"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>${label}</span></span>`;
+	};
 	const cards = (entries, distances) =>
 		entries
 			.map(([name, type, tags, , dining]) => {
 				const photo = photoFor(name, dining);
 				return `<div class="col" data-reveal="fade-up"><a class="place page-link" href="${pageUrl('destination.html', { place: name })}" data-place="${name}">
    <span class="art">${photo ? `<img src="${thumbnail(photo)}" data-original="${photo.src}"${responsiveAttrs(photo, '(max-width:575px) calc(100vw - 32px), (max-width:991px) calc(50vw - 32px), 360px')} alt="${photo.alt}" loading="lazy">` : '<span class="photo-pending">Photo pending</span>'}</span>
-   <span class="info"><span class="meta">${type}${dining ? ' · Sample listing' : ''}</span><strong>${name}</strong>${distances ? `<span class="place-distance">${Number.isFinite(distances[name]) ? (distances[name] < 1 ? 'Under 1' : '≈ ' + Math.round(distances[name])) + ' km away' : 'Distance unavailable'}</span>` : ''}<span class="card-foot">${dining ? dining.view + ' · About 1 hr (sample)' : tags.split('|').slice(0, 2).join(' · ')} <span aria-hidden="true">↗</span></span></span>
+   <span class="info"><span class="meta">${type}${dining ? ' · Sample listing' : ''}</span><strong>${name}</strong>${distances ? `<span class="place-distance">${Number.isFinite(distances[name]) ? (distances[name] < 1 ? 'Under 1' : '≈ ' + Math.round(distances[name])) + ' km away' : 'Distance unavailable'}</span>` : ''}<span class="card-foot">${dining ? dining.view + ' · About 1 hr (sample)' : tags.split('|').slice(0, 2).join(' · ')} <span class="card-stats">${destinationViews(name)}<span aria-hidden="true">↗</span></span></span></span>
  </a></div>`;
 			})
 			.join('');

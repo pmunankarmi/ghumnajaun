@@ -29,7 +29,7 @@ foreach ( $args['names'] as $name ) :
 			<?php endif; ?>
 			<span class="card-foot">
 				<?php echo esc_html( gj_display_label( implode( ' · ', array_slice( explode( '|', $place[2] ), 0, 2 ) ) ) ); ?>
-				<span aria-hidden="true">↗</span>
+				<span class="card-stats"><?php echo gj_destination_views_html( $args['data']['viewCounts'][$name] ?? 0 ); ?><span aria-hidden="true">↗</span></span>
 			</span>
 		</span>
 	</a>

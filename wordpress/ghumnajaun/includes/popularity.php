@@ -10,19 +10,55 @@ function gj_visit_destination_id( $id ) {
 	return (int) ( $english ?: $id );
 }
 
-/** Rank only published guides that have a card in the current language. */
-function gj_most_visited_destinations( $data, $limit = 6 ) {
+/** Read all aggregate counters once per request, without one query per card. */
+function gj_destination_view_counts() {
 	global $wpdb;
+	static $counts;
+
+	if ( $counts !== null ) {
+		return $counts;
+	}
 	$rows = $wpdb->get_results( $wpdb->prepare(
 		"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY CAST(option_value AS UNSIGNED) DESC, option_name ASC",
 		$wpdb->esc_like( 'gj_destination_views_' ) . '%'
 	) );
+	$counts = array();
+
+	foreach ( $rows ?: array() as $row ) {
+		$id = (int) substr( $row->option_name, strlen( 'gj_destination_views_' ) );
+		$counts[$id] = max( 0, (int) $row->option_value );
+	}
+
+	return $counts;
+}
+
+/** Read the same English/Nepali total used by homepage popularity. */
+function gj_destination_view_count( $id ) {
+	$counts = gj_destination_view_counts();
+
+	return $counts[gj_visit_destination_id( $id )] ?? 0;
+}
+
+/** Keep new destinations free of low counts; the icon is decorative. */
+function gj_destination_views_html( $count ) {
+	$count = max( 0, (int) $count );
+
+	if ( $count < 10 ) {
+		return '';
+	}
+	$label = sprintf( __( '%s views', 'ghumnajaun' ), number_format_i18n( $count ) );
+
+	return '<span class="destination-views"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>' . esc_html( $label ) . '</span></span>';
+}
+
+/** Rank only published guides that have a card in the current language. */
+function gj_most_visited_destinations( $data, $limit = 6 ) {
+
 	$names = array();
 
-	foreach ( $rows as $row ) {
-		$id = (int) substr( $row->option_name, strlen( 'gj_destination_views_' ) );
+	foreach ( gj_destination_view_counts() as $id => $count ) {
 
-		if ( (int) $row->option_value < 1 || get_post_status( $id ) !== 'publish' || get_post_type( $id ) !== 'destination' ) {
+		if ( $count < 1 || get_post_status( $id ) !== 'publish' || get_post_type( $id ) !== 'destination' ) {
 			continue;
 		}
 		$name = gj_canonical_title( $id );

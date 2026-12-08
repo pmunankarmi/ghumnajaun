@@ -38,6 +38,7 @@ $description = gj_value( 'destination_description', get_the_ID() );
 			<div>
 				<p class="eyebrow" data-trip-location=""><?php echo esc_html( gj_display_label( $details['location'] ) ); ?></p>
 				<h1 data-trip-title=""><?php the_title(); ?></h1>
+				<?php echo gj_destination_views_html( gj_destination_view_count( get_the_ID() ) ); ?>
 			</div>
 		</div>
 	</div>

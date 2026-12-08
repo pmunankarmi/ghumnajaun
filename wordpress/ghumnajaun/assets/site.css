@@ -3071,6 +3071,35 @@ body.admin-bar #gj .trip-main > section {
 	text-underline-offset: 3px;
 }
 
+/* Aggregate destination views: quiet metadata in cards and below guide titles. */
+#gj .destination-views {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+#gj .destination-views svg {
+	flex: 0 0 16px;
+}
+#gj .card-foot {
+	gap: 10px;
+	flex-wrap: wrap;
+}
+#gj .card-stats {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	margin-inline-start: auto;
+}
+#gj .trip-hero .destination-views {
+	margin-top: 12px;
+	font-size: 14px;
+	color: inherit;
+}
+
 /* Source: nepali.css */
 /* Devanagari needs more leading and neutral tracking for its vowel marks. */
 html:lang(ne) #gj {
