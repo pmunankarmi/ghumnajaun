@@ -132,3 +132,14 @@ Destination cards (including filtered results) and guide titles show an eye icon
 **Destination guide → Things to do** provides an optional heading, introduction and activity title/description rows, with English/Nepali field pairs. It appears immediately before History without photos. Empty sections and navigation links are hidden. The existing photographed Places to Visit list is preserved.
 
 Destination cards place the view badge at the top right of the photo. Guide-page counts remain below the title.
+
+
+## Preserve existing changes when publishing
+
+Read the repository AGENTS.md before future work. Start from current origin/main and reconcile the complete working theme, including untracked source. This workspace may retain an older branch while its files contain newer work; never rebuild a release from that older snapshot or discard unrelated edits.
+
+Commit reviewed release changes, then run `bash tools/publish-theme.sh`. The publisher fetches main, rejects stale/diverged checkouts and uncommitted/staged/untracked release source, runs the release checks, and pushes without force. It never stages files, creates commits, resets the worktree or imports database content. The legacy update-fix script delegates to this same guarded entry point.
+
+GitHub checks template completeness, destination field/section rendering, card badge placement, counter behavior and WordPress defaults. Builds must reproduce committed theme assets. Main is checked both before building and immediately before publishing, so an older queued/manual run cannot replace a newer source release.
+
+FAQPage schema, if introduced later, must use the same complete questions and answers visitors can read on that page, including user-expandable answers. Empty or hidden FAQ sections must never produce FAQPage data. No FAQPage schema is currently emitted by this theme.

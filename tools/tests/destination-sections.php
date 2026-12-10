@@ -42,6 +42,8 @@ function gj_destination_views_html( $count ) { return '<span class="destination-
 function gj_related_destinations( $id ) { return array(); }
 function gj_site_data() { return array( 'places' => array(), 'urls' => array() ); }
 function gj_destination_reading_html( $id ) { return ''; }
+function gj_card_image_sizes() { return '100vw'; }
+function gj_photo_image( $photo, $args ) { echo '<img src="fixture.webp" alt="Fixture destination">'; }
 function gj_transport_html( $text ) { return $text; }
 function get_template_part( $slug, $name = null, $args = array() ) {
 	$file = get_template_directory() . '/' . $slug . '.php';
@@ -101,3 +103,12 @@ $html = ob_get_clean();
 foreach ( array( 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
 	check( ! str_contains( $html, $text ), 'Empty section stays hidden: ' . $text );
 }
+
+// Exercise a real destination card, rather than checking a helper in isolation.
+$args = array( 'names' => array( 'Fixture destination' ), 'data' => array( 'places' => array( array( 'Fixture destination', 'Temple', 'Family|Friends' ) ), 'urls' => array( 'Fixture destination' => '/destination/fixture/' ), 'photos' => array(), 'viewCounts' => array( 'Fixture destination' => 1234 ) ) );
+ob_start();
+require $theme . '/template-parts/cards/destinations.php';
+$card = ob_get_clean();
+preg_match( '~<span class="art">(.*?)</span>\s*<span class="info">~s', $card, $photo );
+check( isset( $photo[1] ) && str_contains( $photo[1], 'destination-views' ), 'Card view counter is inside the photo' );
+check( substr_count( $card, 'destination-views' ) === 1, 'Card view counter is not duplicated in the footer' );

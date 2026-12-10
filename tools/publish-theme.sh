@@ -1,8 +1,19 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Publish reviewed commits only. Never stage broad directories or overwrite files.
 set -euo pipefail
-cd /Users/puskar/Documents/ChatGPT/Ghumnajaun
-if ! git remote get-url origin >/dev/null 2>&1; then git remote add origin https://github.com/pmunankarmi/ghumnajaun.git; fi
-if ! git rev-parse --verify HEAD >/dev/null 2>&1; then git symbolic-ref HEAD refs/heads/codex/wordpress-theme; fi
-git add .gitignore .github design wordpress tools CONTACT-DELIVERY.txt
-git commit -m "Add editable light and dark mode logo options"
-git push -u origin HEAD:main
+gj_project_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$gj_project_root"
+git fetch --no-tags origin main
+bash tools/check-publish-state.sh FETCH_HEAD
+node tools/build-design-runtime.cjs
+find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
+php tools/tests/destination-sections.php
+php tools/tests/view-count-api.php
+node --check wordpress/ghumnajaun/assets/theme.js
+node tools/tests/view-count-cache.cjs
+node tools/tests/destination-visits.cjs
+node tools/tests/theme-contract.cjs
+node tools/tests/publish-state.cjs
+# Reject generated files that differ from the reviewed commit.
+bash tools/check-publish-state.sh FETCH_HEAD
+git push origin HEAD:main

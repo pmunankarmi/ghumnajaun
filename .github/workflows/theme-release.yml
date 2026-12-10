@@ -2,7 +2,7 @@ name: Publish WordPress theme
 on:
   push:
     branches: [main]
-    paths: ['wordpress/ghumnajaun/**', 'design/**', 'tools/build-design-runtime.cjs', 'tools/build-translations.py', 'tools/data/ne-*.json', 'tools/tests/**', '.github/workflows/theme-release.yml']
+    paths: ['wordpress/ghumnajaun/**', 'design/**', 'tools/build-design-runtime.cjs', 'tools/build-translations.py', 'tools/data/ne-*.json', 'tools/tests/**', 'tools/check-publish-state.sh', 'tools/publish-theme.sh', 'tools/publish-update-fix.sh', 'AGENTS.md', '.github/workflows/theme-release.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,8 +14,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Reject stale release sources
+        run: |
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
       - name: Build native theme assets
-        run: node tools/build-design-runtime.cjs
+        run: |
+          node tools/build-design-runtime.cjs
+          git diff --exit-code -- wordpress/ghumnajaun
+
       - name: Validate PHP
         run: find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Verify editable destination sections
@@ -26,6 +35,9 @@ jobs:
         run: |
           node --check wordpress/ghumnajaun/assets/theme.js
           node tools/tests/view-count-cache.cjs
+          node tools/tests/destination-visits.cjs
+          node tools/tests/theme-contract.cjs
+          node tools/tests/publish-state.cjs
       - name: Package theme
         env:
           BUILD: ${{ github.run_number }}
@@ -42,5 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git fetch --no-tags origin main
+          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
           VERSION=$(cat dist/version.txt)
           gh release create "v${VERSION}" dist/ghumnajaun.zip dist/ghumnajaun-update.json --title "Ghumna Jaun ${VERSION}" --notes "Automatic theme build from ${GITHUB_SHA}. Admin content is preserved." --latest
