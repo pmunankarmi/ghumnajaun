@@ -163,3 +163,7 @@ body.admin-bar #gj .trip-main > section {
 #gj .destination-views[hidden] {
 	display: none;
 }
+
+#gj .trip-text-activity + .trip-text-activity {
+	margin-top: 24px;
+}

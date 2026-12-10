@@ -114,6 +114,17 @@ add_action( 'acf/init', function () {
 
 		$field( 'travel_tips_content', 'Visitor information and travel tips content', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Add practical visitor information and travel tips. This section appears after Best Time to Visit when content is entered.' ) ),
 
+		$field( 'section_text_activities', 'Things to do (text only)', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+
+		$field( 'activities_heading', 'Things to do section heading', 'text', array( 'placeholder' => 'Things to do', 'instructions' => 'Optional text-only section immediately before History. Empty sections stay hidden.' ) ),
+
+		$field( 'activities_intro', 'Things to do introduction', 'textarea', array( 'rows' => 3 ) ),
+
+		$row( 'activities', 'Things to do', array(
+			$field( 'activity_title', 'Activity title', 'text', array( 'required' => 1 ) ),
+			$field( 'activity_description', 'Description', 'textarea', array( 'rows' => 4, 'required' => 1 ) ),
+		) ),
+
 		$field( 'section_history', 'History', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
 
 		$field( 'history_heading', 'History section heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'History' ) ),

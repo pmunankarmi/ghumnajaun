@@ -22,6 +22,14 @@ while ( have_posts() ) :
 	$best_time_content = get_field( 'best_time_content', $destination_id );
 	$travel_tips_content = get_field( 'travel_tips_content', $destination_id );
 	$important_notice_content = get_field( 'important_notice_content', $destination_id );
+	$text_activities_intro = get_field( 'activities_intro', $destination_id );
+	$text_activities = array();
+	foreach ( get_field( 'activities', $destination_id ) ?: array() as $activity ) {
+		if ( trim( $activity['activity_title'] ?? '' ) !== '' && trim( $activity['activity_description'] ?? '' ) !== '' ) {
+			$text_activities[] = $activity;
+		}
+	}
+	$has_text_activities = trim( (string) $text_activities_intro ) !== '' || ! empty( $text_activities );
 	// Only complete question-and-answer pairs appear on the page and in navigation.
 	$faqs = array();
 
@@ -38,12 +46,15 @@ while ( have_posts() ) :
 		<?php if ( $description ) : ?>
 		<a class="page-link" href="#gj-about"><?php esc_html_e( 'About this destination', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
-		<a class="page-link" href="#gj-things"><?php esc_html_e( 'Things to do', 'ghumnajaun' ); ?></a>
+		<a class="page-link" href="#gj-things"><?php echo esc_html( $has_text_activities ? __( 'Places to visit', 'ghumnajaun' ) : __( 'Things to do', 'ghumnajaun' ) ); ?></a>
 		<?php if ( trim( wp_strip_all_tags( $best_time_content ?: '' ) ) !== '' ) : ?>
 		<a class="page-link" href="#gj-best-time"><?php esc_html_e( 'Best Time to Visit', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
 		<?php if ( trim( wp_strip_all_tags( $travel_tips_content ?: '' ) ) !== '' ) : ?>
 		<a class="page-link" href="#gj-travel-tips"><?php esc_html_e( 'Visitor Information and Travel Tips', 'ghumnajaun' ); ?></a>
+		<?php endif; ?>
+		<?php if ( $has_text_activities ) : ?>
+		<a class="page-link" href="#gj-experiences"><?php esc_html_e( 'Things to do', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
 		<?php if ( $history ) : ?>
 		<a class="page-link" data-trip-history-jump="" href="#gj-history">
@@ -98,6 +109,9 @@ while ( have_posts() ) :
 			<div><?php echo wp_kses_post( wpautop( $travel_tips_content ) ); ?></div>
 		</section>
 		<?php endif; ?>
+		<?php if ( $has_text_activities ) {
+			get_template_part( 'template-parts/destination/things-to-do-text', null, array( 'activities' => $text_activities, 'intro' => $text_activities_intro ) );
+		} ?>
 		<?php get_template_part( 'template-parts/destination/history-and-video' ); ?>
 		<?php get_template_part( 'template-parts/destination/gallery' ); ?>
 		<?php get_template_part( 'template-parts/destination/plan-your-visit' ); ?>

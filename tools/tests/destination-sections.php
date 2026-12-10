@@ -63,11 +63,14 @@ function collect_fields( $fields ) {
 	}
 }
 foreach ( $groups as $group ) { collect_fields( $group['fields'] ); }
-foreach ( array( 'faq_heading', 'faq_question', 'faq_answer', 'quick_info_heading', 'quick_info_label', 'quick_info_value', 'quick_info_note', 'best_time_heading', 'best_time_content', 'travel_tips_heading', 'travel_tips_content', 'important_notice_heading', 'important_notice_content', 'nearby_description' ) as $name ) {
+foreach ( array( 'activities_heading', 'activities_intro', 'activity_title', 'activity_description', 'faq_heading', 'faq_question', 'faq_answer', 'quick_info_heading', 'quick_info_label', 'quick_info_value', 'quick_info_note', 'best_time_heading', 'best_time_content', 'travel_tips_heading', 'travel_tips_content', 'important_notice_heading', 'important_notice_content', 'nearby_description' ) as $name ) {
 	check( isset( $schema[$name], $schema[$name . '_ne'] ), 'English/Nepali fields: ' . $name );
 }
 check( $schema['quick_info_value']['type'] === 'text', 'Visitor values and units use one short input' );
 $fields = array(
+	'activities_heading' => 'Things to Do in Panauti',
+	'activities_intro' => 'Enjoy the town on foot.',
+	'activities' => array( array( 'activity_title' => 'Enjoy a Heritage Walk', 'activity_description' => 'Explore historic streets.' ) ),
 	'quick_info' => array( array( 'quick_info_label' => 'Duration', 'quick_info_value' => '45 minutes' ), array( 'quick_info_label' => '', 'quick_info_value' => 'Incomplete row' ) ),
 	'quick_info_note' => 'Check the weather before leaving.',
 	'faqs' => array( array( 'faq_question' => 'What should I bring?', 'faq_answer' => 'Bring water and a hat.' ), array( 'faq_question' => 'Incomplete FAQ', 'faq_answer' => '' ) ),
@@ -79,17 +82,20 @@ $fields = array(
 ob_start();
 require $theme . '/single-destination.php';
 $html = ob_get_clean();
-foreach ( array( 'gj-visitor-information-title', '45 minutes', 'gj-faq', 'What should I bring?', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'Second paragraph', 'destination-views' ) as $text ) {
+foreach ( array( 'gj-experiences', 'Enjoy a Heritage Walk', 'gj-visitor-information-title', '45 minutes', 'gj-faq', 'What should I bring?', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'Second paragraph', 'destination-views' ) as $text ) {
 	check( str_contains( $html, $text ), 'Populated destination renders: ' . $text );
 }
 check( ! str_contains( $html, 'Incomplete row' ) && ! str_contains( $html, 'Incomplete FAQ' ), 'Incomplete rows stay hidden' );
 check( strpos( $html, 'Destination introduction.' ) < strpos( $html, 'gj-visitor-information-title' ), 'Quick information follows introduction' );
 check( str_contains( $html, 'href="#gj-faq"' ), 'FAQs appear in section navigation' );
+check( strpos( $html, 'id="gj-experiences"' ) < strpos( $html, 'id="gj-history"' ), 'Text-only activities precede History' );
+$text_section = explode( '</section>', explode( 'id="gj-experiences"', $html )[1] )[0];
+check( ! str_contains( $text_section, '<img' ), 'Text-only activities contain no image' );
 $fields = array();
 $loop = false;
 ob_start();
 require $theme . '/single-destination.php';
 $html = ob_get_clean();
-foreach ( array( 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
+foreach ( array( 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
 	check( ! str_contains( $html, $text ), 'Empty section stays hidden: ' . $text );
 }

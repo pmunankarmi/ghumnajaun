@@ -3305,6 +3305,10 @@ body.admin-bar #gj .trip-main > section {
 	display: none;
 }
 
+#gj .trip-text-activity + .trip-text-activity {
+	margin-top: 24px;
+}
+
 /* Source: nepali.css */
 /* Devanagari needs more leading and neutral tracking for its vowel marks. */
 html:lang(ne) #gj {
