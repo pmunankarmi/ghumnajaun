@@ -78,11 +78,11 @@ add_action( 'acf/init', function () {
 
 		$field( 'destination_description', 'About this destination', 'wysiwyg' ),
 
-		$field( 'section_activities', 'Things to do', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+		$field( 'section_activities', 'Places to visit', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
 
-		$field( 'things_heading', 'Things to do heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Things to do' ) ),
+		$field( 'things_heading', 'Places to visit heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Places to visit' ) ),
 
-		$row( 'stops', 'Things to do', array(
+		$row( 'stops', 'Places to visit', array(
 
 			$field( 'stop_title', 'Title' ),
 
@@ -114,9 +114,9 @@ add_action( 'acf/init', function () {
 
 		$field( 'travel_tips_content', 'Visitor information and travel tips content', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Add practical visitor information and travel tips. This section appears after Best Time to Visit when content is entered.' ) ),
 
-		$field( 'section_text_activities', 'Things to do (text only)', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
+		$field( 'section_text_activities', 'Things to do', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
 
-		$field( 'activities_heading', 'Things to do section heading', 'text', array( 'placeholder' => 'Things to do', 'instructions' => 'Optional text-only section immediately before History. Empty sections stay hidden.' ) ),
+		$field( 'activities_heading', 'Things to do section heading', 'text', array( 'placeholder' => 'Things to do', 'instructions' => 'Optional section immediately before History. Empty sections stay hidden.' ) ),
 
 		$field( 'activities_intro', 'Things to do introduction', 'textarea', array( 'rows' => 3 ) ),
 

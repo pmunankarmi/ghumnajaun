@@ -66,6 +66,8 @@ foreach ( $groups as $group ) { collect_fields( $group['fields'] ); }
 foreach ( array( 'activities_heading', 'activities_intro', 'activity_title', 'activity_description', 'faq_heading', 'faq_question', 'faq_answer', 'quick_info_heading', 'quick_info_label', 'quick_info_value', 'quick_info_note', 'best_time_heading', 'best_time_content', 'travel_tips_heading', 'travel_tips_content', 'important_notice_heading', 'important_notice_content', 'nearby_description' ) as $name ) {
 	check( isset( $schema[$name], $schema[$name . '_ne'] ), 'English/Nepali fields: ' . $name );
 }
+check( $schema['section_activities']['label'] === 'Places to visit', 'Original editor section is named Places to visit' );
+check( $schema['section_text_activities']['label'] === 'Things to do', 'New editor section is named Things to do' );
 check( $schema['quick_info_value']['type'] === 'text', 'Visitor values and units use one short input' );
 $fields = array(
 	'activities_heading' => 'Things to Do in Panauti',

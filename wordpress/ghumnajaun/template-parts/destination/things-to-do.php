@@ -4,7 +4,7 @@ defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
 // Optional heading override for this destination.
-$things_heading = get_field( 'things_heading', $destination_id ) ?: __( 'Things to do', 'ghumnajaun' );
+$things_heading = get_field( 'things_heading', $destination_id ) ?: __( 'Places to visit', 'ghumnajaun' );
 $gallery_ids = get_field( 'gallery', $destination_id ) ?: array();
 
 if ( ! $gallery_ids && has_post_thumbnail() ) {

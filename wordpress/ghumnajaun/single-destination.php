@@ -46,7 +46,7 @@ while ( have_posts() ) :
 		<?php if ( $description ) : ?>
 		<a class="page-link" href="#gj-about"><?php esc_html_e( 'About this destination', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
-		<a class="page-link" href="#gj-things"><?php echo esc_html( $has_text_activities ? __( 'Places to visit', 'ghumnajaun' ) : __( 'Things to do', 'ghumnajaun' ) ); ?></a>
+		<a class="page-link" href="#gj-things"><?php esc_html_e( 'Places to visit', 'ghumnajaun' ); ?></a>
 		<?php if ( trim( wp_strip_all_tags( $best_time_content ?: '' ) ) !== '' ) : ?>
 		<a class="page-link" href="#gj-best-time"><?php esc_html_e( 'Best Time to Visit', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
