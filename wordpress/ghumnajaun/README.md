@@ -142,4 +142,4 @@ Commit reviewed release changes, then run `bash tools/publish-theme.sh`. The pub
 
 GitHub checks template completeness, destination field/section rendering, card badge placement, counter behavior and WordPress defaults. Builds must reproduce committed theme assets. Main is checked both before building and immediately before publishing, so an older queued/manual run cannot replace a newer source release.
 
-FAQPage schema, if introduced later, must use the same complete questions and answers visitors can read on that page, including user-expandable answers. Empty or hidden FAQ sections must never produce FAQPage data. No FAQPage schema is currently emitted by this theme.
+FAQPage schema must use the same complete questions and answers visitors can read on that page, including user-expandable answers. Empty or hidden FAQ sections must never produce FAQPage data. Destination FAQPage JSON-LD is emitted beside the visible FAQ section from the same filtered, language-specific rows. Empty or incomplete rows, previews and protected/unpublished pages produce no FAQ schema. External SEO plugins retain control of structured data.

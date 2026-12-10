@@ -17,6 +17,7 @@ require_once get_template_directory() . '/includes/content.php';
 require_once get_template_directory() . '/includes/content-formatting.php';
 require_once get_template_directory() . '/includes/site-data.php';
 require_once get_template_directory() . '/includes/templates.php';
+require_once get_template_directory() . '/includes/faqs.php';
 require_once get_template_directory() . '/includes/popularity.php';
 require_once get_template_directory() . '/includes/internal-links.php';
 require_once get_template_directory() . '/includes/blog.php';

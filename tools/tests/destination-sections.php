@@ -33,6 +33,14 @@ function __( $value, ...$args ) { return $value; }
 function esc_html_e( $value, ...$args ) { echo esc_html( $value ); }
 function esc_attr_e( $value, ...$args ) { echo esc_attr( $value ); }
 function home_url( $path = '/' ) { return 'https://example.test' . $path; }
+function is_singular( $type = '' ) { return $type === '' || $type === ( $GLOBALS['fixture_type'] ?? 'destination' ); }
+function get_post_status( $id ) { return $GLOBALS['fixture_status'] ?? 'publish'; }
+function post_password_required( $id ) { return $GLOBALS['fixture_protected'] ?? false; }
+function is_preview() { return $GLOBALS['fixture_preview'] ?? false; }
+function gj_external_seo() { return $GLOBALS['fixture_external_seo'] ?? false; }
+function get_permalink( $id ) { return 'https://example.test/destination/fixture/'; }
+function get_bloginfo( $key ) { return $GLOBALS['fixture_language'] ?? 'en-US'; }
+function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags | JSON_THROW_ON_ERROR ); }
 function get_header() {}
 function get_footer() {}
 function have_posts() { return ! $GLOBALS['loop']; }
@@ -56,6 +64,7 @@ function check( $condition, $message ) {
 }
 require $theme . '/includes/languages.php';
 require $theme . '/includes/fields.php';
+require $theme . '/includes/faqs.php';
 foreach ( $hooks['acf/init'] as $callback ) { $callback(); }
 $schema = array();
 function collect_fields( $fields ) {
@@ -89,6 +98,12 @@ $html = ob_get_clean();
 foreach ( array( 'gj-experiences', 'Enjoy a Heritage Walk', 'gj-visitor-information-title', '45 minutes', 'gj-faq', 'What should I bring?', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'Second paragraph', 'destination-views' ) as $text ) {
 	check( str_contains( $html, $text ), 'Populated destination renders: ' . $text );
 }
+preg_match_all( '~<script type="application/ld\+json">(.*?)</script>~s', $html, $json_scripts );
+$faq_schemas = array_values( array_filter( array_map( fn ( $json ) => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $json_scripts[1] ), fn ( $schema ) => ( $schema['@type'] ?? '' ) === 'FAQPage' ) );
+check( count( $faq_schemas ) === 1, 'Exactly one FAQPage accompanies the visible FAQs' );
+check( $faq_schemas[0]['mainEntity'][0]['name'] === 'What should I bring?' && count( $faq_schemas[0]['mainEntity'] ) === 1, 'Schema includes only the complete visible question' );
+preg_match( '~<div class="faq-answer">(.*?)</div>~s', $html, $visible_answer );
+check( $faq_schemas[0]['mainEntity'][0]['acceptedAnswer']['text'] === $visible_answer[1], 'Schema answer exactly matches the rendered answer' );
 check( ! str_contains( $html, 'Incomplete row' ) && ! str_contains( $html, 'Incomplete FAQ' ), 'Incomplete rows stay hidden' );
 check( strpos( $html, 'Destination introduction.' ) < strpos( $html, 'gj-visitor-information-title' ), 'Quick information follows introduction' );
 check( str_contains( $html, 'href="#gj-faq"' ), 'FAQs appear in section navigation' );
@@ -100,7 +115,7 @@ $loop = false;
 ob_start();
 require $theme . '/single-destination.php';
 $html = ob_get_clean();
-foreach ( array( 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
+foreach ( array( 'FAQPage', 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
 	check( ! str_contains( $html, $text ), 'Empty section stays hidden: ' . $text );
 }
 
@@ -112,3 +127,28 @@ $card = ob_get_clean();
 preg_match( '~<span class="art">(.*?)</span>\s*<span class="info">~s', $card, $photo );
 check( isset( $photo[1] ) && str_contains( $photo[1], 'destination-views' ), 'Card view counter is inside the photo' );
 check( substr_count( $card, 'destination-views' ) === 1, 'Card view counter is not duplicated in the footer' );
+
+// Optional/blocked contexts must not output FAQPage; translations use the page's copy.
+$fields = array( 'faqs' => array( array( 'faq_question' => '   ', 'faq_answer' => 'Answer' ), array( 'faq_question' => 'Empty answer', 'faq_answer' => '<p>&nbsp;</p>' ) ) );
+check( gj_destination_faqs( 42 ) === array(), 'Whitespace-only answers and empty questions are excluded' );
+$fields = array( 'faqs' => array( array( 'faq_question' => 'के ल्याउनुपर्छ?', 'faq_answer' => 'पानी ल्याउनुहोस्।' ) ) );
+$fixture_language = 'ne-NP';
+function render_fixture_faq() {
+ ob_start();
+ get_template_part( 'template-parts/destination/faq' );
+ return ob_get_clean();
+}
+$translated = render_fixture_faq();
+preg_match( '~<script type="application/ld\+json">(.*?)</script>~s', $translated, $json_script );
+$translated_schema = json_decode( $json_script[1], true, 512, JSON_THROW_ON_ERROR );
+check( $translated_schema['inLanguage'] === 'ne-NP' && $translated_schema['mainEntity'][0]['name'] === 'के ल्याउनुपर्छ?', 'FAQ schema uses the displayed language and translated copy' );
+foreach ( array( 'fixture_protected', 'fixture_preview', 'fixture_external_seo' ) as $flag ) {
+ $GLOBALS[$flag] = true;
+ check( ! str_contains( render_fixture_faq(), 'FAQPage' ), 'No FAQ schema when ' . $flag );
+ $GLOBALS[$flag] = false;
+}
+$fixture_status = 'draft';
+check( ! str_contains( render_fixture_faq(), 'FAQPage' ), 'Unpublished destinations have no FAQ schema' );
+$fixture_status = 'publish';
+$fixture_type = 'post';
+check( ! str_contains( render_fixture_faq(), 'FAQPage' ), 'Other post types have no destination FAQ schema' );

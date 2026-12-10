@@ -30,14 +30,8 @@ while ( have_posts() ) :
 		}
 	}
 	$has_text_activities = trim( (string) $text_activities_intro ) !== '' || ! empty( $text_activities );
-	// Only complete question-and-answer pairs appear on the page and in navigation.
-	$faqs = array();
-
-	foreach ( get_field( 'faqs', $destination_id ) ?: array() as $faq ) {
-		if ( trim( $faq['faq_question'] ?? '' ) !== '' && trim( wp_strip_all_tags( $faq['faq_answer'] ?? '' ) ) !== '' ) {
-			$faqs[] = $faq;
-		}
-	}
+	// One filtered set supplies navigation, visible answers and FAQPage schema.
+	$faqs = gj_destination_faqs( $destination_id );
 
 	?>
 <section class="destination-trip" data-screen="detail">

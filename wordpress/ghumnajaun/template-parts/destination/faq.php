@@ -3,7 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $faq_heading = get_field( 'faq_heading', get_the_ID() ) ?: __( 'Frequently asked questions', 'ghumnajaun' );
-$faqs = $args['faqs'] ?? array();
+$faqs = $args['faqs'] ?? gj_destination_faqs( get_the_ID() );
 
 if ( ! $faqs ) {
 	return;
@@ -15,8 +15,30 @@ if ( ! $faqs ) {
         <?php foreach ( $faqs as $faq ) : ?>
         <details>
             <summary><?php echo esc_html( $faq['faq_question'] ); ?></summary>
-            <div class="faq-answer"><?php echo wp_kses_post( wpautop( $faq['faq_answer'] ) ); ?></div>
+            <div class="faq-answer"><?php echo $faq['faq_answer']; ?></div>
         </details>
         <?php endforeach; ?>
     </div>
 </section>
+
+<?php
+// Emit only alongside this rendered FAQ section; never manufacture SEO-only rows.
+if ( ! is_singular( 'destination' ) || get_post_status( get_the_ID() ) !== 'publish' || post_password_required( get_the_ID() ) || is_preview() || gj_external_seo() ) {
+	return;
+}
+$faq_url = get_permalink( get_the_ID() );
+$faq_schema = array(
+	'@context' => 'https://schema.org',
+	'@type' => 'FAQPage',
+	'@id' => $faq_url . '#gj-faq',
+	'url' => $faq_url,
+	'inLanguage' => get_bloginfo( 'language' ),
+	'mainEntity' => array_map( function ( $faq ) {
+		return array(
+			'@type' => 'Question',
+			'name' => $faq['faq_question'],
+			'acceptedAnswer' => array( '@type' => 'Answer', 'text' => $faq['faq_answer'] ),
+		);
+	}, $faqs ),
+);
+echo '<script type="application/ld+json">' . wp_json_encode( $faq_schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '</script>';
