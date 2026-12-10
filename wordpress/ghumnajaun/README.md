@@ -130,3 +130,5 @@ Destination cards (including filtered results) and guide titles show an eye icon
 
 
 **Destination guide → Things to do (text only)** provides an optional heading, introduction and activity title/description rows, with English/Nepali field pairs. It appears immediately before History without photos. Empty sections and navigation links are hidden. The existing photographed Places to Visit list is preserved.
+
+Destination cards place the view badge at the top right of the photo. Guide-page counts remain below the title.

@@ -348,8 +348,8 @@
 			.map(([name, type, tags, , dining]) => {
 				const photo = photoFor(name, dining);
 				return `<div class="col" data-reveal="fade-up"><a class="place page-link" href="${pageUrl('destination.html', { place: name })}" data-place="${name}">
-   <span class="art">${photo ? `<img src="${thumbnail(photo)}" data-original="${photo.src}"${responsiveAttrs(photo, '(max-width:575px) calc(100vw - 32px), (max-width:991px) calc(50vw - 32px), 360px')} alt="${photo.alt}" loading="lazy">` : '<span class="photo-pending">Photo pending</span>'}</span>
-   <span class="info"><span class="meta">${type}${dining ? ' · Sample listing' : ''}</span><strong>${name}</strong>${distances ? `<span class="place-distance">${Number.isFinite(distances[name]) ? (distances[name] < 1 ? 'Under 1' : '≈ ' + Math.round(distances[name])) + ' km away' : 'Distance unavailable'}</span>` : ''}<span class="card-foot">${dining ? dining.view + ' · About 1 hr (sample)' : tags.split('|').slice(0, 2).join(' · ')} <span class="card-stats">${destinationViews(name)}<span aria-hidden="true">↗</span></span></span></span>
+   <span class="art">${photo ? `<img src="${thumbnail(photo)}" data-original="${photo.src}"${responsiveAttrs(photo, '(max-width:575px) calc(100vw - 32px), (max-width:991px) calc(50vw - 32px), 360px')} alt="${photo.alt}" loading="lazy">` : '<span class="photo-pending">Photo pending</span>'}${destinationViews(name)}</span>
+   <span class="info"><span class="meta">${type}${dining ? ' · Sample listing' : ''}</span><strong>${name}</strong>${distances ? `<span class="place-distance">${Number.isFinite(distances[name]) ? (distances[name] < 1 ? 'Under 1' : '≈ ' + Math.round(distances[name])) + ' km away' : 'Distance unavailable'}</span>` : ''}<span class="card-foot">${dining ? dining.view + ' · About 1 hr (sample)' : tags.split('|').slice(0, 2).join(' · ')} <span aria-hidden="true">↗</span></span></span>
  </a></div>`;
 			})
 			.join('');

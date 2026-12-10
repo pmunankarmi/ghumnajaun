@@ -2229,6 +2229,9 @@ msgstr "ठाउँ, क्षेत्र वा गतिविधि"
 msgid "Places to go with kids"
 msgstr "बालबालिकासँग घुम्ने ठाउँ"
 
+msgid "Places to visit"
+msgstr "घुम्ने ठाउँहरू"
+
 msgid "Places to visit near %s"
 msgstr "%s नजिक घुम्ने ठाउँ"
 

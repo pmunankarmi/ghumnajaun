@@ -21,7 +21,7 @@ foreach ( $args['names'] as $name ) :
 		href="<?php echo esc_url( $data['urls'][$name] ); ?>"
 		data-place="<?php echo esc_attr( $name ); ?>"
 	>
-		<span class="art"><?php gj_photo_image( $photo, array( 'loading' => 'lazy', 'sizes' => gj_card_image_sizes() ) ); ?></span>
+		<span class="art"><?php gj_photo_image( $photo, array( 'loading' => 'lazy', 'sizes' => gj_card_image_sizes() ) ); ?><?php echo gj_destination_views_html( $data['viewCounts'][$name] ?? 0, $name ); ?></span>
 		<span class="info">
 			<span class="meta"><?php echo esc_html( gj_display_label( $place[1] ) ); ?></span>
 			<strong><?php echo esc_html( gj_display_label( $name ) ); ?></strong>
@@ -33,7 +33,7 @@ foreach ( $args['names'] as $name ) :
 			<?php endif; ?>
 			<span class="card-foot">
 				<?php echo esc_html( gj_display_label( implode( ' · ', array_slice( explode( '|', $place[2] ), 0, 2 ) ) ) ); ?>
-				<span class="card-stats"><?php echo gj_destination_views_html( $data['viewCounts'][$name] ?? 0, $name ); ?><span aria-hidden="true">↗</span></span>
+				<span aria-hidden="true">↗</span>
 			</span>
 		</span>
 	</a>
