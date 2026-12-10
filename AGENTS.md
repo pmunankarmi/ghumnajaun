@@ -16,7 +16,7 @@
 ## FAQ structured data
 
 - Add `FAQPage` schema only when its questions and answers are rendered on that same page for visitors. Expandable FAQ answers are acceptable when users can open them.
-- Derive schema from the same complete, language-specific FAQ rows used by the visible section. Do not add hidden questions, different answers or SEO-only FAQs. Empty or unavailable FAQ sections must not emit `FAQPage` schema. The theme emits FAQPage beside a rendered destination FAQ section using its exact filtered rows, and defers to external SEO plugins.
+- Derive schema from the same complete, language-specific FAQ rows used by the visible section. Do not add hidden questions, different answers or SEO-only FAQs. Empty or unavailable FAQ sections must not emit `FAQPage` schema. The theme emits FAQPage beside a rendered destination FAQ section using its exact filtered rows, and defers to external SEO plugins. FAQ saves through the classic editor or REST must keep the linked FAQ bundle current and invalidate both language page caches after synchronization; preserve the FAQ save-path regression tests.
 
 ## WordPress defaults
 

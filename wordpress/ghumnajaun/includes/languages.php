@@ -299,7 +299,7 @@ add_filter( 'pll_copy_post_metas', function ( $metas, $sync, $from ) {
 }, 10, 3 );
 
 // Run after ACF has saved, independent of Polylang's global custom-fields setting.
-add_action( 'acf/save_post', function ( $post_id ) {
+function gj_sync_bilingual_fields( $post_id, $only_fields = array() ) {
 	static $syncing = false;
 
 	if ( $syncing || ! is_numeric( $post_id ) || wp_is_post_revision( $post_id ) || ! function_exists( 'pll_get_post_translations' ) ) {
@@ -308,9 +308,23 @@ add_action( 'acf/save_post', function ( $post_id ) {
 
 	$syncing = true;
 	$source = array();
+	$in_scope = function ( $key ) use ( $only_fields ) {
+		if ( ! $only_fields ) {
+			return true;
+		}
+		$name = ltrim( $key, '_' );
+
+		foreach ( $only_fields as $field ) {
+			if ( $name === $field || str_starts_with( $name, $field . '_' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	};
 
 	foreach ( get_post_meta( $post_id ) as $key => $values ) {
-		if ( str_starts_with( $key, '_' ) && str_starts_with( (string) ( $values[0] ?? '' ), 'field_gj_' ) ) {
+		if ( $in_scope( $key ) && str_starts_with( $key, '_' ) && str_starts_with( (string) ( $values[0] ?? '' ), 'field_gj_' ) ) {
 			$source[$key] = true;
 			$source[substr( $key, 1 )] = true;
 		}
@@ -323,7 +337,7 @@ add_action( 'acf/save_post', function ( $post_id ) {
 
 		// Remove obsolete rows and cleared fields before copying the saved bundle.
 		foreach ( get_post_meta( $target ) as $key => $values ) {
-			if ( str_starts_with( $key, '_' ) && str_starts_with( (string) ( $values[0] ?? '' ), 'field_gj_' ) && ! isset( $source[$key] ) ) {
+			if ( $in_scope( $key ) && str_starts_with( $key, '_' ) && str_starts_with( (string) ( $values[0] ?? '' ), 'field_gj_' ) && ! isset( $source[$key] ) ) {
 				delete_post_meta( $target, $key );
 				delete_post_meta( $target, substr( $key, 1 ) );
 			}
@@ -339,7 +353,8 @@ add_action( 'acf/save_post', function ( $post_id ) {
 	}
 
 	$syncing = false;
-}, 30 );
+}
+add_action( 'acf/save_post', 'gj_sync_bilingual_fields', 30 );
 
 /** Translate visible labels only when rendering the Nepali version. */
 function gj_display_label( $text ) {

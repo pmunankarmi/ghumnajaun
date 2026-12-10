@@ -143,3 +143,6 @@ Commit reviewed release changes, then run `bash tools/publish-theme.sh`. The pub
 GitHub checks template completeness, destination field/section rendering, card badge placement, counter behavior and WordPress defaults. Builds must reproduce committed theme assets. Main is checked both before building and immediately before publishing, so an older queued/manual run cannot replace a newer source release.
 
 FAQPage schema must use the same complete questions and answers visitors can read on that page, including user-expandable answers. Empty or hidden FAQ sections must never produce FAQPage data. Destination FAQPage JSON-LD is emitted beside the visible FAQ section from the same filtered, language-specific rows. Empty or incomplete rows, previews and protected/unpublished pages produce no FAQ schema. External SEO plugins retain control of structured data.
+
+
+FAQ schema is generated at render time, not stored separately. Classic ACF saves synchronize the linked bilingual fields before invalidating both guides’ object/page caches. Destination REST saves synchronize only the FAQ bundle when FAQ fields are supplied, preserving unrelated guide fields. Both language pages are purged through LiteSpeed’s post-specific hook after final saves, including additions, edits, row removals and clearing the final FAQ. No manual schema rebuild or whole-site purge is needed.

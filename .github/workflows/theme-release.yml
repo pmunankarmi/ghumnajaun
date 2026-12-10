@@ -31,6 +31,7 @@ jobs:
         run: |
           php tools/tests/destination-sections.php
           php tools/tests/view-count-api.php
+          php tools/tests/faq-updates.php
       - name: Validate browser interactions
         run: |
           node --check wordpress/ghumnajaun/assets/theme.js
