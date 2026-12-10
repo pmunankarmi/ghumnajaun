@@ -33,7 +33,7 @@ foreach ( $args['names'] as $name ) :
 			<?php endif; ?>
 			<span class="card-foot">
 				<?php echo esc_html( gj_display_label( implode( ' · ', array_slice( explode( '|', $place[2] ), 0, 2 ) ) ) ); ?>
-				<span class="card-stats"><?php echo gj_destination_views_html( $data['viewCounts'][$name] ?? 0 ); ?><span aria-hidden="true">↗</span></span>
+				<span class="card-stats"><?php echo gj_destination_views_html( $data['viewCounts'][$name] ?? 0, $name ); ?><span aria-hidden="true">↗</span></span>
 			</span>
 		</span>
 	</a>

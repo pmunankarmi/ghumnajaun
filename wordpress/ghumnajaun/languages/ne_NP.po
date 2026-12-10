@@ -15,6 +15,9 @@ msgstr "\">Visit website ↗</a>"
 msgid "%d places"
 msgstr "%d ठाउँ"
 
+msgid "%s view"
+msgstr "%s पटक हेरिएको"
+
 msgid "%s views"
 msgstr "%s पटक हेरिएको"
 

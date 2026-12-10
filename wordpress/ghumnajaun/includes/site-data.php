@@ -106,6 +106,9 @@ function gj_site_data() {
 		'postUrls' => array(),
 		'pages' => array(),
 		'viewCounts' => array(),
+		'viewCountMinimum' => GJ_VIEW_COUNT_MINIMUM,
+		'viewCountsUrl' => rest_url( 'ghumnajaun/v1/destination-views' ),
+		'viewCountSingleLabel' => __( '%s view', 'ghumnajaun' ),
 		'viewCountLabel' => __( '%s views', 'ghumnajaun' ),
 		'featured' => array(),
 		'bannerPlaces' => array()

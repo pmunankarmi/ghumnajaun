@@ -335,11 +335,13 @@
 	};
 	const destinationViews = (name) => {
 		const count = Number(window.GJ.viewCounts?.[name] || 0);
-		if (!Number.isSafeInteger(count) || count < 10) return '';
-		const label = (window.GJ.viewCountLabel || '%s views')
+		if (!Number.isSafeInteger(count) || count < 0) return '';
+		const attribute = name.replaceAll('&', '&amp;').replaceAll('\"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+		const hidden = count < (window.GJ.viewCountMinimum ?? 1) ? ' hidden' : '';
+		const label = (count === 1 ? (window.GJ.viewCountSingleLabel || '%s view') : (window.GJ.viewCountLabel || '%s views'))
 			.replace('%s', count.toLocaleString(document.documentElement.lang || 'en'))
 			.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-		return `<span class="destination-views"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>${label}</span></span>`;
+		return `<span class="destination-views" data-destination-views="${attribute}"${hidden}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>${label}</span></span>`;
 	};
 	const cards = (entries, distances) =>
 		entries
@@ -1453,4 +1455,34 @@
 		new ResizeObserver(updateBannerSpace).observe(banner);
 		applyChoice();
 	}
+	// Page HTML may be cached for days; view totals must come from a fresh read.
+	let refreshingViewCounts = false;
+	let viewCountsRequestedAgain = false;
+	async function refreshDestinationViews() {
+		if (!window.GJ.viewCountsUrl || !root.querySelector('[data-destination-views]')) return;
+		if (refreshingViewCounts) { viewCountsRequestedAgain = true; return; }
+		refreshingViewCounts = true;
+		try {
+			const response = await fetch(window.GJ.viewCountsUrl, { credentials: 'omit', cache: 'no-store' });
+			if (!response.ok) return;
+			const payload = await response.json();
+			if (!payload.counts || typeof payload.counts !== 'object' || Array.isArray(payload.counts)) return;
+			window.GJ.viewCounts = payload.counts;
+			root.querySelectorAll('[data-destination-views]').forEach((badge) => {
+				const name = badge.dataset.destinationViews;
+				const count = Number(payload.counts[name] || 0);
+				if (!Number.isSafeInteger(count) || count < 0) return;
+				const label = (count === 1 ? (window.GJ.viewCountSingleLabel || '%s view') : (window.GJ.viewCountLabel || '%s views')).replace('%s', count.toLocaleString(document.documentElement.lang || 'en'));
+				badge.querySelector('span').textContent = label;
+				badge.hidden = count < (window.GJ.viewCountMinimum ?? 1);
+			});
+		} catch { /* Keep the server-rendered count if the connection fails. */ }
+		finally {
+			refreshingViewCounts = false;
+			if (viewCountsRequestedAgain) { viewCountsRequestedAgain = false; refreshDestinationViews(); }
+		}
+	}
+	document.addEventListener('gj:destination-visit-recorded', refreshDestinationViews);
+	refreshDestinationViews();
+
 })();

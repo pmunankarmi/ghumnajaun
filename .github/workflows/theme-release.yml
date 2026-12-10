@@ -19,9 +19,13 @@ jobs:
       - name: Validate PHP
         run: find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Verify editable destination sections
-        run: php tools/tests/destination-sections.php
+        run: |
+          php tools/tests/destination-sections.php
+          php tools/tests/view-count-api.php
       - name: Validate browser interactions
-        run: node --check wordpress/ghumnajaun/assets/theme.js
+        run: |
+          node --check wordpress/ghumnajaun/assets/theme.js
+          node tools/tests/view-count-cache.cjs
       - name: Package theme
         env:
           BUILD: ${{ github.run_number }}

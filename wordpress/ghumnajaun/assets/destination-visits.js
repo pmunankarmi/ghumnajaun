@@ -23,6 +23,7 @@
 			});
 			if (response.ok) {
 				counted = true;
+				document.dispatchEvent(new CustomEvent('gj:destination-visit-recorded'));
 				try { sessionStorage.setItem(key, String(Date.now())); } catch { /* Optional storage. */ }
 			}
 		} catch { /* Visits never interrupt the guide. A later interaction can retry. */ }

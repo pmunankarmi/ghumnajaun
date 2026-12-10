@@ -54,7 +54,7 @@ foreach ( $hero_photos as $index => $image_id ) : ?>
 			<div>
 				<p class="eyebrow" data-trip-location=""><?php echo esc_html( gj_display_label( $location ) ); ?></p>
 				<h1 data-trip-title=""><?php the_title(); ?></h1>
-				<?php echo gj_destination_views_html( gj_destination_view_count( get_the_ID() ) ); ?>
+				<?php echo gj_destination_views_html( gj_destination_view_count( get_the_ID() ), $name ); ?>
 			</div>
 		</div>
 	</div>
