@@ -1710,7 +1710,7 @@ html:has(.search-dialog[open]) {
 #gj .trip-facts {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	margin: 16px 0 0;
+	margin: clamp(28px, 3vw, 40px) 0 0;
 	border: 1px solid var(--line);
 	border-radius: 14px;
 	background: var(--surface);
@@ -1753,7 +1753,7 @@ html:has(.search-dialog[open]) {
 	z-index: 12;
 }
 #gj .destination-trip {
-	--trip-jump-height: 72px;
+	--trip-jump-height: 88px;
 }
 #gj .trip-jumps {
 	position: sticky;
@@ -1765,7 +1765,8 @@ html:has(.search-dialog[open]) {
 	flex-wrap: nowrap;
 	gap: 6px;
 	overflow-x: auto;
-	padding: 6px var(--gj-container-inset);
+	margin-top: clamp(24px, 3vw, 36px);
+	padding: 16px var(--gj-container-inset);
 	background: var(--paper);
 	border-bottom: 1px solid var(--line);
 }
@@ -1794,7 +1795,7 @@ html:has(.search-dialog[open]) {
 	padding-block: 0 48px;
 }
 #gj .trip-main > section {
-	padding-block: clamp(24px, 4vw, 44px);
+	padding-block: clamp(32px, 5vw, 56px);
 	border-top: 1px solid var(--line);
 }
 #gj .trip-main > section {
@@ -1806,7 +1807,7 @@ html:has(.search-dialog[open]) {
 	padding-bottom: 0;
 }
 #gj .trip-main h2 {
-	margin-bottom: 18px;
+	margin-bottom: 24px;
 	font-size: clamp(36px, 4vw, 52px);
 }
 #gj .trip-history-copy {
@@ -1815,8 +1816,14 @@ html:has(.search-dialog[open]) {
 	color: var(--muted);
 }
 #gj .trip-main h3 {
+	margin-bottom: 12px;
 	font-size: clamp(23px, 2.6vw, 29px);
-	line-height: 1.08;
+	line-height: 1.25;
+}
+#gj .trip-main h4 {
+	font-size: 1.2rem;
+	line-height: 1.4;
+	margin-bottom: 12px;
 }
 #gj .trip-section-grid {
 	display: grid;
