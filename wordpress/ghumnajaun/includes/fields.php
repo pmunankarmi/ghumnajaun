@@ -118,11 +118,11 @@ add_action( 'acf/init', function () {
 
 		$field( 'activities_heading', 'Things to do section heading', 'text', array( 'placeholder' => 'Things to do', 'instructions' => 'Optional section immediately before History. Empty sections stay hidden.' ) ),
 
-		$field( 'activities_intro', 'Things to do introduction', 'textarea', array( 'rows' => 3 ) ),
+		$field( 'activities_intro', 'Things to do introduction', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1 ) ),
 
 		$row( 'activities', 'Things to do', array(
 			$field( 'activity_title', 'Activity title', 'text', array( 'required' => 1 ) ),
-			$field( 'activity_description', 'Description', 'textarea', array( 'rows' => 4, 'required' => 1 ) ),
+			$field( 'activity_description', 'Description', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'required' => 1, 'instructions' => 'Use Add Media to insert images directly within the description.' ) ),
 		) ),
 
 		$field( 'section_history', 'History', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),

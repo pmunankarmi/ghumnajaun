@@ -80,6 +80,10 @@ foreach ( array( 'activities_heading', 'activities_intro', 'activity_title', 'ac
 check( $schema['section_activities']['label'] === 'Places to visit', 'Original editor section is named Places to visit' );
 check( $schema['section_text_activities']['label'] === 'Things to do', 'New editor section is named Things to do' );
 check( $schema['quick_info_value']['type'] === 'text', 'Visitor values and units use one short input' );
+foreach ( array( 'activities_intro', 'activity_description', 'activities_intro_ne', 'activity_description_ne' ) as $name ) {
+	check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Existing editor supports inline media: ' . $name );
+}
+check( ! isset( $schema['activity_image'] ), 'Things to do needs no separate image field' );
 $fields = array(
 	'activities_heading' => 'Things to Do in Panauti',
 	'activities_intro' => 'Enjoy the town on foot.',
@@ -107,9 +111,19 @@ check( $faq_schemas[0]['mainEntity'][0]['acceptedAnswer']['text'] === $visible_a
 check( ! str_contains( $html, 'Incomplete row' ) && ! str_contains( $html, 'Incomplete FAQ' ), 'Incomplete rows stay hidden' );
 check( strpos( $html, 'Destination introduction.' ) < strpos( $html, 'gj-visitor-information-title' ), 'Quick information follows introduction' );
 check( str_contains( $html, 'href="#gj-faq"' ), 'FAQs appear in section navigation' );
-check( strpos( $html, 'id="gj-experiences"' ) < strpos( $html, 'id="gj-history"' ), 'Text-only activities precede History' );
+check( strpos( $html, 'id="gj-experiences"' ) < strpos( $html, 'id="gj-history"' ), 'Things to do precedes History' );
 $text_section = explode( '</section>', explode( 'id="gj-experiences"', $html )[1] )[0];
-check( ! str_contains( $text_section, '<img' ), 'Text-only activities contain no image' );
+check( ! str_contains( $text_section, '<img' ), 'Existing plain-text activities render without added images' );
+// Images and formatted subheadings belong inside the existing editor content.
+$fields['activities_intro'] = '<p>Choose an activity.</p><img src="intro.jpg" alt="Activity zones" width="1200" height="800">';
+$fields['activities'][0]['activity_description'] = '<h4>Post Office</h4><p>Prepare a letter.</p><img src="post-office.jpg" alt="Post office activity" width="1200" height="800">';
+$loop = false;
+ob_start();
+require $theme . '/single-destination.php';
+$editor_html = ob_get_clean();
+check( str_contains( $editor_html, '<h4>Post Office</h4>' ) && str_contains( $editor_html, '<img src="post-office.jpg"' ), 'Description renders formatted content and inline images' );
+check( str_contains( $editor_html, '<img src="intro.jpg"' ), 'Introduction renders inline media' );
+check( str_contains( $editor_html, 'class="wp-content"' ), 'Editor content uses responsive image styles' );
 $fields = array();
 $loop = false;
 ob_start();

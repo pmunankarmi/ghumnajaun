@@ -129,7 +129,7 @@ Counting begins when this feature is deployed. The browser sends a same-origin P
 Destination cards (including filtered results) and guide titles show an eye icon with the shared English/Nepali page-view total from the first recorded view. Zero counts stay hidden. Labels are translated; numbers use the current locale. This uses the existing consent-based counter and does not create a second tracking event. All counters are loaded in one query per request. Badges read fresh public aggregate totals on page load and after a consented visit, independently of the page cache. Hidden badge placeholders allow a cached page to display a newly eligible count.
 
 
-**Destination guide → Things to do** provides an optional heading, introduction and activity title/description rows, with English/Nepali field pairs. It appears immediately before History without photos. Empty sections and navigation links are hidden. The existing photographed Places to Visit list is preserved.
+**Destination guide → Things to do** provides an optional heading, introduction and activity title/description rows, with English/Nepali field pairs. It appears immediately before History. The introduction and descriptions use the classic rich-text editor; use **Add Media** to insert images anywhere within the copy, with no separate image field. Existing plain-text content and field keys are preserved. Empty sections and navigation links are hidden. The existing photographed Places to Visit list is preserved.
 
 Destination cards place the view badge at the top right of the photo. Guide-page counts remain below the title.
 
