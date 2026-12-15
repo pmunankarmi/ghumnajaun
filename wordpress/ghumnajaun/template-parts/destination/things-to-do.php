@@ -4,7 +4,7 @@ defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
 $stops = $args['stops'] ?? array_values( array_filter( get_field( 'stops', $destination_id ) ?: array(), static function ( $stop ) {
-	return trim( wp_strip_all_tags( $stop['stop_title'] ?? '' ) ) !== '' || trim( wp_strip_all_tags( $stop['stop_description'] ?? '' ) ) !== '';
+	return gj_destination_has_content( $stop['stop_title'] ?? '' ) || gj_destination_has_content( $stop['stop_description'] ?? '' );
 } ) );
 if ( ! $stops ) {
 	return;

@@ -3,10 +3,12 @@
 defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
+$section_state = gj_destination_sections( $destination_id );
+if ( ! $section_state['day'] ) { return; }
 // Optional heading override for this destination.
 $day_plan_heading = get_field( 'day_plan_heading', $destination_id ) ?: __( 'Make a day of it', 'ghumnajaun' );
-$day_plan = get_field( 'day_plan', $destination_id ) ?: array();
-$nearby_stops = get_field( 'nearby_stops', $destination_id ) ?: array();
+$day_plan = $section_state['plan'];
+$nearby_stops = $section_state['nearby_stops'];
 $related_ids = get_field( 'related', $destination_id ) ?: array();
 ?>
 <section aria-labelledby="gj-day-title" id="gj-day">
@@ -27,6 +29,7 @@ foreach ( $day_plan as $stage ) :
 <?php endforeach; ?>
 
 				</ol>
+				<?php if ( $section_state['nearby'] ) : ?>
 				<div class="trip-card">
 					<h3><?php esc_html_e( 'Nearby stops', 'ghumnajaun' ); ?></h3>
 					<p data-trip-nearby-note=""><?php echo esc_html( get_field( 'nearby_note', $destination_id ) ); ?></p>
@@ -94,5 +97,6 @@ foreach ( $nearby_stops as $nearby ) :
 
 					</div>
 				</div>
+				<?php endif; ?>
 			</div>
 		</section>

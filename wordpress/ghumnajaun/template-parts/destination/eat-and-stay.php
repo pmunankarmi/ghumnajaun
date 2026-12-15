@@ -3,9 +3,11 @@
 defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
+$section_state = gj_destination_sections( $destination_id );
+if ( ! $section_state['eat'] ) { return; }
 // Optional heading override for this destination.
 $eat_stay_heading = get_field( 'eat_stay_heading', $destination_id ) ?: __( 'Eat & stay', 'ghumnajaun' );
-$venues = get_field( 'dining_stays', $destination_id ) ?: array();
+$venues = $section_state['venues'];
 $name = gj_canonical_title( $destination_id );
 $stays = array();
 

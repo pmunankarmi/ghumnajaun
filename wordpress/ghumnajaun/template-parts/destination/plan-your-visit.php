@@ -11,43 +11,34 @@ $name = gj_canonical_title( $destination_id );
 $address = get_field( 'address', $destination_id ) ?: $name;
 $map_url = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address );
 ?>
+<?php $section_state = gj_destination_sections( $destination_id ); ?>
+<?php if ( $section_state['visit'] ) : ?>
 <section aria-labelledby="gj-visit-title" id="gj-visit">
-			<h2 id="gj-visit-title"><?php echo esc_html( $visit_heading ); ?></h2>
-			<div class="trip-section-grid" data-trip-visit="">
-				<?php
-// Raw read preserves the existing card layout stored in this WYSIWYG field.
-$visit_notes = get_field( 'visit_notes', $destination_id, false );
-
-if ( gj_is_nepali() ) {
-	$visit_notes = get_field( 'visit_notes_ne', $destination_id, false ) ?: $visit_notes;
-}
-
-if ( str_contains( $visit_notes ?: '', 'trip-card' ) ) :
-	echo gj_rich_layout( $visit_notes );
-else : ?>
-				<div class="trip-card">
-					<h3><?php esc_html_e( 'Before you go', 'ghumnajaun' ); ?></h3>
-    <?php echo wp_kses_post( wpautop( $visit_notes ?: '' ) ); ?>
-				</div>
-<?php
-$facilities = get_field( 'facilities', $destination_id );
-
-	if ( $facilities ) : ?>
-				<div class="trip-card">
-					<h3><?php esc_html_e( 'Facilities and accessibility', 'ghumnajaun' ); ?></h3>
-					<p><?php echo esc_html( $facilities ); ?></p>
-				</div>
-<?php endif;
-endif; ?>
-
-			</div>
-		</section>
+ <h2 id="gj-visit-title"><?php echo esc_html( $visit_heading ); ?></h2>
+ <div class="trip-section-grid" data-trip-visit="">
+ <?php $visit_notes = $section_state['visit_notes'];
+ if ( gj_destination_has_content( $visit_notes ) ) :
+  if ( str_contains( $visit_notes, 'trip-card' ) ) :
+   echo gj_rich_layout( $visit_notes );
+  else : ?>
+  <div class="trip-card"><h3><?php esc_html_e( 'Before you go', 'ghumnajaun' ); ?></h3><?php echo wp_kses_post( wpautop( $visit_notes ) ); ?></div>
+  <?php endif;
+ endif;
+ $facilities = get_field( 'facilities', $destination_id );
+ if ( gj_destination_has_content( $facilities ) && ! str_contains( $visit_notes ?: '', 'trip-card' ) ) : ?>
+ <div class="trip-card"><h3><?php esc_html_e( 'Facilities and accessibility', 'ghumnajaun' ); ?></h3><p><?php echo esc_html( $facilities ); ?></p></div>
+ <?php endif; ?>
+ </div>
+</section>
+<?php endif; ?>
+<?php if ( $section_state['getting'] ) : ?>
 		<section aria-labelledby="gj-getting-title" id="gj-getting">
 			<h2 id="gj-getting-title"><?php echo esc_html( $transport_heading ); ?></h2>
 			<div class="trip-section-grid trip-getting-grid">
 				<div class="trip-card trip-transport" data-trip-transport="">
 					<?php
-foreach ( array( 'bus' => __( 'By bus', 'ghumnajaun' ), 'car' => __( 'By car', 'ghumnajaun' ) ) as $field_name => $label ) : ?>
+foreach ( array( 'bus' => __( 'By bus', 'ghumnajaun' ), 'car' => __( 'By car', 'ghumnajaun' ) ) as $field_name => $label ) :
+ if ( ! gj_destination_has_content( get_field( $field_name, $destination_id ) ) ) { continue; } ?>
 					<div>
 						<h3><?php echo esc_html( $label ); ?></h3>
     <?php echo wp_kses_post( gj_transport_html( get_field( $field_name, $destination_id ) ?: '' ) );
@@ -74,3 +65,5 @@ foreach ( array( 'bus' => __( 'By bus', 'ghumnajaun' ), 'car' => __( 'By car', '
 				</div>
 			</div>
 		</section>
+
+<?php endif; ?>

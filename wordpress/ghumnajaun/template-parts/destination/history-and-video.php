@@ -13,7 +13,7 @@ $video_url = get_field( 'video_url', $destination_id );
 $video_title = get_field( 'video_title', $destination_id ) ?: __( 'Watch the vlog', 'ghumnajaun' );
 $video_intro = get_field( 'video_intro', $destination_id );
 ?>
-<?php if ( $history ) : ?>
+<?php if ( gj_destination_has_content( $history ) ) : ?>
 		<section aria-labelledby="gj-history-title" id="gj-history">
 			<h2 id="gj-history-title"><?php echo esc_html( $history_heading ); ?></h2>
 			<div class="trip-history-copy" data-trip-history="">
@@ -21,7 +21,7 @@ $video_intro = get_field( 'video_intro', $destination_id );
 			</div>
 			<div class="guide-links" data-trip-history-source="">
 				<?php
-if ( $history ) : ?>
+if ( gj_destination_has_content( $history ) ) : ?>
 				<a href="<?php echo esc_url( $history_source_url ); ?>" target="_blank" rel="noopener">
 	<?php echo esc_html( $history_source_title ); ?>
 				</a>

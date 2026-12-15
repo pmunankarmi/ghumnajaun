@@ -14,6 +14,7 @@ require_once get_template_directory() . '/includes/languages.php';
 require_once get_template_directory() . '/includes/readiness.php';
 require_once get_template_directory() . '/includes/fields.php';
 require_once get_template_directory() . '/includes/content.php';
+require_once get_template_directory() . '/includes/destination-sections.php';
 require_once get_template_directory() . '/includes/content-formatting.php';
 require_once get_template_directory() . '/includes/site-data.php';
 require_once get_template_directory() . '/includes/templates.php';

@@ -69,6 +69,7 @@ function check( $condition, $message ) {
 require $theme . '/includes/languages.php';
 require $theme . '/includes/fields.php';
 require $theme . '/includes/faqs.php';
+require $theme . '/includes/destination-sections.php';
 foreach ( $hooks['acf/init'] as $callback ) { $callback(); }
 $schema = array();
 function collect_fields( $fields ) {
@@ -133,7 +134,7 @@ $loop = false;
 ob_start();
 require $theme . '/single-destination.php';
 $html = ob_get_clean();
-foreach ( array( 'FAQPage', 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
+foreach ( array( 'FAQPage', 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'id="gj-visit"', 'href="#gj-visit"', 'id="gj-getting"', 'href="#gj-getting"', 'id="gj-eat"', 'href="#gj-eat"', 'id="gj-day"', 'href="#gj-day"', 'gj-related-title' ) as $text ) {
 	check( ! str_contains( $html, $text ), 'Empty section stays hidden: ' . $text );
 }
 
@@ -153,6 +154,19 @@ ob_start();
 require $theme . '/single-destination.php';
 $populated_places = ob_get_clean();
 check( str_contains( $populated_places, 'id="gj-things"' ) && str_contains( $populated_places, 'href="#gj-things"' ) && str_contains( $populated_places, 'A real place' ), 'Populated Places to visit retains section, navigation and content' );
+
+// Jump KTM: retain directions while empty planning/dining/day sections stay hidden.
+$fields = array( 'visit_notes' => '<p>&nbsp;</p>', 'meal_note' => '  ', 'day_plan' => array( array( 'stage_title' => '', 'stage_description' => '' ) ), 'related' => array( 29 ), 'bus' => 'Take the bus to Jhamsikhel.' );
+$loop = false;
+ob_start(); require $theme . '/single-destination.php'; $jump = ob_get_clean();
+foreach ( array( 'gj-visit', 'gj-eat', 'gj-day' ) as $id ) { check( ! str_contains( $jump, 'id="' . $id . '"' ) && ! str_contains( $jump, 'href="#' . $id . '"' ), 'Jump-style empty section and navigation hidden: ' . $id ); }
+check( str_contains( $jump, 'id="gj-getting"' ) && str_contains( $jump, 'href="#gj-getting"' ) && str_contains( $jump, 'Take the bus' ) && ! str_contains( $jump, '>By car<' ), 'Populated bus directions stay visible without an empty car subsection' );
+check( gj_destination_has_content( '<img src="photo.jpg" alt="Photo">' ), 'Image-only editor content remains visible' );
+$fields = array( 'visit_notes_ne' => 'भ्रमणअघि जानकारी लिनुहोस्।', 'facilities' => 'Seating is available.', 'meal_note' => 'Lunch nearby.', 'day_plan' => array( array( 'stage_title' => 'Morning', 'stage_description' => 'Visit the centre.' ) ) );
+$loop = false;
+ob_start(); require $theme . '/single-destination.php'; $populated = ob_get_clean();
+foreach ( array( 'gj-visit', 'gj-eat', 'gj-day' ) as $id ) { check( str_contains( $populated, 'id="' . $id . '"' ) && str_contains( $populated, 'href="#' . $id . '"' ), 'Populated section and navigation retained: ' . $id ); }
+check( ! str_contains( $populated, '>Nearby stops<' ) && ! str_contains( $populated, '>Before you go<' ), 'Empty nested cards stay hidden' );
 
 // Exercise a real destination card, rather than checking a helper in isolation.
 $args = array( 'names' => array( 'Fixture destination' ), 'data' => array( 'places' => array( array( 'Fixture destination', 'Temple', 'Family|Friends' ) ), 'urls' => array( 'Fixture destination' => '/destination/fixture/' ), 'photos' => array(), 'viewCounts' => array( 'Fixture destination' => 1234 ) ) );
