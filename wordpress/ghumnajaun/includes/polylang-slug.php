@@ -135,20 +135,22 @@ function polylang_slug_filter_queries( $query ) {
 	$where_clause = polylang_slug_model_post_where_clause( $lang );
 
 	$matched = preg_match(
-		"#(SELECT .* (?=FROM))(FROM .* (?=WHERE))(?:(WHERE .*(?=ORDER))|(WHERE .*$))(.*)#",
+		"#^(SELECT ID, post_name, post_parent, post_type)\\s+(FROM " . preg_quote( $wpdb->posts, '#' ) . ")\\s+(WHERE\\b.*?)(\\s+(?:ORDER\\s+BY|LIMIT)\\b.*)?$#i",
 		polylang_slug_standardize_query( $query ),
 		$matches
 	);
 
-	if ( ! $matched || count( $matches ) < 5 ) {
+	if ( ! $matched || count( $matches ) < 4 ) {
 		return $query;
 	}
 
-	// Keep the SELECT, FROM and WHERE fragments in their original order.
+	// Keep the SELECT, FROM, WHERE and optional ORDER/LIMIT fragments in order.
 	$matches = array_values( $matches );
 
-	// Add Polylang's language constraint without changing the original lookup.
-	$sql_query = $matches[1] . $matches[2] . $join_clause . $matches[3] . $where_clause . $matches[4];
+	// Polylang clauses need not include boundary spaces; join each SQL fragment explicitly.
+	$sql_query = implode( ' ', array_filter( array_map( 'trim', array( $matches[1], $matches[2], $join_clause, $matches[3], $where_clause, $matches[4] ?? '' ) ), static function ( $clause ) {
+		return $clause !== '';
+	} ) );
 
 	/**
 	 * Disable front end query modification.

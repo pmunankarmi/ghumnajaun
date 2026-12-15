@@ -10,6 +10,7 @@ find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
 php tools/tests/destination-sections.php
 php tools/tests/view-count-api.php
 php tools/tests/faq-updates.php
+php tools/tests/polylang-slug.php
 node --check wordpress/ghumnajaun/assets/theme.js
 node tools/tests/view-count-cache.cjs
 node tools/tests/destination-visits.cjs
