@@ -3,6 +3,12 @@
 defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
+$stops = $args['stops'] ?? array_values( array_filter( get_field( 'stops', $destination_id ) ?: array(), static function ( $stop ) {
+	return trim( wp_strip_all_tags( $stop['stop_title'] ?? '' ) ) !== '' || trim( wp_strip_all_tags( $stop['stop_description'] ?? '' ) ) !== '';
+} ) );
+if ( ! $stops ) {
+	return;
+}
 // Optional heading override for this destination.
 $things_heading = get_field( 'things_heading', $destination_id ) ?: __( 'Places to visit', 'ghumnajaun' );
 $gallery_ids = get_field( 'gallery', $destination_id ) ?: array();
@@ -10,7 +16,6 @@ $gallery_ids = get_field( 'gallery', $destination_id ) ?: array();
 if ( ! $gallery_ids && has_post_thumbnail() ) {
 	$gallery_ids = array( get_post_thumbnail_id() );
 }
-$stops = get_field( 'stops', $destination_id ) ?: array();
 $sources = get_field( 'sources', $destination_id ) ?: array();
 $guide_links = get_field( 'guide_links', $destination_id ) ?: array();
 $feature_id = (int) get_field( 'feature_image', $destination_id ) ?: ( $gallery_ids[1] ?? 0 );

@@ -16,6 +16,9 @@ while ( have_posts() ) :
 	if ( ! $gallery_ids && has_post_thumbnail() ) {
 		$gallery_ids = array( get_post_thumbnail_id() );
 	}
+	$stops = array_values( array_filter( get_field( 'stops', $destination_id ) ?: array(), static function ( $stop ) {
+		return trim( wp_strip_all_tags( $stop['stop_title'] ?? '' ) ) !== '' || trim( wp_strip_all_tags( $stop['stop_description'] ?? '' ) ) !== '';
+	} ) );
 	$description = get_field( 'destination_description', $destination_id );
 	$history = get_field( 'history', $destination_id );
 	$video_url = get_field( 'video_url', $destination_id );
@@ -40,7 +43,9 @@ while ( have_posts() ) :
 		<?php if ( $description ) : ?>
 		<a class="page-link" href="#gj-about"><?php esc_html_e( 'About this destination', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
+		<?php if ( $stops ) : ?>
 		<a class="page-link" href="#gj-things"><?php esc_html_e( 'Places to visit', 'ghumnajaun' ); ?></a>
+		<?php endif; ?>
 		<?php if ( trim( wp_strip_all_tags( $best_time_content ?: '' ) ) !== '' ) : ?>
 		<a class="page-link" href="#gj-best-time"><?php esc_html_e( 'Best Time to Visit', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
@@ -90,7 +95,9 @@ while ( have_posts() ) :
 			<div class="trip-description"><?php echo wp_kses_post( wpautop( $description ) ); ?></div>
 		</section>
 		<?php endif; ?>
-		<?php get_template_part( 'template-parts/destination/things-to-do' ); ?>
+		<?php if ( $stops ) {
+			get_template_part( 'template-parts/destination/things-to-do', null, array( 'stops' => $stops ) );
+		} ?>
 		<?php if ( trim( wp_strip_all_tags( $best_time_content ?: '' ) ) !== '' ) : ?>
 		<section aria-labelledby="gj-best-time-title" id="gj-best-time">
 			<h2 id="gj-best-time-title"><?php echo esc_html( get_field( 'best_time_heading', $destination_id ) ?: __( 'Best Time to Visit', 'ghumnajaun' ) ); ?></h2>

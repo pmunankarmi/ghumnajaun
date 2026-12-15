@@ -41,6 +41,10 @@ function gj_external_seo() { return $GLOBALS['fixture_external_seo'] ?? false; }
 function get_permalink( $id ) { return 'https://example.test/destination/fixture/'; }
 function get_bloginfo( $key ) { return $GLOBALS['fixture_language'] ?? 'en-US'; }
 function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags | JSON_THROW_ON_ERROR ); }
+function wp_get_attachment_image( $id, ...$args ) { return $id ? '<img src="fixture-' . $id . '.jpg" alt="Fixture">' : ''; }
+function get_post_meta( $id, $key = '', $single = false ) { return ''; }
+function wp_get_attachment_caption( $id ) { return ''; }
+function wp_get_original_image_url( $id ) { return 'https://example.test/image-' . $id . '.jpg'; }
 function get_header() {}
 function get_footer() {}
 function have_posts() { return ! $GLOBALS['loop']; }
@@ -132,6 +136,23 @@ $html = ob_get_clean();
 foreach ( array( 'FAQPage', 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice' ) as $text ) {
 	check( ! str_contains( $html, $text ), 'Empty section stays hidden: ' . $text );
 }
+
+// Empty Places to visit must not survive through gallery or reference fallbacks.
+$fields = array( 'gallery' => array( 12, 13 ), 'feature_image' => 13, 'guide_links' => array( array( 'guide_link_label' => 'Retained reference', 'guide_link_url' => 'https://example.test/reference' ) ), 'stops' => array( array( 'stop_title' => '  ', 'stop_description' => '' ) ) );
+$loop = false;
+ob_start();
+require $theme . '/single-destination.php';
+$empty_places = ob_get_clean();
+check( ! str_contains( $empty_places, 'id="gj-things"' ) && ! str_contains( $empty_places, 'href="#gj-things"' ), 'Removed place rows hide section and navigation despite gallery and references' );
+ob_start();
+get_template_part( 'template-parts/destination/things-to-do' );
+check( ob_get_clean() === '', 'Places template independently suppresses an empty section' );
+$fields['stops'] = array( array( 'stop_title' => 'A real place', 'stop_description' => 'A saved place description.' ) );
+$loop = false;
+ob_start();
+require $theme . '/single-destination.php';
+$populated_places = ob_get_clean();
+check( str_contains( $populated_places, 'id="gj-things"' ) && str_contains( $populated_places, 'href="#gj-things"' ) && str_contains( $populated_places, 'A real place' ), 'Populated Places to visit retains section, navigation and content' );
 
 // Exercise a real destination card, rather than checking a helper in isolation.
 $args = array( 'names' => array( 'Fixture destination' ), 'data' => array( 'places' => array( array( 'Fixture destination', 'Temple', 'Family|Friends' ) ), 'urls' => array( 'Fixture destination' => '/destination/fixture/' ), 'photos' => array(), 'viewCounts' => array( 'Fixture destination' => 1234 ) ) );
