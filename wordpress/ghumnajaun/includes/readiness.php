@@ -5,8 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 // No account is created or submitted. Site Kit must not inject verification/ad tags.
 add_filter( 'googlesitekit_adsense_tag_blocked', '__return_true', PHP_INT_MAX );
-// Preserve Site Kit's configuration, but release its tag only after analytics consent.
-add_filter( 'googlesitekit_analytics-4_tag_block_on_consent', '__return_true', PHP_INT_MAX );
+// Use Consent Mode defaults and the banner's consent updates; Site Kit owns tag loading.
 add_action( 'wp_head', function () {
 	echo "<script>window.gjAnalyticsConsent=false;window['ga-disable-G-6L88WJ5X6E']=true;window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){window.dataLayer.push(arguments);};window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});</script>\n";
 }, -100 );

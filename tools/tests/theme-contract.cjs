@@ -26,4 +26,8 @@ assert.ok(setup.includes("acf/update_value/name=site_logo") && setup.includes("s
 assert.ok(setup.includes("! function_exists( 'polylang_slug_unique_slug_in_language' )"),'Preserve guarded shared slugs');
 assert.ok(['screenshot.jpg','screenshot.png'].some(file=>fs.existsSync(path.join(theme,file)) && fs.statSync(path.join(theme,file)).size>1024),'Keep the real theme screenshot');
 assert.ok(!read('functions.php').includes('includes/design.php'),'Do not restore the historical design runtime');
+const consent=read('includes/readiness.php');
+assert.ok(!consent.includes('googlesitekit_analytics-4_tag_block_on_consent'), 'Do not register the deprecated Site Kit consent hook');
+assert.ok(consent.includes("analytics_storage:'denied'") && consent.includes("ad_storage:'denied'") && consent.includes("ga-disable-G-6L88WJ5X6E"), 'Keep denied-by-default analytics and advertising consent');
+assert.ok(read('assets/theme.js').includes("window.gtag('consent', 'update'"), 'Keep banner-driven Consent Mode updates');
 console.log('PASS template completeness, homepage order/fallback, view-badge placement and classic WordPress defaults');
