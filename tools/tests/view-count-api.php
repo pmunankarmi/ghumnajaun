@@ -3,19 +3,14 @@
 namespace Automattic\Jetpack\Connection {
  class Client {
   public static $calls = array();
-  public static function remote_request( $args ) {
-   self::$calls[] = $args;
-   parse_str( parse_url( $args['url'], PHP_URL_QUERY ), $query );
-   if ( ($GLOBALS['mode'] ?? '') === 'error' ) { return array( 'code' => 503, 'body' => '' ); }
-   if ( ($GLOBALS['mode'] ?? '') === 'malformed' ) { return array( 'code' => 200, 'body' => 'Error: unavailable' ); }
-   $body = "post_id,post_title,views\n29,Science,26\n58,Translation,3\n20,Draft,99\n30,Post,100\n40,Protected,60\n42,Guide,1\n";
-   if ( ($GLOBALS['mode'] ?? '') === 'empty' ) { $body = "post_id,post_title,views\n"; }
-   if ( ($GLOBALS['mode'] ?? '') === 'cap' ) {
-    $body = "post_id,post_title,views\n";
-    if ( isset($query['post_id']) ) { $body .= $query['post_id'] . ",Omitted guide,7\n"; }
-    else { for ($i=1000;$i<1500;++$i) { $body .= "$i,Other post,1\n"; } }
-   }
-   return array( 'code' => 200, 'body' => $body );
+  public static function wpcom_json_api_request_as_blog( $path, $version, $args ) {
+   self::$calls[] = compact('path','version','args');
+   $mode = $GLOBALS['mode'];
+   if ($mode === 'error') { return array('code'=>503,'body'=>''); }
+   if ($mode === 'malformed') { return array('code'=>200,'body'=>'{"data":[["2026-11-19",4]]}'); }
+   preg_match('~/post/(\d+)~',$path,$match);
+   $id = (int) $match[1];
+   return array('code'=>200,'body'=>json_encode(array('views'=>$mode === 'empty' ? 0 : ($id===29 ? 26 : 1), 'data'=>array(array('2026-11-19',4)))));
   }
  }
 }
@@ -24,8 +19,8 @@ namespace {
  define( 'MINUTE_IN_SECONDS', 60 );
  $mode = $argv[1] ?? '';
  $hooks = $routes = $transients = array();
- $options = array( 'gj_jetpack_destination_views_last_good' => array( 29 => 24 ) );
- if ( $mode === 'cache' ) { $transients['gj_jetpack_destination_views'] = array( 29 => 26 ); }
+ $options = array( 'gj_jetpack_lifetime_snapshot' => array( 29 => 24 ) );
+ if ( $mode === 'cache' ) { $transients['gj_jetpack_lifetime_29'] = array('count'=>26); $options['gj_jetpack_lifetime_snapshot'] = array(29=>26); }
  class Jetpack_Options { public static function get_option( $name ) { return 259147541; } }
  class WP_REST_Response {
   public $headers = array();
@@ -37,10 +32,15 @@ namespace {
  function register_rest_route( $namespace, $name, $args ) { $GLOBALS['routes'][$name] = $args; }
  function get_post_status( $id ) { return $id === 20 ? 'draft' : 'publish'; }
  function get_post_type( $id ) { return $id === 30 ? 'post' : 'destination'; }
- function post_password_required( $id ) { return $id === 40; }
+ function post_password_required( $id = 0 ) { return $id === 40; }
  function gj_canonical_title( $id ) { return 'Guide ' . ($id === 58 ? 29 : $id); }
  function pll_get_post( $id, $lang ) { return in_array($id,array(29,58),true) ? ($lang === 'ne' ? 58 : 29) : $id; }
- function get_posts( $args ) { return array( 29, 58, 20, 30, 40, 42 ); }
+ function get_posts( $args ) { return $GLOBALS['mode'] === 'background' ? array(29,58,42,43,44,45,46,47) : array( 29, 58, 20, 30, 40, 42 ); }
+ function is_singular( $type ) { return $GLOBALS['mode'] !== 'background'; }
+ function is_preview() { return false; }
+ function get_queried_object_id() { return 29; }
+ function wp_next_scheduled( $hook ) { return false; }
+ function wp_schedule_single_event( $time, $hook ) { $GLOBALS['scheduled'][] = array($time,$hook); }
  function get_transient( $name ) { return $GLOBALS['transients'][$name] ?? false; }
  function set_transient( $name, $value, $ttl ) { $GLOBALS['transients'][$name] = $value; }
  function get_option( $name, $default = false ) { return $GLOBALS['options'][$name] ?? $default; }
@@ -59,14 +59,16 @@ namespace {
  }
  require dirname( __DIR__, 2 ) . '/wordpress/ghumnajaun/includes/popularity.php';
  $hooks['rest_api_init']();
- $response = $routes['/destination-views']['callback'](array('lang'=>'en'));
+ if ($mode === 'background') { gj_refresh_jetpack_destination_counts(); }
+ $response = $routes['/destination-views']['callback']();
  $counts = (array) $response->data['counts'];
  if ( in_array($mode, array('error','malformed'),true) ) {
   check($counts === array('Guide 29'=>24), 'Outage retains verified Jetpack snapshot and never substitutes custom counts');
  } elseif ($mode === 'empty') {
   check($counts['Guide 29'] === 0, 'Valid empty Jetpack report resets stale totals to zero');
- } elseif ($mode === 'cap') {
-  check($counts['Guide 29'] === 7, 'Guides omitted by Jetpack bulk cap get individual all-time reads');
+ } elseif ($mode === 'background') {
+  check($counts['Guide 29'] === 26 && count($calls = \Automattic\Jetpack\Connection\Client::$calls) === 5, 'Background refresh is bounded to five canonical guides per batch');
+  check(count($scheduled) === 1, 'Remaining guides get a follow-up background refresh');
  } else {
   check( $counts['Guide 29'] === 26, 'Public total matches the Jetpack all-time total, not the old theme counter' );
   check( !isset($counts['Guide 20']) && !isset($counts['Guide 30']) && !isset($counts['Guide 40']), 'Unavailable content is not exposed' );
@@ -77,11 +79,11 @@ namespace {
  check( $response->headers['Cache-Control'] === 'no-store, max-age=0', 'Browser cache cannot freeze totals' );
  check( in_array('litespeed_control_set_nocache', $GLOBALS['actions'], true) && $response->headers['X-LiteSpeed-Cache-Control'] === 'no-cache', 'LiteSpeed is explicitly told not to cache totals' );
  $calls = \Automattic\Jetpack\Connection\Client::$calls;
- check( count($calls) === ($mode === 'cache' ? 0 : ($mode === 'cap' ? 7 : 1)), 'One shared snapshot avoids per-card API calls; cached snapshots require no remote reads' );
+ check( count($calls) === ($mode === 'cache' ? 0 : ($mode === 'background' ? 5 : 1)), 'One shared snapshot avoids per-card API calls; cached snapshots require no remote reads' );
  foreach ($calls as $call) {
-  parse_str(parse_url($call['url'],PHP_URL_QUERY),$query);
-  check($query['days'] === '-1' && $call['method'] === 'GET' && $call['user_id'] === 0 && $call['timeout'] === 8, 'Authenticated, bounded all-time read uses the existing blog connection');
+  check(str_starts_with($call['path'], '/sites/259147541/stats/post/') && $call['version'] === '1.1' && $call['args']['timeout'] === 8, 'Bounded authenticated read uses the same lifetime endpoint as Jetpack admin');
  }
+
  $before = $options;
  check( $routes['/destination-visit']['callback']()->status === 204 && $options === $before, 'Old cached POSTs are harmless and never increment saved counters' );
  check( !isset($hooks['wp_enqueue_scripts']), 'Independent visit recorder is no longer enqueued' );

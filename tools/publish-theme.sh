@@ -13,7 +13,7 @@ php tools/tests/view-count-api.php error
 php tools/tests/view-count-api.php malformed
 php tools/tests/view-count-api.php empty
 php tools/tests/view-count-api.php cache
-php tools/tests/view-count-api.php cap
+php tools/tests/view-count-api.php background
 php tools/tests/faq-updates.php
 php tools/tests/polylang-slug.php
 node --check wordpress/ghumnajaun/assets/theme.js
