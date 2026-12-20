@@ -1455,11 +1455,44 @@
 		new ResizeObserver(updateBannerSpace).observe(banner);
 		applyChoice();
 	}
+	// Rebuild the top six from fresh totals, including guides outside the cached selection.
+	const mostVisitedCards = new Map();
+	function refreshMostVisitedDestinations() {
+		const row = root.querySelector('#gj-featured');
+		if (!row || !Array.isArray(window.GJ.places)) return;
+		const available = new Map(window.GJ.places.filter(([name]) => window.GJ.urls?.[name]).map(entry => [entry[0], entry]));
+		const counts = window.GJ.viewCounts || {};
+		const ranked = [...available.keys()].filter(name => Number.isSafeInteger(counts[name]) && counts[name] > 0)
+			.sort((a, b) => counts[b] - counts[a] || a.localeCompare(b, 'en'))
+			.slice(0, 6);
+		const names = ranked.length ? ranked : (window.GJ.featured || []).filter(name => available.has(name));
+		const heading = root.querySelector('#gj-popular-heading');
+		if (heading) heading.textContent = ranked.length
+			? (window.GJ.mostVisitedHeading || 'Most visited destinations')
+			: (window.GJ.popularDestinationsHeading || 'Popular destinations');
+		const current = [...row.children].map(node => node.querySelector('[data-place]')?.dataset.place);
+		if (names.length === current.length && names.every((name, index) => name === current[index])) return;
+		// Leave a focused card alone until the next refresh; keyboard navigation stays stable.
+		if (row.contains(document.activeElement)) return;
+		for (const node of row.children) {
+			const name = node.querySelector('[data-place]')?.dataset.place;
+			if (name) mostVisitedCards.set(name, node);
+		}
+		const nodes = names.map(name => {
+			if (!mostVisitedCards.has(name)) {
+				const template = document.createElement('template');
+				template.innerHTML = cards([available.get(name)]);
+				mostVisitedCards.set(name, template.content.firstElementChild);
+			}
+			return mostVisitedCards.get(name);
+		});
+		row.replaceChildren(...nodes);
+	}
 	// Page HTML may be cached for days; view totals must come from a fresh read.
 	let refreshingViewCounts = false;
 	let viewCountsRequestedAgain = false;
 	async function refreshDestinationViews() {
-		if (!window.GJ.viewCountsUrl || !root.querySelector('[data-destination-views]')) return;
+		if (!window.GJ.viewCountsUrl || (!root.querySelector('[data-destination-views]') && !root.querySelector('#gj-featured'))) return;
 		if (refreshingViewCounts) { viewCountsRequestedAgain = true; return; }
 		refreshingViewCounts = true;
 		try {
@@ -1468,6 +1501,7 @@
 			const payload = await response.json();
 			if (!payload.counts || typeof payload.counts !== 'object' || Array.isArray(payload.counts)) return;
 			window.GJ.viewCounts = payload.counts;
+			refreshMostVisitedDestinations();
 			root.querySelectorAll('[data-destination-views]').forEach((badge) => {
 				const name = badge.dataset.destinationViews;
 				const count = Number(payload.counts[name] || 0);
@@ -1487,5 +1521,9 @@
 		if (document.visibilityState === 'visible') refreshDestinationViews();
 	});
 	refreshDestinationViews();
+	// Keep an open homepage current; hidden tabs wait until they become visible again.
+	if (root.querySelector('#gj-featured')) window.setInterval(() => {
+		if (document.visibilityState === 'visible') refreshDestinationViews();
+	}, 60 * 1000);
 
 })();

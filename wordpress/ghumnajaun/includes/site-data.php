@@ -106,6 +106,8 @@ function gj_site_data() {
 		'postUrls' => array(),
 		'pages' => array(),
 		'viewCounts' => array(),
+		'mostVisitedHeading' => __( 'Most visited destinations', 'ghumnajaun' ),
+		'popularDestinationsHeading' => __( 'Popular destinations', 'ghumnajaun' ),
 		'viewCountMinimum' => GJ_VIEW_COUNT_MINIMUM,
 		'viewCountsUrl' => rest_url( 'ghumnajaun/v1/destination-views' ),
 		'viewCountSingleLabel' => __( '%s view', 'ghumnajaun' ),

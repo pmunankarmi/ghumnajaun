@@ -18,6 +18,7 @@ php tools/tests/faq-updates.php
 php tools/tests/polylang-slug.php
 node --check wordpress/ghumnajaun/assets/theme.js
 node tools/tests/view-count-cache.cjs
+node tools/tests/homepage-ranking.cjs
 node tools/tests/destination-visits.cjs
 node tools/tests/theme-contract.cjs
 node tools/tests/publish-state.cjs

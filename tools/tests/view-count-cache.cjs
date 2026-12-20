@@ -5,7 +5,7 @@ const vm = require('vm');
 const assert = require('assert/strict');
 const source = fs.readFileSync(path.join(__dirname, '../../wordpress/ghumnajaun/assets/theme.js'), 'utf8');
 const render = source.slice(source.indexOf('const destinationViews ='), source.indexOf('\tconst cards ='));
-const refresh = source.slice(source.indexOf('\tlet refreshingViewCounts ='), source.lastIndexOf('\n})();'));
+const refresh = source.slice(source.indexOf('\tconst mostVisitedCards ='), source.lastIndexOf('\n})();'));
 const tick = () => new Promise(resolve => setImmediate(resolve));
 function fixture({minimum = 10, counts = { Guide: 12 }, failure = false, initial = 0} = {}) {
  const label = {textContent: `${initial} views`};
@@ -13,7 +13,7 @@ function fixture({minimum = 10, counts = { Guide: 12 }, failure = false, initial
  const calls = [], listeners = {};
  const context = {
   window: {GJ: {viewCounts: {Guide: initial}, viewCountMinimum: minimum, viewCountsUrl: '/wp-json/ghumnajaun/v1/destination-views', viewCountLabel: '%s views'}},
-  root: {querySelector: () => badge, querySelectorAll: () => [badge]},
+  root: {querySelector: selector => selector === '[data-destination-views]' ? badge : null, querySelectorAll: () => [badge]},
   document: {visibilityState: 'visible', documentElement: {lang: 'en-US'}, addEventListener: (name, callback) => listeners[name] = callback},
   fetch: async (url, options) => { calls.push({url, options}); if (failure) throw new Error('offline'); return {ok:true, json:async () => ({counts})}; },
  };
