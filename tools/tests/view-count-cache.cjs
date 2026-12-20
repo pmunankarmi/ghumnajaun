@@ -14,7 +14,7 @@ function fixture({minimum = 10, counts = { Guide: 12 }, failure = false, initial
  const context = {
   window: {GJ: {viewCounts: {Guide: initial}, viewCountMinimum: minimum, viewCountsUrl: '/wp-json/ghumnajaun/v1/destination-views', viewCountLabel: '%s views'}},
   root: {querySelector: () => badge, querySelectorAll: () => [badge]},
-  document: {documentElement: {lang: 'en-US'}, addEventListener: (name, callback) => listeners[name] = callback},
+  document: {visibilityState: 'visible', documentElement: {lang: 'en-US'}, addEventListener: (name, callback) => listeners[name] = callback},
   fetch: async (url, options) => { calls.push({url, options}); if (failure) throw new Error('offline'); return {ok:true, json:async () => ({counts})}; },
  };
  vm.createContext(context); vm.runInContext(render + '\nthis.render = destinationViews;\n' + refresh, context);
@@ -28,12 +28,12 @@ function fixture({minimum = 10, counts = { Guide: 12 }, failure = false, initial
  assert.ok(!test.context.render('Guide').includes(' hidden'));
  test = fixture({counts:{Guide:9}}); await tick(); assert.equal(test.badge.hidden, true);
  test = fixture({minimum:1, counts:{Guide:1}}); await tick(); assert.equal(test.badge.hidden, false);
- test.listeners['gj:destination-visit-recorded'](); await tick(); assert.equal(test.calls.length,2);
+ test.listeners.visibilitychange(); await tick(); assert.equal(test.calls.length,2);
  test = fixture({counts:{}}); await tick(); assert.equal(test.label.textContent,'0 views'); assert.equal(test.badge.hidden,true);
  test = fixture({failure:true, initial:50}); await tick(); assert.equal(test.label.textContent,'50 views');
  test = fixture({counts:{Guide:1234}}); await tick(); assert.equal(test.label.textContent,'1,234 views');
  test.context.window.GJ.viewCountLabel = '%s पटक हेरिएको';
- test.listeners['gj:destination-visit-recorded'](); await tick(); assert.ok(test.label.textContent.includes('पटक हेरिएको'));
+ test.listeners.visibilitychange(); await tick(); assert.ok(test.label.textContent.includes('पटक हेरिएको'));
  assert.ok(test.context.render('new').includes(' hidden')); // Hidden placeholders can become visible after a fresh read.
- console.log('PASS fresh counts on cached pages, thresholds, consented-visit refresh, empty totals, offline fallback and translated labels');
+ console.log('PASS fresh counts on cached pages, thresholds, returning-tab refresh, empty totals, offline fallback and translated labels');
 })().catch(error => { console.error(error); process.exit(1); });

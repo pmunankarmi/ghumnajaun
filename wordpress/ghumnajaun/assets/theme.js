@@ -1482,7 +1482,10 @@
 			if (viewCountsRequestedAgain) { viewCountsRequestedAgain = false; refreshDestinationViews(); }
 		}
 	}
-	document.addEventListener('gj:destination-visit-recorded', refreshDestinationViews);
+	// Refresh returning tabs without creating a tracking event.
+	document.addEventListener('visibilitychange', () => {
+		if (document.visibilityState === 'visible') refreshDestinationViews();
+	});
 	refreshDestinationViews();
 
 })();

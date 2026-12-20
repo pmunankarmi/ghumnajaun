@@ -1,40 +1,105 @@
 <?php
 
-/** Anonymous, consent-based destination popularity. @package Ghumnajaun */
+/** Read-only Jetpack destination popularity. @package Ghumnajaun */
 defined( 'ABSPATH' ) || exit;
 
 const GJ_VIEW_COUNT_MINIMUM = 1;
 
-/** Linked translations contribute to the same all-time count. */
+/** Both linked languages display the English guide’s Jetpack total. */
 function gj_visit_destination_id( $id ) {
 	$english = function_exists( 'pll_get_post' ) ? pll_get_post( $id, 'en' ) : 0;
-
 	return (int) ( $english ?: $id );
 }
 
-/** Read all aggregate counters once per request, without one query per card. */
-function gj_destination_view_counts() {
-	global $wpdb;
-	static $counts;
+/** Read authenticated all-time Jetpack totals without loading tracking scripts. */
+function gj_jetpack_view_rows( $post_id = 0 ) {
+	if ( ! class_exists( '\Automattic\Jetpack\Connection\Client' ) || ! class_exists( 'Jetpack_Options' ) ) {
+		return false;
+	}
+	$blog_id = (int) Jetpack_Options::get_option( 'id' );
+	if ( ! $blog_id ) {
+		return false;
+	}
+	$args = array( 'table' => 'postviews', 'days' => -1, 'limit' => -1, 'blog_id' => $blog_id );
+	if ( $post_id ) {
+		$args['post_id'] = $post_id;
+	}
+	$response = \Automattic\Jetpack\Connection\Client::remote_request( array(
+		'url' => add_query_arg( $args, 'https://stats.wordpress.com/csv.php' ),
+		'method' => 'GET',
+		'timeout' => 8,
+		'user_id' => 0, // Jetpack authenticates with the existing blog token, including signed-out reads.
+	) );
+	if ( is_wp_error( $response ) || wp_remote_retrieve_response_code( $response ) !== 200 ) {
+		return false;
+	}
+	$stream = fopen( 'php://temp', 'r+' );
+	fwrite( $stream, wp_remote_retrieve_body( $response ) );
+	rewind( $stream );
+	$labels = fgetcsv( $stream, 0, ',', '"', '' );
+	$id_column = is_array( $labels ) ? array_search( 'post_id', $labels, true ) : false;
+	$views_column = is_array( $labels ) ? array_search( 'views', $labels, true ) : false;
+	if ( $id_column === false || $views_column === false ) {
+		fclose( $stream );
+		return false;
+	}
+	$rows = array();
+	while ( ( $row = fgetcsv( $stream, 0, ',', '"', '' ) ) !== false ) {
+		if ( $row === array( null ) ) {
+			continue;
+		}
+		$id = $row[$id_column] ?? '';
+		$count = $row[$views_column] ?? '';
+		if ( ! ctype_digit( (string) $id ) || ! ctype_digit( (string) $count ) ) {
+			fclose( $stream );
+			return false;
+		}
+		$rows[(int) $id] = (int) $count;
+	}
+	fclose( $stream );
+	return $rows;
+}
 
+/** Cache one Jetpack snapshot across cards, pages and public API requests. */
+function gj_destination_view_counts() {
+	static $counts;
 	if ( $counts !== null ) {
 		return $counts;
 	}
-	$rows = $wpdb->get_results( $wpdb->prepare(
-		"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY CAST(option_value AS UNSIGNED) DESC, option_name ASC",
-		$wpdb->esc_like( 'gj_destination_views_' ) . '%'
-	) );
-	$counts = array();
-
-	foreach ( $rows ?: array() as $row ) {
-		$id = (int) substr( $row->option_name, strlen( 'gj_destination_views_' ) );
-		$counts[$id] = max( 0, (int) $row->option_value );
+	$counts = get_transient( 'gj_jetpack_destination_views' );
+	if ( is_array( $counts ) ) {
+		return $counts;
 	}
-
+	$counts = get_option( 'gj_jetpack_destination_views_last_good', array() );
+	$counts = is_array( $counts ) ? $counts : array();
+	$rows = gj_jetpack_view_rows();
+	if ( $rows === false ) {
+		// Retain only previously verified Jetpack totals during an outage.
+		set_transient( 'gj_jetpack_destination_views', $counts, MINUTE_IN_SECONDS );
+		return $counts;
+	}
+	$fresh = array();
+	foreach ( get_posts( array( 'post_type' => 'destination', 'post_status' => 'publish', 'posts_per_page' => -1, 'fields' => 'ids', 'lang' => '', 'suppress_filters' => true ) ) as $id ) {
+		// Jetpack caps the all-time bulk report at 500 rows. Read omitted guides individually.
+		if ( count( $rows ) >= 500 && ! isset( $rows[$id] ) ) {
+			$individual = gj_jetpack_view_rows( $id );
+			if ( $individual === false ) {
+				set_transient( 'gj_jetpack_destination_views', $counts, MINUTE_IN_SECONDS );
+				return $counts;
+			}
+			$fresh[$id] = $individual[$id] ?? 0;
+		} else {
+			$fresh[$id] = $rows[$id] ?? 0;
+		}
+	}
+	arsort( $fresh, SORT_NUMERIC );
+	$counts = $fresh;
+	update_option( 'gj_jetpack_destination_views_last_good', $counts, false );
+	set_transient( 'gj_jetpack_destination_views', $counts, 5 * MINUTE_IN_SECONDS );
 	return $counts;
 }
 
-/** Read the same English/Nepali total used by homepage popularity. */
+/** Use the shared English guide’s all-time Jetpack total. */
 function gj_destination_view_count( $id ) {
 	$counts = gj_destination_view_counts();
 
@@ -54,18 +119,12 @@ function gj_destination_views_html( $count, $name = '' ) {
 function gj_most_visited_destinations( $data, $limit = 6 ) {
 
 	$names = array();
-
-	foreach ( gj_destination_view_counts() as $id => $count ) {
-
-		if ( $count < 1 || get_post_status( $id ) !== 'publish' || get_post_type( $id ) !== 'destination' ) {
-			continue;
-		}
-		$name = gj_canonical_title( $id );
-
-		if ( isset( $data['urls'][$name] ) && ! in_array( $name, $names, true ) ) {
+	$counts = $data['viewCounts'] ?? array();
+	arsort( $counts, SORT_NUMERIC );
+	foreach ( $counts as $name => $count ) {
+		if ( $count > 0 && isset( $data['urls'][$name] ) ) {
 			$names[] = $name;
 		}
-
 		if ( count( $names ) >= $limit ) {
 			break;
 		}
@@ -80,77 +139,28 @@ add_action( 'rest_api_init', function () {
 		'methods' => 'GET',
 		'permission_callback' => '__return_true',
 		'callback' => function () {
+			do_action( 'litespeed_control_set_nocache', 'Live Jetpack view totals' );
 			$counts = array();
 
 			foreach ( gj_destination_view_counts() as $id => $count ) {
+				if ( gj_visit_destination_id( $id ) !== (int) $id ) {
+					continue;
+				}
 				if ( get_post_status( $id ) === 'publish' && get_post_type( $id ) === 'destination' && ! post_password_required( $id ) ) {
-					$counts[gj_canonical_title( $id )] = $count;
+					$counts[gj_canonical_title( $id )] = gj_destination_view_count( $id );
 				}
 			}
 			$response = new WP_REST_Response( array( 'counts' => (object) $counts ) );
 			$response->header( 'Cache-Control', 'no-store, max-age=0' );
+			$response->header( 'X-LiteSpeed-Cache-Control', 'no-cache' );
 
 			return $response;
 		},
 	) );
+	// Old cached pages may still POST here. Retire the recorder without changing saved totals.
 	register_rest_route( 'ghumnajaun/v1', '/destination-visit', array(
 		'methods' => 'POST',
-		'permission_callback' => function ( $request ) {
-			$home = wp_parse_url( home_url() );
-			$origin = $home['scheme'] . '://' . $home['host'] . ( isset( $home['port'] ) ? ':' . $home['port'] : '' );
-
-			return ! is_user_logged_in() && $request->get_header( 'origin' ) === $origin;
-		},
-		'callback' => 'gj_record_destination_visit',
-		'args' => array(
-			'id' => array( 'required' => true, 'type' => 'integer', 'minimum' => 1 ),
-			'consent' => array( 'required' => true, 'type' => 'boolean' ),
-		),
+		'permission_callback' => '__return_true',
+		'callback' => function () { return new WP_REST_Response( null, 204 ); },
 	) );
 } );
-
-function gj_record_destination_visit( $request ) {
-	global $wpdb;
-	$id = (int) $request['id'];
-	$agent = $request->get_header( 'user_agent' );
-
-	if ( $request['consent'] !== true || ! $agent || preg_match( '/bot|crawl|spider|slurp|preview|headless|lighthouse|curl|wget/i', $agent ) ) {
-		return new WP_REST_Response( null, 204 );
-	}
-
-	if ( get_post_status( $id ) !== 'publish' || get_post_type( $id ) !== 'destination' || post_password_required( $id ) ) {
-		return new WP_Error( 'gj_invalid_destination', 'Destination unavailable.', array( 'status' => 404 ) );
-	}
-	$id = gj_visit_destination_id( $id );
-
-	if ( get_post_status( $id ) !== 'publish' || get_post_type( $id ) !== 'destination' ) {
-		return new WP_Error( 'gj_invalid_destination', 'Destination unavailable.', array( 'status' => 404 ) );
-	}
-	// The unique option name makes increments atomic, including the first visit.
-	// No IP, cookie, visitor identifier or individual visit history is stored.
-	$key = 'gj_destination_views_' . $id;
-	$result = $wpdb->query( $wpdb->prepare(
-		"INSERT INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, '1', 'no') ON DUPLICATE KEY UPDATE option_value = CAST(option_value AS UNSIGNED) + 1",
-		$key
-	) );
-
-	if ( $result === false ) {
-		return new WP_Error( 'gj_visit_failed', 'Could not record visit.', array( 'status' => 503 ) );
-	}
-	wp_cache_delete( $key, 'options' );
-
-	return new WP_REST_Response( null, 204 );
-}
-
-add_action( 'wp_enqueue_scripts', function () {
-	if ( ! is_singular( 'destination' ) || is_preview() || is_user_logged_in() || post_password_required() ) {
-		return;
-	}
-	$file = '/assets/destination-visits.js';
-	wp_enqueue_script( 'gj-destination-visits', get_template_directory_uri() . $file, array( 'gj-runtime' ), hash_file( 'sha256', get_template_directory() . $file ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
-	wp_add_inline_script( 'gj-destination-visits', 'window.GJ_VISIT=' . wp_json_encode( array(
-		'id' => get_queried_object_id(),
-		'canonicalId' => gj_visit_destination_id( get_queried_object_id() ),
-		'endpoint' => rest_url( 'ghumnajaun/v1/destination-visit' ),
-	) ) . ';', 'before' );
-}, 20 );

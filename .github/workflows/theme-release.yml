@@ -31,6 +31,11 @@ jobs:
         run: |
           php tools/tests/destination-sections.php
           php tools/tests/view-count-api.php
+          php tools/tests/view-count-api.php error
+          php tools/tests/view-count-api.php malformed
+          php tools/tests/view-count-api.php empty
+          php tools/tests/view-count-api.php cache
+          php tools/tests/view-count-api.php cap
           php tools/tests/faq-updates.php
           php tools/tests/polylang-slug.php
       - name: Validate browser interactions
