@@ -155,7 +155,7 @@ add_action( 'acf/init', function () {
 
 		$field( 'visit_notes', 'Plan your visit', 'wysiwyg' ),
 
-		$field( 'facilities', 'Facilities and accessibility', 'textarea' ),
+		$field( 'facilities', 'Facilities and accessibility', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1 ) ),
 
 		$field( 'section_transport', 'Getting there', 'accordion', array( 'open' => 0, 'multi_expand' => 0 ) ),
 

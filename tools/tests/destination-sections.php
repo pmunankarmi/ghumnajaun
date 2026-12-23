@@ -89,6 +89,9 @@ foreach ( array( 'activities_intro', 'activity_description', 'activities_intro_n
 	check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Existing editor supports inline media: ' . $name );
 }
 check( ! isset( $schema['activity_image'] ), 'Things to do needs no separate image field' );
+foreach ( array( 'facilities', 'facilities_ne' ) as $name ) {
+ check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Facilities uses the classic rich editor: ' . $name );
+}
 $fields = array(
 	'activities_heading' => 'Things to Do in Panauti',
 	'activities_intro' => 'Enjoy the town on foot.',
@@ -167,6 +170,10 @@ $loop = false;
 ob_start(); require $theme . '/single-destination.php'; $populated = ob_get_clean();
 foreach ( array( 'gj-visit', 'gj-eat', 'gj-day' ) as $id ) { check( str_contains( $populated, 'id="' . $id . '"' ) && str_contains( $populated, 'href="#' . $id . '"' ), 'Populated section and navigation retained: ' . $id ); }
 check( ! str_contains( $populated, '>Nearby stops<' ) && ! str_contains( $populated, '>Before you go<' ), 'Empty nested cards stay hidden' );
+$fields = array( 'facilities' => '<p><strong>Accessible entrance</strong></p><ul><li>Seating available.</li></ul><p><a href="https://example.test/access/">Access details</a></p>' );
+ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $facilities_html = ob_get_clean();
+check( str_contains( $facilities_html, '<strong>Accessible entrance</strong>' ) && str_contains( $facilities_html, '<ul><li>Seating available.</li></ul>' ) && str_contains( $facilities_html, '<a href="https://example.test/access/">Access details</a>' ), 'Facilities editor formatting renders as paragraphs, lists and links' );
+
 
 // Exercise a real destination card, rather than checking a helper in isolation.
 $args = array( 'names' => array( 'Fixture destination' ), 'data' => array( 'places' => array( array( 'Fixture destination', 'Temple', 'Family|Friends' ) ), 'urls' => array( 'Fixture destination' => '/destination/fixture/' ), 'photos' => array(), 'viewCounts' => array( 'Fixture destination' => 1234 ) ) );

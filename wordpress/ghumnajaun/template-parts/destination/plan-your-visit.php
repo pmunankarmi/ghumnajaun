@@ -26,7 +26,7 @@ $map_url = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $a
  endif;
  $facilities = get_field( 'facilities', $destination_id );
  if ( gj_destination_has_content( $facilities ) && ! str_contains( $visit_notes ?: '', 'trip-card' ) ) : ?>
- <div class="trip-card"><h3><?php esc_html_e( 'Facilities and accessibility', 'ghumnajaun' ); ?></h3><p><?php echo esc_html( $facilities ); ?></p></div>
+ <div class="trip-card"><h3><?php esc_html_e( 'Facilities and accessibility', 'ghumnajaun' ); ?></h3><div class="wp-content"><?php echo wp_kses_post( wpautop( $facilities ) ); ?></div></div>
  <?php endif; ?>
  </div>
 </section>
