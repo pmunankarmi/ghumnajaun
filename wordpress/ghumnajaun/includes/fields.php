@@ -161,9 +161,17 @@ add_action( 'acf/init', function () {
 
 		$field( 'transport_heading', 'Getting there heading', 'text', array( 'instructions' => 'Enter a heading for this destination. Leave empty to use the standard section label.', 'placeholder' => 'Getting there' ) ),
 
-		$field( 'bus', 'By bus', 'textarea' ),
+		$field( 'transport_intro', 'Getting there introduction', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Optional introduction displayed above the travel options.' ) ),
 
-		$field( 'car', 'By car or taxi', 'textarea' ),
+		$field( 'transport_first', 'First travel option', 'select', array( 'choices' => array( 'bus' => 'By bus', 'car' => 'By car or taxi' ), 'default_value' => 'bus', 'instructions' => 'Choose which travel option appears first. Existing guides keep bus first.' ) ),
+
+		$field( 'bus_heading', 'By bus heading', 'text', array( 'placeholder' => 'By bus', 'instructions' => 'Optional heading override for this destination.' ) ),
+
+		$field( 'bus', 'By bus', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1 ) ),
+
+		$field( 'car_heading', 'By car heading', 'text', array( 'placeholder' => 'By car', 'instructions' => 'Optional heading override for this destination.' ) ),
+
+		$field( 'car', 'By car or taxi', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1 ) ),
 
 		$field( 'bus_source_label', 'Bus reference label' ),
 

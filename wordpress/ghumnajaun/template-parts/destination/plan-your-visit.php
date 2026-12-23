@@ -34,10 +34,16 @@ $map_url = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $a
 <?php if ( $section_state['getting'] ) : ?>
 		<section aria-labelledby="gj-getting-title" id="gj-getting">
 			<h2 id="gj-getting-title"><?php echo esc_html( $transport_heading ); ?></h2>
+   <?php $transport_intro = get_field( 'transport_intro', $destination_id );
+   if ( gj_destination_has_content( $transport_intro ) ) : ?>
+   <div class="wp-content trip-transport-intro"><?php echo wp_kses_post( wpautop( $transport_intro ) ); ?></div>
+   <?php endif; ?>
 			<div class="trip-section-grid trip-getting-grid">
 				<div class="trip-card trip-transport" data-trip-transport="">
 					<?php
-foreach ( array( 'bus' => __( 'By bus', 'ghumnajaun' ), 'car' => __( 'By car', 'ghumnajaun' ) ) as $field_name => $label ) :
+ $transport_modes = array( 'bus' => get_field( 'bus_heading', $destination_id ) ?: __( 'By bus', 'ghumnajaun' ), 'car' => get_field( 'car_heading', $destination_id ) ?: __( 'By car', 'ghumnajaun' ) );
+ if ( get_field( 'transport_first', $destination_id ) === 'car' ) { $transport_modes = array_reverse( $transport_modes, true ); }
+foreach ( $transport_modes as $field_name => $label ) :
  if ( ! gj_destination_has_content( get_field( $field_name, $destination_id ) ) ) { continue; } ?>
 					<div>
 						<h3><?php echo esc_html( $label ); ?></h3>

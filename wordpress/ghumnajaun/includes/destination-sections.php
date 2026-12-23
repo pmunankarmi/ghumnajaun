@@ -26,7 +26,7 @@ function gj_destination_sections( $id ) {
  $nearby_note = get_field( 'nearby_note', $id );
  return array(
   'visit' => gj_destination_has_content( $notes ) || gj_destination_has_content( get_field( 'facilities', $id ) ),
-  'getting' => gj_destination_has_content( get_field( 'bus', $id ) ) || gj_destination_has_content( get_field( 'car', $id ) ) || gj_destination_has_content( get_field( 'transport_pin_query', $id ) ),
+  'getting' => gj_destination_has_content( get_field( 'transport_intro', $id ) ) || gj_destination_has_content( get_field( 'bus', $id ) ) || gj_destination_has_content( get_field( 'car', $id ) ) || gj_destination_has_content( get_field( 'transport_pin_query', $id ) ),
   'eat' => gj_destination_has_content( get_field( 'meal_note', $id ) ) || ! empty( $venues ),
   'day' => ! empty( $plan ) || ! empty( $nearby ) || gj_destination_has_content( $nearby_note ),
   'nearby' => ! empty( $nearby ) || gj_destination_has_content( $nearby_note ) || ( ! empty( $plan ) && ! empty( get_field( 'related', $id ) ) ),

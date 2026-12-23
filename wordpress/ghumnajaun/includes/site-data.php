@@ -3,8 +3,20 @@
 /** Build discovery data from WordPress posts, terms, Media Library and ACF. @package Ghumnajaun */
 
 defined( 'ABSPATH' ) || exit;
-/** Format editable transport copy without allowing HTML from plain text fields. */
+/** Preserve rich editor copy and the existing formatting of saved plain-text directions. */
 function gj_transport_html( $text ) {
+	$text = (string) $text;
+	$without_plain_paragraphs = preg_replace( '~</?p\s*>|<br\s*/?>~i', '', $text );
+	if ( preg_match( '~</?[a-z][^>]*>~i', $without_plain_paragraphs ) ) {
+		return wp_kses_post( wpautop( $text ) );
+	}
+	// ACF formats older textarea values with p/br tags after switching to an editor.
+	if ( preg_match( '~</?p\s*>|<br\s*/?>~i', $text ) ) {
+		$text = preg_replace( '~</p\s*>~i', "\n\n", $text );
+		$text = preg_replace( '~<p\s*>~i', '', $text );
+		$text = preg_replace( '~<br\s*/?>~i', "\n", $text );
+		$text = html_entity_decode( $text, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
 	$paragraphs = preg_split( '/\n\s*\n/u', trim( (string) $text ), -1, PREG_SPLIT_NO_EMPTY );
 	$time = '';
 	$fare = '';

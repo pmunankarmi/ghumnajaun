@@ -8,6 +8,7 @@ bash tools/check-publish-state.sh FETCH_HEAD
 node tools/build-design-runtime.cjs
 find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
 php tools/tests/destination-sections.php
+php tools/tests/transport-editors.php
 php tools/tests/view-count-api.php
 php tools/tests/view-count-api.php error
 php tools/tests/view-count-api.php malformed

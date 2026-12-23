@@ -89,8 +89,8 @@ foreach ( array( 'activities_intro', 'activity_description', 'activities_intro_n
 	check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Existing editor supports inline media: ' . $name );
 }
 check( ! isset( $schema['activity_image'] ), 'Things to do needs no separate image field' );
-foreach ( array( 'facilities', 'facilities_ne' ) as $name ) {
- check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Facilities uses the classic rich editor: ' . $name );
+foreach ( array( 'facilities', 'facilities_ne', 'bus', 'bus_ne', 'car', 'car_ne', 'transport_intro', 'transport_intro_ne' ) as $name ) {
+ check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Travel field uses the classic rich editor: ' . $name );
 }
 $fields = array(
 	'activities_heading' => 'Things to Do in Panauti',
@@ -173,6 +173,13 @@ check( ! str_contains( $populated, '>Nearby stops<' ) && ! str_contains( $popula
 $fields = array( 'facilities' => '<p><strong>Accessible entrance</strong></p><ul><li>Seating available.</li></ul><p><a href="https://example.test/access/">Access details</a></p>' );
 ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $facilities_html = ob_get_clean();
 check( str_contains( $facilities_html, '<strong>Accessible entrance</strong>' ) && str_contains( $facilities_html, '<ul><li>Seating available.</li></ul>' ) && str_contains( $facilities_html, '<a href="https://example.test/access/">Access details</a>' ), 'Facilities editor formatting renders as paragraphs, lists and links' );
+$fields = array( 'transport_heading' => 'Getting to the Four Binayak Temples', 'transport_intro' => '<p><strong>Hire a taxi for the day.</strong></p>', 'transport_first' => 'car', 'car_heading' => 'By Taxi or Private Vehicle', 'bus_heading' => 'By Public Bus', 'car' => '<p>Surya → Jal → Ashok → Chandra.</p>', 'bus' => '<ul><li><strong>Surya Binayak:</strong> Allow time to walk.</li></ul>' );
+ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $transport_html = ob_get_clean();
+check( str_contains( $transport_html, '<strong>Hire a taxi for the day.</strong>' ) && str_contains( $transport_html, '<ul><li><strong>Surya Binayak:</strong> Allow time to walk.</li></ul>' ), 'Transport introduction and editor markup render without escaping' );
+check( strpos( $transport_html, 'Hire a taxi' ) < strpos( $transport_html, 'By Taxi or Private Vehicle' ) && strpos( $transport_html, 'By Taxi or Private Vehicle' ) < strpos( $transport_html, 'By Public Bus' ), 'Editable transport introduction and mode order match the supplied copy' );
+$fields = array( 'transport_intro' => 'Plan the whole circuit.' );
+check( gj_destination_sections( 42 )['getting'], 'An introduction-only transport section stays visible' );
+
 
 
 // Exercise a real destination card, rather than checking a helper in isolation.
