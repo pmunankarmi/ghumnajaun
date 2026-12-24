@@ -21,7 +21,8 @@ function get_post_field( $key, $id ) { return 'Fixture destination'; }
 function get_the_title() { return 'Fixture destination'; }
 function the_title() { echo get_the_title(); }
 function get_the_content() { return 'Destination introduction.'; }
-function has_post_thumbnail() { return false; }
+function has_post_thumbnail( ...$args ) { return false; }
+function wp_attachment_is_image( $id ) { return $id > 0; }
 function apply_filters( $name, $value, ...$args ) { return $value; }
 function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
 function wp_kses_post( $value ) { return $value; }
@@ -85,6 +86,8 @@ foreach ( array( 'activities_heading', 'activities_intro', 'activity_title', 'ac
 check( $schema['section_activities']['label'] === 'Places to visit', 'Original editor section is named Places to visit' );
 check( $schema['section_text_activities']['label'] === 'Things to do', 'New editor section is named Things to do' );
 check( $schema['quick_info_value']['type'] === 'text', 'Visitor values and units use one short input' );
+check( $schema['hero_slides']['type'] === 'repeater' && $schema['hero_slide_image']['type'] === 'image' && $schema['hero_slide_caption']['type'] === 'text' && $schema['hero_slide_caption_ne']['type'] === 'text', 'Hero repeater pairs Media Library images with short English/Nepali captions' );
+check( $schema['hero_image']['key'] === 'field_gj_hero_image', 'Existing hero image field key is preserved' );
 foreach ( array( 'activities_intro', 'activity_description', 'activities_intro_ne', 'activity_description_ne' ) as $name ) {
 	check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Existing editor supports inline media: ' . $name );
 }

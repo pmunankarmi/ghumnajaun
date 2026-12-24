@@ -3,15 +3,10 @@
 defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
-$gallery_ids = get_field( 'gallery', $destination_id ) ?: array();
-
-if ( ! $gallery_ids && has_post_thumbnail() ) {
-	$gallery_ids = array( get_post_thumbnail_id() );
-}
+$hero_slides = gj_destination_hero_slides( $destination_id );
 $name = gj_canonical_title( $destination_id );
 $address = get_field( 'address', $destination_id ) ?: $name;
 $map_url = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $address );
-$hero_id = (int) get_field( 'hero_image', $destination_id );
 $location = get_field( 'guide_location', $destination_id ) ?: $address;
 $facts = get_field( 'facts', $destination_id ) ?: array();
 ?>
@@ -24,14 +19,13 @@ $facts = get_field( 'facts', $destination_id ) ?: array();
 		>
 			<div class="swiper-wrapper" data-trip-slides="">
 				<?php
-	$hero_photos = $hero_id ? array( $hero_id ) : $gallery_ids;
-
-if ( empty( $hero_photos ) ) {
+if ( empty( $hero_slides ) ) {
 	echo '<div class="swiper-slide"><div class="trip-photo-placeholder" role="img" aria-label="' . esc_attr( gj_is_nepali() ? 'गन्तव्यको तस्बिर उपलब्ध छैन' : 'Destination photo unavailable' ) . '" style="width:100%;height:100%;min-height:22rem;background:linear-gradient(135deg,#203e34,#677c67)"></div></div>';
 }
 
-foreach ( $hero_photos as $index => $image_id ) : ?>
-				<div class="swiper-slide"><?php echo wp_get_attachment_image( $image_id, 'large', false, array( 'class' => $hero_id ? 'trip-selected-hero' : 'trip-gallery-hero', 'data-trip-photo' => 'media-' . $image_id, 'loading' => $index ? 'lazy' : 'eager', 'fetchpriority' => $index ? 'auto' : 'high', 'sizes' => '100vw' ) ); ?></div>
+foreach ( $hero_slides as $index => $slide ) :
+ $image_id = $slide['image']; ?>
+				<div class="swiper-slide" data-hero-caption="<?php echo esc_attr( $slide['caption'] ); ?>"><?php echo wp_get_attachment_image( $image_id, 'large', false, array( 'class' => $slide['custom'] ? 'trip-selected-hero' : 'trip-gallery-hero', 'data-trip-photo' => 'media-' . $image_id, 'loading' => $index ? 'lazy' : 'eager', 'fetchpriority' => $index ? 'auto' : 'high', 'sizes' => '100vw' ) ); ?></div>
 <?php endforeach; ?>
 
 			</div>
@@ -55,6 +49,8 @@ foreach ( $hero_photos as $index => $image_id ) : ?>
 				<p class="eyebrow" data-trip-location=""><?php echo esc_html( gj_display_label( $location ) ); ?></p>
 				<h1 data-trip-title=""><?php the_title(); ?></h1>
 				<?php echo gj_destination_views_html( gj_destination_view_count( get_the_ID() ), $name ); ?>
+    <?php $hero_caption = $hero_slides[0]['caption'] ?? ''; ?>
+    <p class="trip-hero-caption" data-trip-hero-caption<?php echo $hero_caption === '' ? ' hidden' : ''; ?>><?php echo esc_html( $hero_caption ); ?></p>
 			</div>
 		</div>
 	</div>

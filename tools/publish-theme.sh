@@ -9,6 +9,7 @@ node tools/build-design-runtime.cjs
 find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
 php tools/tests/destination-sections.php
 php tools/tests/transport-editors.php
+php tools/tests/hero-slides.php
 php tools/tests/view-count-api.php
 php tools/tests/view-count-api.php error
 php tools/tests/view-count-api.php malformed
@@ -21,6 +22,7 @@ node --check wordpress/ghumnajaun/assets/theme.js
 node tools/tests/view-count-cache.cjs
 node tools/tests/homepage-ranking.cjs
 node tools/tests/destination-visits.cjs
+node tools/tests/hero-captions.cjs
 node tools/tests/theme-contract.cjs
 node tools/tests/publish-state.cjs
 # Reject generated files that differ from the reviewed commit.

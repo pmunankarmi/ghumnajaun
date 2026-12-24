@@ -31,6 +31,7 @@ jobs:
         run: |
           php tools/tests/destination-sections.php
           php tools/tests/transport-editors.php
+          php tools/tests/hero-slides.php
           php tools/tests/view-count-api.php
           php tools/tests/view-count-api.php error
           php tools/tests/view-count-api.php malformed
@@ -45,6 +46,7 @@ jobs:
           node tools/tests/view-count-cache.cjs
           node tools/tests/homepage-ranking.cjs
           node tools/tests/destination-visits.cjs
+          node tools/tests/hero-captions.cjs
           node tools/tests/theme-contract.cjs
           node tools/tests/publish-state.cjs
       - name: Package theme

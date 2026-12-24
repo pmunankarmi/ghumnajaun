@@ -144,3 +144,8 @@ FAQPage schema must use the same complete questions and answers visitors can rea
 
 
 FAQ schema is generated at render time, not stored separately. Classic ACF saves synchronize the linked bilingual fields before invalidating both guides’ object/page caches. Destination REST saves synchronize only the FAQ bundle when FAQ fields are supplied, preserving unrelated guide fields. Both language pages are purged through LiteSpeed’s post-specific hook after final saves, including additions, edits, row removals and clearing the final FAQ. No manual schema rebuild or whole-site purge is needed.
+
+
+## Destination hero slides
+
+Under Destination → Overview and hero, **Hero banner slides** pairs each Media Library image with a short English/Nepali caption. Drag rows to choose the rotation order. The active caption follows the photo, with the existing six-second autoplay, dots and reduced-motion behavior. Empty captions stay hidden. New slides take priority; an empty or invalid repeater keeps the existing single hero image, then the gallery, then the featured image. Saved media selections and captions are never seeded or overwritten by theme updates. The first selected slide is also the responsive high-priority preload; subsequent images stay lazy.

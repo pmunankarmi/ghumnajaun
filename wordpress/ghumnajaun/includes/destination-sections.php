@@ -36,3 +36,32 @@ function gj_destination_sections( $id ) {
   'nearby_stops' => $nearby,
  );
 }
+
+/** Resolve paired hero slides without changing existing image, gallery or featured-image values. */
+function gj_destination_hero_slides( $id ) {
+ $slides = array();
+ foreach ( get_field( 'hero_slides', $id ) ?: array() as $row ) {
+  $image = (int) ( $row['hero_slide_image'] ?? 0 );
+  if ( $image > 0 && wp_attachment_is_image( $image ) ) {
+   $slides[] = array( 'image' => $image, 'caption' => trim( wp_strip_all_tags( (string) ( $row['hero_slide_caption'] ?? '' ) ) ), 'custom' => true );
+  }
+ }
+ if ( $slides ) { return $slides; }
+ $hero = (int) get_field( 'hero_image', $id );
+ if ( $hero > 0 && wp_attachment_is_image( $hero ) ) {
+  return array( array( 'image' => $hero, 'caption' => '', 'custom' => true ) );
+ }
+ foreach ( get_field( 'gallery', $id ) ?: array() as $image ) {
+  $image = (int) $image;
+  if ( $image > 0 && wp_attachment_is_image( $image ) ) {
+   $slides[] = array( 'image' => $image, 'caption' => '', 'custom' => false );
+  }
+ }
+ if ( ! $slides && has_post_thumbnail( $id ) ) {
+  $image = (int) get_post_thumbnail_id( $id );
+  if ( $image > 0 && wp_attachment_is_image( $image ) ) {
+   $slides[] = array( 'image' => $image, 'caption' => '', 'custom' => false );
+  }
+ }
+ return $slides;
+}

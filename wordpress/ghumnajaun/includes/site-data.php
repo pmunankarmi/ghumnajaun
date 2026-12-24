@@ -364,8 +364,8 @@ function gj_site_data() {
 		}
 
 		$detail = &$out['tripDetails'][$name];
-		$hero_key = 'media-' . ( $f['hero_image'] ?? 0 );
-
+		$detail['heroPhotos'] = array_map( fn ( $slide ) => 'media-' . $slide['image'], gj_destination_hero_slides( $id ) );
+		$hero_key = $detail['heroPhotos'][0] ?? '';
 		if ( isset( $out['photos'][$hero_key] ) ) {
 			$detail['heroPhoto'] = $hero_key;
 		}
@@ -591,7 +591,7 @@ function gj_runtime_data() {
 
 		if ( $current ) {
 			$detail = $data['tripDetails'][$current] ?? array();
-			$keys = array_merge( $keys, $detail['photos'] ?? array(), array( $detail['featurePhoto'] ?? '', $detail['heroPhoto'] ?? '' ) );
+			$keys = array_merge( $keys, $detail['photos'] ?? array(), $detail['heroPhotos'] ?? array(), array( $detail['featurePhoto'] ?? '', $detail['heroPhoto'] ?? '' ) );
 
 			foreach ( $detail['activities'] ?? array() as $activity ) {
 				$keys[] = $activity[3] ?? '';

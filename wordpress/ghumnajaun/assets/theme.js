@@ -818,6 +818,14 @@
 		window.addEventListener('scroll', scheduleActiveSection, { passive: true });
 		window.addEventListener('resize', scheduleActiveSection);
 		const slider = screen.querySelector('[data-trip-slider]');
+		const heroCaption = screen.querySelector('[data-trip-hero-caption]');
+		function updateHeroCaption(index) {
+			if (!heroCaption) return;
+			const caption = slider?.querySelectorAll('.swiper-slide')[index]?.dataset.heroCaption || '';
+			heroCaption.textContent = caption;
+			heroCaption.hidden = !caption;
+		}
+		updateHeroCaption(0);
 		if (
 			slider &&
 			window.Swiper &&
@@ -836,6 +844,7 @@
 			).matches;
 			const timer = slider.querySelector('[data-trip-timer]');
 			new window.Swiper(slider, {
+				rewind: true,
 				speed: reduceMotion ? 0 : 550,
 				effect: 'fade',
 				fadeEffect: { crossFade: true },
@@ -864,6 +873,7 @@
 						timer.hidden = true;
 					},
 					slideChange() {
+						updateHeroCaption(this.realIndex);
 						loadTripPhoto(this.realIndex);
 						setTimeout(
 							() =>

@@ -1644,6 +1644,15 @@ html:has(.search-dialog[open]) {
 	font-size: clamp(52px, 7vw, 94px);
 	max-width: 16ch;
 }
+#gj .trip-hero-caption {
+	max-width: 64ch;
+	margin: 12px 0 0;
+	font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+	line-height: 1.5;
+	color: #fff9e9;
+	text-shadow: 0 1px 5px #10231b;
+	overflow-wrap: anywhere;
+}
 #gj .trip-photo-dots {
 	position: absolute;
 	z-index: 3;

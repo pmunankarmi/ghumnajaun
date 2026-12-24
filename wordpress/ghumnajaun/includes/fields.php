@@ -41,7 +41,16 @@ add_action( 'acf/init', function () {
 
 		$field( 'guide_location', 'Guide location label' ),
 
-		$field( 'hero_image', 'Hero banner image', 'image', array( 'return_format' => 'id', 'instructions' => 'Optional wide image for the hero. Leave empty to use the destination gallery slider.' ) ),
+		$field( 'hero_slides', 'Hero banner slides', 'repeater', array(
+			'layout' => 'block', 'button_label' => 'Add hero slide', 'collapsed' => 'field_gj_hero_slide_caption',
+			'instructions' => 'Add images and short captions in the order they should rotate. Leave empty to keep the existing hero image or gallery.',
+			'sub_fields' => array(
+				$field( 'hero_slide_image', 'Image', 'image', array( 'return_format' => 'id', 'required' => 1 ) ),
+				$field( 'hero_slide_caption', 'Caption', 'text', array( 'instructions' => 'Optional short caption displayed with this image.' ) ),
+			),
+		) ),
+
+		$field( 'hero_image', 'Hero banner image', 'image', array( 'return_format' => 'id', 'instructions' => 'Optional fallback when Hero banner slides is empty. Leave both empty to use the destination gallery slider.' ) ),
 
 		$row( 'facts', 'Visit facts', array(
 
