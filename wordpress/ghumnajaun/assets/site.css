@@ -2805,10 +2805,6 @@ html:lang(ne) #gj .footer-columns h2 {
 	margin-top: 12px;
 }
 /* Give visit-planning editor content comfortable spacing without adding headings. */
-#gj #gj-visit .trip-visit-notes {
-	border-inline-start: 3px solid var(--orange);
-	padding: clamp(20px, 3vw, 32px);
-}
 #gj #gj-visit .trip-card p {
 	margin: 0 0 16px;
 	line-height: 1.75;
