@@ -418,3 +418,9 @@ add_action( 'admin_head', function () {
 
 	echo '<style>.acf-field[data-name="site_logo_dark"] .acf-image-uploader .image-wrap{background:#172720;padding:12px;border-radius:6px}.acf-field[data-name="site_logo_dark"] .acf-image-uploader img{display:block;background:transparent}</style>';
 } );
+
+// Extend only the destination visit-notes editors, not the main content editor.
+add_action( 'acf/input/admin_enqueue_scripts', function () {
+	$file = '/assets/visit-editor.js';
+	wp_enqueue_script( 'gj-visit-editor', get_template_directory_uri() . $file, array( 'acf-input' ), hash_file( 'sha256', get_template_directory() . $file ), true );
+} );

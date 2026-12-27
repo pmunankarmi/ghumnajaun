@@ -30,4 +30,26 @@ const consent=read('includes/readiness.php');
 assert.ok(!consent.includes('googlesitekit_analytics-4_tag_block_on_consent'), 'Do not register the deprecated Site Kit consent hook');
 assert.ok(consent.includes("analytics_storage:'denied'") && consent.includes("ad_storage:'denied'") && consent.includes("ga-disable-G-6L88WJ5X6E"), 'Keep denied-by-default analytics and advertising consent');
 assert.ok(read('assets/theme.js').includes("window.gtag('consent', 'update'"), 'Keep banner-driven Consent Mode updates');
+// Only the two visit-note fields gain a card format; all existing tools remain.
+let visitEditorFilter;
+require('node:vm').runInNewContext(read('assets/visit-editor.js'), {
+ acf: {addFilter(name, callback) {assert.equal(name,'wysiwyg_tinymce_settings'); visitEditorFilter=callback;}}
+});
+for (const key of ['field_gj_visit_notes','field_gj_visit_notes_ne']) {
+ const settings = visitEditorFilter({toolbar1:'bold,italic,link',style_formats:'[{"title":"Existing format","inline":"span"}]'},'fixture',{get:()=>key});
+ assert.ok(settings.toolbar1.includes('bold,italic,link,styleselect'));
+ assert.equal(settings.style_formats[0].title,'Existing format');
+ const cardFormat=settings.style_formats[1];
+ assert.equal(cardFormat.title,'Visit card');
+ assert.equal(cardFormat.block,'div');
+ assert.equal(cardFormat.classes,'trip-card');
+ assert.equal(cardFormat.wrapper,true);
+ assert.equal(cardFormat.merge_siblings,false);
+ assert.ok(settings.content_style.includes('.trip-card'));
+}
+const unrelatedEditor={toolbar1:'bold,link'};
+assert.equal(visitEditorFilter(unrelatedEditor,'fixture',{get:()=> 'field_gj_history'}),unrelatedEditor);
+assert.equal(unrelatedEditor.toolbar1,'bold,link');
+assert.ok(read('includes/fields.php').includes("'acf/input/admin_enqueue_scripts'") && read('includes/fields.php').includes('/assets/visit-editor.js'));
+console.log('PASS bilingual Visual editor visit-card format and unchanged unrelated editors');
 console.log('PASS template completeness, homepage order/fallback, view-badge placement and classic WordPress defaults');

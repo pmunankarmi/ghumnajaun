@@ -2686,6 +2686,29 @@ html:lang(ne) #gj .footer-columns h2 {
 #gj .trip-card p + p {
 	margin-top: 12px;
 }
+/* Give visit-planning editor content comfortable spacing without adding headings. */
+#gj #gj-visit .trip-visit-notes {
+	border-inline-start: 3px solid var(--orange);
+	padding: clamp(20px, 3vw, 32px);
+}
+#gj #gj-visit .trip-card p {
+	margin: 0 0 16px;
+	line-height: 1.75;
+}
+#gj #gj-visit .trip-card :is(ul, ol) {
+	margin-block: 0 16px;
+	padding-inline-start: 1.4em;
+}
+#gj #gj-visit .trip-card li + li {
+	margin-block-start: 8px;
+}
+#gj #gj-visit .trip-card :is(p, ul, ol):last-child {
+	margin-block-end: 0;
+}
+/* Ordinary editor blocks between custom cards span the whole visit grid. */
+#gj #gj-visit [data-trip-visit] > :not(.trip-card) {
+	grid-column: 1 / -1;
+}
 #gj .trip-card .trip-text-links {
 	margin-top: 14px;
 	gap: 10px 14px;

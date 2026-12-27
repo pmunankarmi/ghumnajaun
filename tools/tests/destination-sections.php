@@ -173,6 +173,13 @@ $loop = false;
 ob_start(); require $theme . '/single-destination.php'; $populated = ob_get_clean();
 foreach ( array( 'gj-visit', 'gj-eat', 'gj-day' ) as $id ) { check( str_contains( $populated, 'id="' . $id . '"' ) && str_contains( $populated, 'href="#' . $id . '"' ), 'Populated section and navigation retained: ' . $id ); }
 check( ! str_contains( $populated, '>Nearby stops<' ) && ! str_contains( $populated, '>Before you go<' ), 'Empty nested cards stay hidden' );
+$fields = array( 'visit_heading' => 'Plan your Dhulikhel visit', 'visit_notes' => '<p>Start with <a href="https://example.test/destination/dhulikhel/">the destination guide</a>.</p><p>Allow time for a walk.</p>' );
+ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $visit_html = ob_get_clean();
+check( str_contains( $visit_html, 'Plan your Dhulikhel visit' ) && str_contains( $visit_html, 'trip-visit-notes wp-content' ), 'Visit planning retains the custom heading and styles editor content' );
+check( ! str_contains( $visit_html, 'Before you go' ) && str_contains( $visit_html, '<a href="https://example.test/destination/dhulikhel/">the destination guide</a>' ) && str_contains( $visit_html, '<p>Allow time for a walk.</p>' ), 'No automatic Before you go heading; saved paragraphs and links remain' );
+$fields['visit_notes'] = '<h3>Before you go</h3><p>My own saved advice.</p>';
+ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $authored_visit_html = ob_get_clean();
+check( substr_count( $authored_visit_html, 'Before you go' ) === 1 && str_contains( $authored_visit_html, 'My own saved advice.' ), 'An explicitly authored heading is retained rather than removing stored content' );
 $fields = array( 'facilities' => '<p><strong>Accessible entrance</strong></p><ul><li>Seating available.</li></ul><p><a href="https://example.test/access/">Access details</a></p>' );
 ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $facilities_html = ob_get_clean();
 check( str_contains( $facilities_html, '<strong>Accessible entrance</strong>' ) && str_contains( $facilities_html, '<ul><li>Seating available.</li></ul>' ) && str_contains( $facilities_html, '<a href="https://example.test/access/">Access details</a>' ), 'Facilities editor formatting renders as paragraphs, lists and links' );
