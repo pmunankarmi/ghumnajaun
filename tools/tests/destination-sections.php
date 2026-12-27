@@ -92,9 +92,13 @@ foreach ( array( 'activities_intro', 'activity_description', 'activities_intro_n
 	check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Existing editor supports inline media: ' . $name );
 }
 check( ! isset( $schema['activity_image'] ), 'Things to do needs no separate image field' );
-foreach ( array( 'facilities', 'facilities_ne', 'bus', 'bus_ne', 'car', 'car_ne', 'transport_intro', 'transport_intro_ne' ) as $name ) {
+foreach ( array( 'facilities', 'facilities_ne', 'bus', 'bus_ne', 'car', 'car_ne', 'transport_intro', 'transport_intro_ne', 'motorcycle', 'motorcycle_ne', 'transport_tips', 'transport_tips_ne' ) as $name ) {
  check( $schema[$name]['type'] === 'wysiwyg' && $schema[$name]['media_upload'] === 1, 'Travel field uses the classic rich editor: ' . $name );
 }
+foreach ( array( 'motorcycle_heading', 'motorcycle_heading_ne', 'transport_tips_heading', 'transport_tips_heading_ne' ) as $name ) {
+ check( $schema[$name]['type'] === 'text', 'Optional travel heading is editable: ' . $name );
+}
+check( $schema['transport_first']['choices']['motorcycle'] === 'By motorcycle' && $schema['transport_first']['default_value'] === 'bus', 'Motorcycle is selectable without changing the default order' );
 $fields = array(
 	'activities_heading' => 'Things to Do in Panauti',
 	'activities_intro' => 'Enjoy the town on foot.',
@@ -189,6 +193,31 @@ check( str_contains( $transport_html, '<strong>Hire a taxi for the day.</strong>
 check( strpos( $transport_html, 'Hire a taxi' ) < strpos( $transport_html, 'By Taxi or Private Vehicle' ) && strpos( $transport_html, 'By Taxi or Private Vehicle' ) < strpos( $transport_html, 'By Public Bus' ), 'Editable transport introduction and mode order match the supplied copy' );
 $fields = array( 'transport_intro' => 'Plan the whole circuit.' );
 check( gj_destination_sections( 42 )['getting'], 'An introduction-only transport section stays visible' );
+
+// Optional motorcycle and travel advice belong in Getting there, not visitor information.
+$fields = array( 'motorcycle' => '<p>Ride via the main road. <a href="https://example.test/route">See route</a></p>' );
+$loop = false;
+ob_start(); require $theme . '/single-destination.php'; $motorcycle_html = ob_get_clean();
+check( str_contains( $motorcycle_html, 'id="gj-getting"' ) && str_contains( $motorcycle_html, 'href="#gj-getting"' ) && str_contains( $motorcycle_html, '<h3>By motorcycle</h3>' ) && str_contains( $motorcycle_html, '<a href="https://example.test/route">See route</a>' ), 'Motorcycle-only directions render with a section, navigation and saved link' );
+check( ! str_contains( $motorcycle_html, '>By bus<' ) && ! str_contains( $motorcycle_html, '>By car<' ) && ! str_contains( $motorcycle_html, 'class="trip-transport-tips"' ), 'Empty transport modes and tips are hidden' );
+$fields = array( 'bus' => 'Bus directions.', 'car' => 'Car directions.', 'motorcycle' => 'Motorcycle directions.', 'motorcycle_heading' => 'By motorbike', 'transport_tips_heading' => 'Road advice', 'transport_tips' => '<ul><li>Check conditions.</li></ul><a href="https://example.test/advice">More advice</a>' );
+foreach ( array( 'bus' => array( 'By bus', 'By car', 'By motorbike' ), 'car' => array( 'By car', 'By bus', 'By motorbike' ), 'motorcycle' => array( 'By motorbike', 'By bus', 'By car' ) ) as $first => $expected ) {
+ $fields['transport_first'] = $first;
+ ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $ordered_transport = ob_get_clean();
+ $positions = array_map( fn ( $heading ) => strpos( $ordered_transport, '<h3>' . $heading . '</h3>' ), $expected );
+ check( ! in_array( false, $positions, true ) && $positions[0] < $positions[1] && $positions[1] < $positions[2], 'Travel mode order and editable motorcycle heading: ' . $first );
+ check( $positions[2] < strpos( $ordered_transport, '<h3>Road advice</h3>' ) && strpos( $ordered_transport, 'More advice' ) < strpos( $ordered_transport, 'data-trip-travel-links' ) && str_contains( $ordered_transport, '<ul><li>Check conditions.</li></ul>' ), 'Rich travel tips appear after directions and before petrol/charging links' );
+}
+$fields = array( 'transport_tips' => 'Check the route.', 'travel_tips_content' => 'Existing visitor advice.' );
+$loop = false;
+ob_start(); require $theme . '/single-destination.php'; $tips_only = ob_get_clean();
+check( str_contains( $tips_only, 'id="gj-getting"' ) && str_contains( $tips_only, 'href="#gj-getting"' ) && str_contains( $tips_only, '<h3>Travel tips</h3>' ), 'Getting there remains visible with just travel tips' );
+check( str_contains( $tips_only, 'id="gj-travel-tips"' ) && str_contains( $tips_only, 'Existing visitor advice.' ), 'Separate visitor information and travel tips remain intact' );
+$fields = array( 'motorcycle_heading' => 'By motorbike', 'motorcycle' => '<p>&nbsp;</p>', 'transport_tips_heading' => 'Road advice', 'transport_tips' => ' ' );
+check( ! gj_destination_sections( 42 )['getting'], 'Blank motorcycle and tips editors do not trigger Getting there, even with saved headings' );
+$fields = gj_localized_values( array( 'motorcycle' => 'Motorcycle directions.', 'motorcycle_ne' => 'मुख्य सडकबाट जानुहोस्।', 'motorcycle_heading' => 'By motorcycle', 'motorcycle_heading_ne' => 'मोटरसाइकलबाट', 'transport_tips' => 'Road advice.', 'transport_tips_ne' => 'सडकको अवस्था बुझ्नुहोस्।', 'transport_tips_heading' => 'Travel tips', 'transport_tips_heading_ne' => 'यात्रा सुझावहरू' ) );
+ob_start(); require $theme . '/template-parts/destination/plan-your-visit.php'; $localized_transport = ob_get_clean();
+check( str_contains( $localized_transport, '<h3>मोटरसाइकलबाट</h3>' ) && str_contains( $localized_transport, 'मुख्य सडकबाट जानुहोस्।' ) && str_contains( $localized_transport, '<h3>यात्रा सुझावहरू</h3>' ) && str_contains( $localized_transport, 'सडकको अवस्था बुझ्नुहोस्।' ) && ! str_contains( $localized_transport, 'Motorcycle directions.' ), 'Nepali motorcycle and travel tips use the existing bilingual field workflow' );
 
 
 

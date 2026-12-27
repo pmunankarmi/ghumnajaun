@@ -41,8 +41,15 @@ $map_url = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( $a
 			<div class="trip-section-grid trip-getting-grid">
 				<div class="trip-card trip-transport" data-trip-transport="">
 					<?php
- $transport_modes = array( 'bus' => get_field( 'bus_heading', $destination_id ) ?: __( 'By bus', 'ghumnajaun' ), 'car' => get_field( 'car_heading', $destination_id ) ?: __( 'By car', 'ghumnajaun' ) );
- if ( get_field( 'transport_first', $destination_id ) === 'car' ) { $transport_modes = array_reverse( $transport_modes, true ); }
+ $transport_modes = array(
+  'bus' => get_field( 'bus_heading', $destination_id ) ?: __( 'By bus', 'ghumnajaun' ),
+  'car' => get_field( 'car_heading', $destination_id ) ?: __( 'By car', 'ghumnajaun' ),
+  'motorcycle' => get_field( 'motorcycle_heading', $destination_id ) ?: __( 'By motorcycle', 'ghumnajaun' ),
+ );
+ $first_mode = get_field( 'transport_first', $destination_id );
+ if ( isset( $transport_modes[$first_mode] ) ) {
+  $transport_modes = array( $first_mode => $transport_modes[$first_mode] ) + $transport_modes;
+ }
 foreach ( $transport_modes as $field_name => $label ) :
  if ( ! gj_destination_has_content( get_field( $field_name, $destination_id ) ) ) { continue; } ?>
 					<div>
@@ -54,6 +61,13 @@ foreach ( $transport_modes as $field_name => $label ) :
     <?php endif; ?>
 					</div>
 <?php endforeach; ?>
+    <?php $transport_tips = get_field( 'transport_tips', $destination_id );
+    if ( gj_destination_has_content( $transport_tips ) ) : ?>
+     <div class="trip-transport-tips">
+      <h3><?php echo esc_html( get_field( 'transport_tips_heading', $destination_id ) ?: __( 'Travel tips', 'ghumnajaun' ) ); ?></h3>
+      <div class="wp-content"><?php echo wp_kses_post( wpautop( $transport_tips ) ); ?></div>
+     </div>
+    <?php endif; ?>
 					<div class="trip-text-links" data-trip-travel-links></div>
 
 				</div>

@@ -172,7 +172,7 @@ add_action( 'acf/init', function () {
 
 		$field( 'transport_intro', 'Getting there introduction', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Optional introduction displayed above the travel options.' ) ),
 
-		$field( 'transport_first', 'First travel option', 'select', array( 'choices' => array( 'bus' => 'By bus', 'car' => 'By car or taxi' ), 'default_value' => 'bus', 'instructions' => 'Choose which travel option appears first. Existing guides keep bus first.' ) ),
+		$field( 'transport_first', 'First travel option', 'select', array( 'choices' => array( 'bus' => 'By bus', 'car' => 'By car or taxi', 'motorcycle' => 'By motorcycle' ), 'default_value' => 'bus', 'instructions' => 'Choose which travel option appears first. Existing guides keep their saved order.' ) ),
 
 		$field( 'bus_heading', 'By bus heading', 'text', array( 'placeholder' => 'By bus', 'instructions' => 'Optional heading override for this destination.' ) ),
 
@@ -181,6 +181,14 @@ add_action( 'acf/init', function () {
 		$field( 'car_heading', 'By car heading', 'text', array( 'placeholder' => 'By car', 'instructions' => 'Optional heading override for this destination.' ) ),
 
 		$field( 'car', 'By car or taxi', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1 ) ),
+
+		$field( 'motorcycle_heading', 'By motorcycle heading', 'text', array( 'placeholder' => 'By motorcycle', 'instructions' => 'Optional heading override for this destination.' ) ),
+
+		$field( 'motorcycle', 'By motorcycle', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Optional motorcycle directions. Leave empty to hide this travel option.' ) ),
+
+		$field( 'transport_tips_heading', 'Travel tips heading', 'text', array( 'placeholder' => 'Travel tips', 'instructions' => 'Optional heading override for the Getting there travel tips.' ) ),
+
+		$field( 'transport_tips', 'Travel tips', 'wysiwyg', array( 'tabs' => 'all', 'toolbar' => 'full', 'media_upload' => 1, 'instructions' => 'Optional travel advice displayed above the nearby petrol pump and EV charging links. Leave empty to hide.' ) ),
 
 		$field( 'bus_source_label', 'Bus reference label' ),
 

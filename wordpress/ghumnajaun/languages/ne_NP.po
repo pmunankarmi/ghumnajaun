@@ -504,6 +504,9 @@ msgstr "बसबाट"
 msgid "By car or taxi"
 msgstr "कार वा ट्याक्सीबाट"
 
+msgid "By motorcycle"
+msgstr "मोटरसाइकलबाट"
+
 msgid "CC BY 4.0"
 msgstr "CC BY 4.0"
 
@@ -3134,6 +3137,9 @@ msgstr "यात्रा मार्गदर्शन"
 
 msgid "Travel information and decisions"
 msgstr "यात्रासम्बन्धी जानकारी र आफ्ना निर्णय"
+
+msgid "Travel tips"
+msgstr "यात्रा सुझावहरू"
 
 msgid "Travel to Namo Buddha"
 msgstr "नमोबुद्ध जानुहोस्"
