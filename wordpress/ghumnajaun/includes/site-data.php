@@ -135,6 +135,7 @@ function gj_site_data() {
 		$photo = array(
 			'attachment_id' => $image->ID,
 			'src' => wp_get_attachment_image_url( $image->ID, 'large' ),
+			'full_src' => wp_get_original_image_url( $image->ID ),
 			'alt' => get_post_meta( $image->ID, '_wp_attachment_image_alt', true ),
 			'caption' => wp_strip_all_tags( $image->post_excerpt ),
 			'author' => get_field( 'photo_author', $image->ID ),

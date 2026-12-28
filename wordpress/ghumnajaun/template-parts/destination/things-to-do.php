@@ -121,10 +121,15 @@ foreach ( $stops as $activity ) :
 
 					</div>
 				</div>
-				<?php if ( $feature_id ) : ?>
+				<?php
+$feature_title = $feature_caption ?: ( get_post_meta( $feature_id, '_wp_attachment_image_alt', true ) ?: get_the_title() );
+$feature_html = $feature_id ? wp_get_attachment_image( $feature_id, 'large', false, array( 'loading' => 'lazy', 'sizes' => '(max-width:700px) calc(100vw - 32px), 50vw', 'data-trip-photo' => 'media-' . $feature_id, 'data-photo-title' => $feature_title ) ) : '';
+// Only add the full-image link if the image passed the publication checks.
+if ( $feature_html ) : ?>
 				<figure class="trip-feature-photo" data-trip-feature="">
-					<?php
-echo wp_get_attachment_image( $feature_id, 'large', false, array( 'loading' => 'lazy', 'sizes' => '(max-width:700px) calc(100vw - 32px), 50vw' ) ); ?>
+					<a class="trip-feature-photo-link" data-trip-feature-photo-link href="<?php echo esc_url( wp_get_original_image_url( $feature_id ) ); ?>" aria-label="<?php echo esc_attr( 'View larger photo of ' . $feature_title ); ?>">
+						<?php echo $feature_html; ?>
+					</a>
 					<figcaption><?php echo esc_html( $feature_caption ?: get_post_meta( $feature_id, '_wp_attachment_image_alt', true ) ); ?></figcaption>
 
 				</figure>

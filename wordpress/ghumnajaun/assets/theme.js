@@ -485,9 +485,16 @@
 		const photoDialog = find('stop-photo-dialog');
 		const largePhoto = find('stop-photo-large');
 		const photoStatus = find('stop-photo-status');
-		const photoTriggers = [...trip.querySelectorAll('.trip-stop-photo, .trip-gallery-photo')];
-		const stopImages = photoTriggers.filter((image, index) => photoTriggers.findIndex((candidate) => candidate.dataset.tripPhoto === image.dataset.tripPhoto) === index);
+		const featurePanel = trip.querySelector('[data-trip-feature]');
+		const featureImage = featurePanel?.querySelector('img');
+		const featureLink = featurePanel?.querySelector('[data-trip-feature-photo-link]');
+		const photoTriggers = [...trip.querySelectorAll('.trip-stop-photo, .trip-gallery-photo')].filter((image) => photos[image.dataset.tripPhoto]?.src);
 		const photoTitle = (image) => image.dataset.photoTitle || image.closest('li')?.querySelector('h3')?.textContent || image.alt;
+		// Keep immutable keys: the sticky feature image itself changes as the reader scrolls.
+		const photoCandidates = [...photoTriggers, ...(featureImage && photos[featureImage.dataset.tripPhoto]?.src ? [featureImage] : [])];
+		const stopImages = photoCandidates
+			.filter((image, index) => photoCandidates.findIndex((candidate) => candidate.dataset.tripPhoto === image.dataset.tripPhoto) === index)
+			.map((image) => ({ key: image.dataset.tripPhoto, title: photoTitle(image) }));
 		const photoPosition = find('stop-photo-position');
 		const photoThumbnails = find('stop-photo-thumbnails');
 		const thumbnailButtons = stopImages.map((image, index) => {
@@ -495,7 +502,7 @@
 			button.type = 'button';
 			button.setAttribute(
 				'aria-label',
-				'Show photo of ' + photoTitle(image),
+				'Show photo of ' + image.title,
 			);
 			button.setAttribute('aria-pressed', 'false');
 			const preview = document.createElement('img');
@@ -503,7 +510,7 @@
 			preview.height = 44;
 			preview.loading = 'lazy';
 			preview.decoding = 'async';
-			setPhoto(preview, photos[image.dataset.tripPhoto], 120);
+			setPhoto(preview, photos[image.key], 120);
 			preview.alt = '';
 			button.append(preview);
 			button.addEventListener('click', () => {
@@ -537,7 +544,7 @@
 			const change = ++photoChange;
 			activePhoto = (index + stopImages.length) % stopImages.length;
 			const image = stopImages[activePhoto];
-			const photo = photos[image.dataset.tripPhoto];
+			const photo = photos[image.key];
 			const opacity = getComputedStyle(largePhoto).opacity;
 			photoFade?.cancel();
 			if (photoDialog.open && !largePhoto.hidden && !photoMotion.matches) {
@@ -551,7 +558,7 @@
 			}
 			largePhoto.style.opacity = '0';
 			photoFade?.cancel();
-			find('stop-photo-title').textContent = photoTitle(image);
+			find('stop-photo-title').textContent = image.title;
 			find('stop-photo-caption').textContent = photo.caption || photo.alt;
 			photoPosition.textContent = activePhoto + 1 + ' of ' + stopImages.length;
 			thumbnailButtons.forEach((button, index) =>
@@ -560,6 +567,8 @@
 			revealActiveThumbnail();
 			photoStatus.textContent = 'Loading photo…';
 			largePhoto.hidden = false;
+			largePhoto.removeAttribute('srcset');
+			largePhoto.removeAttribute('sizes');
 			setPhoto(largePhoto, photo, 1280);
 		}
 		find('stop-photo-controls').hidden = stopImages.length < 2;
@@ -607,8 +616,16 @@
 			event.preventDefault();
 			showStopPhoto(activePhoto + (event.key === 'ArrowRight' ? 1 : -1));
 		});
+		function openPhoto(event, key) {
+			if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			const index = stopImages.findIndex((candidate) => candidate.key === key);
+			if (index < 0) return; // Leave the original-image link usable without runtime data.
+			event.preventDefault();
+			showStopPhoto(index);
+			photoDialog.showModal();
+			revealActiveThumbnail();
+		}
 		photoTriggers.forEach((image) => {
-			const index = stopImages.findIndex((candidate) => candidate.dataset.tripPhoto === image.dataset.tripPhoto);
 			const button = image.closest('[data-gallery-link]') || document.createElement('button');
 			const title = photoTitle(image);
 			if (button.tagName === 'BUTTON') {
@@ -620,14 +637,13 @@
 			button.setAttribute('aria-label', 'View larger photo of ' + title);
 			button.setAttribute('aria-haspopup', 'dialog');
 			button.setAttribute('aria-controls', photoDialog.id);
-			button.addEventListener('click', (event) => {
-				if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-				event.preventDefault();
-				showStopPhoto(index);
-				photoDialog.showModal();
-				revealActiveThumbnail();
-			});
+			button.addEventListener('click', (event) => openPhoto(event, image.dataset.tripPhoto));
 		});
+		if (featureLink && featureImage) {
+			featureLink.setAttribute('aria-haspopup', 'dialog');
+			featureLink.setAttribute('aria-controls', photoDialog.id);
+			featureLink.addEventListener('click', (event) => openPhoto(event, featureImage.dataset.tripPhoto));
+		}
 		largePhoto.addEventListener('load', () => {
 			photoStatus.textContent = '';
 			photoFade?.cancel();
@@ -720,8 +736,6 @@
 			document.getElementById(link.hash.slice(1)),
 		);
 		// Match the sticky preview to the activity currently being read.
-		const featurePanel = screen.querySelector('[data-trip-feature]');
-		const featureImage = featurePanel?.querySelector('img');
 		const featureCaption = featurePanel?.querySelector('figcaption');
 		const desktopActivities = window.matchMedia('(min-width: 701px)');
 		const activityPhotos = [...screen.querySelectorAll('[data-trip-activities] .trip-stop-photo')]
@@ -738,8 +752,12 @@
 			alt: featureImage.getAttribute('alt'),
 			width: featureImage.getAttribute('width'),
 			height: featureImage.getAttribute('height'),
+			'data-trip-photo': featureImage.getAttribute('data-trip-photo'),
+			'data-photo-title': featureImage.getAttribute('data-photo-title'),
 		};
 		const originalCaption = featureCaption?.textContent;
+		const originalFeatureHref = featureLink?.getAttribute('href');
+		const originalFeatureLabel = featureLink?.getAttribute('aria-label');
 		let activeActivityPhoto = null;
 		function updateActivityPhoto() {
 			if (!featureImage || !activityPhotos.length) return;
@@ -750,6 +768,10 @@
 						else featureImage.setAttribute(attribute, value);
 					}
 					if (featureCaption) featureCaption.textContent = originalCaption;
+					if (featureLink) {
+						featureLink.setAttribute('href', originalFeatureHref);
+						featureLink.setAttribute('aria-label', originalFeatureLabel);
+					}
 					activeActivityPhoto = null;
 				}
 				featurePanel.style.removeProperty('top');
@@ -771,6 +793,12 @@
 			featureImage.removeAttribute('sizes');
 			setPhoto(featureImage, photo, Math.ceil(featurePanel.getBoundingClientRect().width));
 			if (featureCaption) featureCaption.textContent = photo.caption || active.title || photo.alt || '';
+			featureImage.dataset.tripPhoto = active.key;
+			featureImage.dataset.photoTitle = active.title || photo.alt || '';
+			if (featureLink) {
+				featureLink.setAttribute('href', photo.full_src || photo.original_src || photo.src);
+				featureLink.setAttribute('aria-label', 'View larger photo of ' + photoTitle(featureImage));
+			}
 			activeActivityPhoto = active.key;
 		}
 		let activeLink = null;

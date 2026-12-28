@@ -42,7 +42,12 @@ function gj_external_seo() { return $GLOBALS['fixture_external_seo'] ?? false; }
 function get_permalink( $id ) { return 'https://example.test/destination/fixture/'; }
 function get_bloginfo( $key ) { return $GLOBALS['fixture_language'] ?? 'en-US'; }
 function wp_json_encode( $value, $flags = 0 ) { return json_encode( $value, $flags | JSON_THROW_ON_ERROR ); }
-function wp_get_attachment_image( $id, ...$args ) { return $id ? '<img src="fixture-' . $id . '.jpg" alt="Fixture">' : ''; }
+function wp_get_attachment_image( $id, ...$args ) {
+ if ( ! $id || in_array( $id, $GLOBALS['withheld_photos'] ?? array(), true ) ) { return ''; }
+ $attributes = '';
+ foreach ( $args[2] ?? array() as $name => $value ) { $attributes .= ' ' . $name . '="' . esc_attr( $value ) . '"'; }
+ return '<img src="fixture-' . $id . '.jpg" alt="Fixture"' . $attributes . '>';
+}
 function get_post_meta( $id, $key = '', $single = false ) { return ''; }
 function wp_get_attachment_caption( $id ) { return ''; }
 function wp_get_original_image_url( $id ) { return 'https://example.test/image-' . $id . '.jpg'; }
@@ -164,6 +169,11 @@ ob_start();
 require $theme . '/single-destination.php';
 $populated_places = ob_get_clean();
 check( str_contains( $populated_places, 'id="gj-things"' ) && str_contains( $populated_places, 'href="#gj-things"' ) && str_contains( $populated_places, 'A real place' ), 'Populated Places to visit retains section, navigation and content' );
+check( str_contains( $populated_places, 'data-trip-feature-photo-link href="https://example.test/image-13.jpg"' ) && str_contains( $populated_places, 'data-trip-photo="media-13"' ), 'The feature photo links to its original image and carries its attachment key' );
+$withheld_photos = array( 13 );
+ob_start(); get_template_part( 'template-parts/destination/things-to-do' ); $withheld_feature = ob_get_clean();
+check( ! str_contains( $withheld_feature, 'data-trip-feature-photo-link' ) && ! str_contains( $withheld_feature, 'https://example.test/image-13.jpg' ), 'Withheld feature photos never expose an original-image link' );
+$withheld_photos = array();
 
 // Jump KTM: retain directions while empty planning/dining/day sections stay hidden.
 $fields = array( 'visit_notes' => '<p>&nbsp;</p>', 'meal_note' => '  ', 'day_plan' => array( array( 'stage_title' => '', 'stage_description' => '' ) ), 'related' => array( 29 ), 'bus' => 'Take the bus to Jhamsikhel.' );

@@ -2065,6 +2065,15 @@ html:has(.search-dialog[open]) {
 #gj .trip-feature-photo {
 	margin: 0;
 }
+#gj .trip-feature-photo-link {
+	display: block;
+	border-radius: 14px;
+	cursor: zoom-in;
+}
+#gj .trip-feature-photo-link:focus-visible {
+	outline: 2px solid var(--orange);
+	outline-offset: 4px;
+}
 /* Keep the activity photo below both sticky navigation bars. */
 @media (min-width: 701px) {
     #gj #gj-things .trip-feature-photo {
