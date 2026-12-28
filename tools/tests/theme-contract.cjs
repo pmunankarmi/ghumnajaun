@@ -52,4 +52,9 @@ assert.equal(visitEditorFilter(unrelatedEditor,'fixture',{get:()=> 'field_gj_his
 assert.equal(unrelatedEditor.toolbar1,'bold,link');
 assert.ok(read('includes/fields.php').includes("'acf/input/admin_enqueue_scripts'") && read('includes/fields.php').includes('/assets/visit-editor.js'));
 console.log('PASS bilingual Visual editor visit-card format and unchanged unrelated editors');
+const styles=read('assets/styles.css');
+assert.match(styles, /@media \(min-width: 701px\)\s*\{[^}]*#gj #gj-visit \.trip-section-grid:has\(> \.trip-card ~ \.trip-card\)[^}]*\}[\s\S]*?#gj #gj-visit \.trip-section-grid > \.trip-card\s*\{\s*align-self:\s*stretch;/, 'Desktop visit cards stretch without changing the mobile grid');
+assert.match(styles, /#gj #gj-visit \.trip-section-grid:has\(> \.trip-card ~ \.trip-card\):not\(:has\(> :not\(\.trip-card, p:empty, br\)\)\)\s*\{\s*grid-auto-rows:\s*1fr;/, 'Equal-height rows apply only to a cards-only visit grid, not other editorial blocks');
+assert.match(styles, /#gj \.trip-map\s*\{\s*position:\s*sticky;/, 'Keep the map independently sticky');
+console.log('PASS equal-height desktop visit cards with natural mobile and mixed editorial layouts');
 console.log('PASS template completeness, homepage order/fallback, view-badge placement and classic WordPress defaults');

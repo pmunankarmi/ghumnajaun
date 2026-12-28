@@ -3009,6 +3009,13 @@ html:lang(ne) #gj .about-lead {
 	#gj #gj-day > .trip-section-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+	/* Visit cards fill each row. A cards-only grid shares one height across rows. */
+	#gj #gj-visit .trip-section-grid > .trip-card {
+		align-self: stretch;
+	}
+	#gj #gj-visit .trip-section-grid:has(> .trip-card ~ .trip-card):not(:has(> :not(.trip-card, p:empty, br))) {
+		grid-auto-rows: 1fr;
+	}
 }
 
 /* Compact, editable visitor details below the destination introduction. */
