@@ -286,16 +286,21 @@ add_filter( 'acf/format_value', function ( $value, $post_id, $field ) {
 	return $value;
 }, 20, 3 );
 
+/** Blog FAQs are editorial content of the individual translated post, not a shared bundle. */
+function gj_is_independent_blog_faq_meta( $key ) {
+	return str_starts_with( ltrim( $key, '_' ), 'blog_faq' );
+}
+
 /** Include only this theme's ACF metadata, including reference keys and repeater children. */
 add_filter( 'pll_copy_post_metas', function ( $metas, $sync, $from ) {
 	foreach ( get_post_meta( $from ) as $key => $values ) {
-		if ( str_starts_with( $key, '_' ) && str_starts_with( (string) ( $values[0] ?? '' ), 'field_gj_' ) ) {
+		if ( ! gj_is_independent_blog_faq_meta( $key ) && str_starts_with( $key, '_' ) && str_starts_with( (string) ( $values[0] ?? '' ), 'field_gj_' ) ) {
 			$metas[] = $key;
 			$metas[] = substr( $key, 1 );
 		}
 	}
 
-	return array_values( array_unique( $metas ) );
+	return array_values( array_unique( array_filter( $metas, fn ( $key ) => ! gj_is_independent_blog_faq_meta( $key ) ) ) );
 }, 10, 3 );
 
 // Run after ACF has saved, independent of Polylang's global custom-fields setting.
@@ -309,6 +314,9 @@ function gj_sync_bilingual_fields( $post_id, $only_fields = array() ) {
 	$syncing = true;
 	$source = array();
 	$in_scope = function ( $key ) use ( $only_fields ) {
+		if ( gj_is_independent_blog_faq_meta( $key ) ) {
+			return false;
+		}
 		if ( ! $only_fields ) {
 			return true;
 		}

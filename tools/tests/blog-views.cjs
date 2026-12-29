@@ -1,0 +1,24 @@
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname, '../../wordpress/ghumnajaun/assets/blog-views.js'), 'utf8');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const node = () => ({ hidden: false, children: [], append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; }, textContent: '' });
+const meta = node(), label = node(), popular = node(), list = node();
+const elements = {'[data-blog-view-meta]':meta,'[data-blog-view-label]':label,'[data-blog-popular]':popular,'[data-blog-popular-list]':list};
+const article = {dataset:{blogViewsUrl:'/wp-json/ghumnajaun/v1/blog-views/1',viewSingular:'%s view',viewPlural:'%s views'},querySelector:s=>elements[s]};
+let payload = {count:1,posts:[{count:5,title:'Second article',url:'/second/'},{count:1,title:'Unsafe',url:'javascript:alert(1)'}]},fail=false,interval,visibility;
+const requests=[];
+const document = {hidden:false,documentElement:{lang:'en-US'},querySelector:()=>article,createElement:node,addEventListener:(_,fn)=>visibility=fn};
+const context={document,window:{location:{href:'https://example.test/article/',origin:'https://example.test'},setInterval:fn=>interval=fn},URL,Intl,fetch:async (url,options)=>{requests.push({url,options});if(fail)throw new Error('offline');return{ok:true,json:async()=>payload}}};
+vm.runInNewContext(source,context);
+(async()=>{
+ await tick();assert.equal(label.textContent,'1 view');assert.equal(meta.hidden,false);assert.equal(list.children.length,1);assert.equal(list.children[0].children[0].textContent,'Second article');
+ assert.equal(requests[0].options.cache,'no-store');assert.equal(requests[0].options.credentials,'omit');assert.equal(requests[0].options.method,undefined);
+ payload={count:1234,posts:[{count:9,title:'New leader',url:'/new/'}]};interval();await tick();assert.equal(label.textContent,'1,234 views');assert.equal(list.children[0].children[0].textContent,'New leader');
+ document.hidden=true;interval();await tick();assert.equal(requests.length,2);
+ document.hidden=false;fail=true;visibility();await tick();assert.equal(label.textContent,'1,234 views');assert.equal(popular.hidden,false);
+ fail=false;payload={count:0,posts:[]};visibility();await tick();assert.equal(meta.hidden,true);assert.equal(popular.hidden,true);
+ console.log('PASS blog cached totals, language labels, rankings, secure link creation, hidden-tab polling and outage fallback');
+})().catch(error=>{console.error(error);process.exit(1)});

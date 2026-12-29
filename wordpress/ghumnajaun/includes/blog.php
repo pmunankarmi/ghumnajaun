@@ -46,7 +46,7 @@ function gj_blog_article_footer( $id ) {
 
 	arsort( $scores, SORT_NUMERIC );
 	$related = array_slice( array_keys( $scores ), 0, 3 );
-	$html = '<div class="body blog-article article-discovery">';
+	$html = '<div class="article-discovery">';
 	$all = array_keys( gj_links_articles( $language ) );
 	$position = array_search( $id, $all, true );
 

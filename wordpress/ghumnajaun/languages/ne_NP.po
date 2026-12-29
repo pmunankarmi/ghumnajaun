@@ -279,6 +279,9 @@ msgstr "कार्यविनायक मन्दिर र प्राङ
 msgid "Another view of Karya Binayak Temple and its courtyard."
 msgstr "कार्यविनायक मन्दिर र प्राङ्गणको अर्को दृश्य।"
 
+msgid "Article sidebar"
+msgstr "लेखको अतिरिक्त जानकारी"
+
 msgid "Ashapuri Mahadev Temple"
 msgstr "आशापुरी महादेव मन्दिर"
 
@@ -521,6 +524,9 @@ msgstr "मन्दिरको भित्तामा रहेको ढु
 
 msgid "Carved stone detail on the temple wall."
 msgstr "मन्दिरको भित्तामा रहेको ढुङ्गाको कलाकृति।"
+
+msgid "Categories"
+msgstr "वर्गहरू"
 
 msgid "Central Zoo"
 msgstr "सदर चिडियाखाना"
@@ -1133,6 +1139,9 @@ msgstr "चार विनायक गणेश मन्दिर"
 
 msgid "Four stops across the valley"
 msgstr "उपत्यकाका चार गन्तव्य"
+
+msgid "Frequently asked questions"
+msgstr "बारम्बार सोधिने प्रश्नहरू"
 
 msgid "Fried chicken and burgers in Satdobato, before heading south towards Godawari."
 msgstr "गोदावरीतिर लाग्नुअघि सातदोबाटोमा फ्राइड चिकेन र बर्गर खान सकिन्छ।"
@@ -1817,6 +1826,9 @@ msgstr "नगरकोटका डाँडामाथि बिहानक�
 
 msgid "Morning in Chitlang"
 msgstr "चित्लाङमा बिहान"
+
+msgid "Most viewed posts"
+msgstr "सबैभन्दा धेरै हेरिएका लेखहरू"
 
 msgid "Most visited destinations"
 msgstr "सबैभन्दा धेरै हेरिएका गन्तव्यहरू"

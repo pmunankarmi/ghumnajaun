@@ -369,6 +369,20 @@ add_action( 'acf/init', function () {
 		'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) )
 
 	) );
+	// Unlike destination guide bundles, each linked blog post owns its own FAQs.
+	acf_add_local_field_group( array(
+		'key' => 'group_gj_blog_faq',
+		'title' => 'Frequently asked questions',
+		'fields' => array(
+			$field( 'blog_faq_heading', 'FAQ section heading', 'text', array( 'placeholder' => 'Frequently asked questions', 'instructions' => 'Optional. Edit this heading in the language of this article.' ) ),
+			$row( 'blog_faqs', 'Article FAQs', array(
+				$field( 'blog_faq_question', 'Question', 'text', array( 'required' => 1 ) ),
+				$field( 'blog_faq_answer', 'Answer', 'wysiwyg', array( 'required' => 1, 'toolbar' => 'basic', 'media_upload' => 0 ) ),
+			) ),
+		),
+		'location' => array( array( array( 'param' => 'post_type', 'operator' => '==', 'value' => 'post' ) ) ),
+		'show_in_rest' => true,
+	) );
 	gj_add_field_group( array(
 
 		'key' => 'group_gj_credits',

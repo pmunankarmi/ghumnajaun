@@ -1,0 +1,56 @@
+(() => {
+	const article = document.querySelector('[data-blog-views-url]');
+	if (!article) return;
+	const meta = article.querySelector('[data-blog-view-meta]');
+	const label = article.querySelector('[data-blog-view-label]');
+	const popular = article.querySelector('[data-blog-popular]');
+	const list = article.querySelector('[data-blog-popular-list]');
+	let pending = false;
+	const validCount = (count) => Number.isSafeInteger(count) && count >= 0;
+	const formatter = new Intl.NumberFormat(document.documentElement.lang || undefined);
+	const countLabel = (count) =>
+		(count === 1 ? article.dataset.viewSingular : article.dataset.viewPlural)
+			.replace('%s', formatter.format(count));
+
+	async function refresh() {
+		if (document.hidden || pending) return;
+		pending = true;
+		try {
+			const response = await fetch(article.dataset.blogViewsUrl, { cache: 'no-store', credentials: 'omit' });
+			if (!response.ok) return;
+			const data = await response.json();
+			if (!validCount(data.count) || !Array.isArray(data.posts)) return;
+			if (meta && label) {
+				label.textContent = countLabel(data.count);
+				meta.hidden = data.count === 0;
+			}
+			if (popular && list) {
+				const rows = [];
+				for (const post of data.posts.slice(0, 5)) {
+					if (!post || typeof post.title !== 'string' || !validCount(post.count) || post.count === 0) continue;
+					let url;
+					try { url = new URL(post.url, window.location.href); } catch { continue; }
+					if (url.origin !== window.location.origin || !/^https?:$/.test(url.protocol)) continue;
+					const li = document.createElement('li');
+					const link = document.createElement('a');
+					link.href = url.href;
+					link.textContent = post.title;
+					const count = document.createElement('span');
+					count.className = 'blog-sidebar-count';
+					count.textContent = countLabel(post.count);
+					li.append(link, count);
+					rows.push(li);
+				}
+				list.replaceChildren(...rows);
+				popular.hidden = rows.length === 0;
+			}
+		} catch {
+			// Preserve the last verified server-rendered snapshot during an outage.
+		} finally {
+			pending = false;
+		}
+	}
+	refresh();
+	window.setInterval(refresh, 60000);
+	document.addEventListener('visibilitychange', refresh);
+})();

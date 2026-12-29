@@ -91,4 +91,14 @@ featureClick({preventDefault(){prevented++}});assert.equal(opened,2,'Mobile rest
 featureClick({ctrlKey:true,preventDefault(){prevented++}});assert.equal(prevented,3,'Modified clicks keep their normal original-image link behavior');
 assert.match(styles, /\.stop-photo-dialog figure img\s*\{[^}]*object-fit: contain;/,'Lightbox shows the entire photo without cropping');
 console.log('PASS feature-photo lightbox opens original or currently visible sticky photo; mobile restores the original');
+const article=read('single.php');
+assert.ok(article.indexOf('id="gj-post-body"') < article.indexOf("get_template_part( 'template-parts/destination/faq'") && article.indexOf("get_template_part( 'template-parts/destination/faq'") < article.indexOf('gj_blog_article_footer'), 'Article FAQs follow the article and precede related articles');
+assert.ok(article.includes("get_template_part( 'template-parts/blog-sidebar'"),'Article includes native sidebar');
+const sidebar=read('template-parts/blog-sidebar.php');
+for (const section of ['Most viewed posts','Categories','Related destinations']) assert.ok(sidebar.includes(section),`Sidebar contains ${section}`);
+assert.match(styles, /#gj \.blog-main \.post-body img\s*\{[^}]*max-width:\s*100%[^}]*height:\s*auto[^}]*border-radius:\s*14px/, 'Inline article images scale proportionally and have rounded corners');
+assert.match(styles, /#gj \.post-image\s*\{[^}]*max-width:\s*100%[^}]*border-radius:\s*14px/, 'Featured images remain responsive and rounded');
+assert.match(styles, /#gj \.blog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/, 'Blog is one column on narrow screens');
+assert.match(styles, /@media \(min-width: 992px\)\s*\{\s*#gj \.blog-layout:not\(\.blog-layout-protected\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(250px, 310px\)/, 'Desktop sidebar fits within the article container');
+console.log('PASS responsive blog layout, featured and inline images, shared FAQs and sidebar discovery');
 console.log('PASS template completeness, homepage order/fallback, view-badge placement and classic WordPress defaults');
