@@ -1,0 +1,43 @@
+name: ghumnajaun
+description: Discover Nepal with Ghumna Jaun.
+publish_to: none
+version: 0.7.0+10
+environment:
+  sdk: '>=3.5.0 <4.0.0'
+  flutter: '>=3.24.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  dio: ^5.7.0
+  flutter_riverpod: ^2.6.1
+  # Upstream 3.0.0 calls an HTML selector helper removed by html 0.15.7+.
+  # The local MIT-licensed copy has a narrowly scoped compatibility patch.
+  flutter_html:
+    path: vendor/flutter_html
+  html: ^0.15.5
+  shared_preferences: ^2.3.3
+  url_launcher: ^6.3.1
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo.png
+    - assets/logo-dark.png
+    - assets/demo/
+    - assets/fonts/OFL-Noto-Sans-Devanagari.txt
+  fonts:
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/noto-sans-devanagari-0.ttf
+          weight: 400
+        - asset: assets/fonts/noto-sans-devanagari-1.ttf
+          weight: 500
+        - asset: assets/fonts/noto-sans-devanagari-2.ttf
+          weight: 600
+        - asset: assets/fonts/noto-sans-devanagari-3.ttf
+          weight: 700

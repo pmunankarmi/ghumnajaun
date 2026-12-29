@@ -1,0 +1,292 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ghumnajaun/core/preferences.dart';
+import 'package:ghumnajaun/core/theme.dart';
+import 'package:ghumnajaun/features/catalog.dart';
+import 'package:ghumnajaun/features/home.dart';
+import 'package:ghumnajaun/features/guide.dart';
+import 'package:ghumnajaun/main.dart';
+import 'package:ghumnajaun/models/destination.dart';
+import 'package:ghumnajaun/models/blog_article.dart';
+import 'package:ghumnajaun/services/destination_api.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _SampleApi extends DestinationApi {
+  @override
+  Future<BlogPage> blogArticles({
+    required String language,
+    int page = 1,
+    int perPage = 10,
+    String query = '',
+  }) async =>
+      BlogPage([], page, 0);
+
+  @override
+  Future<List<RankedDestination>> popularDestinations(String language) async =>
+      [];
+
+  @override
+  Future<DestinationPage> destinations({
+    required String language,
+    int page = 1,
+    int perPage = 20,
+    String query = '',
+    String city = '',
+    String type = '',
+    String category = '',
+  }) async {
+    final all = [
+      Destination.fromJson({
+        'id': 1,
+        'title': language == 'ne' ? 'उदाहरण' : 'Example place',
+        'language': language,
+        'image': {'author': 'Example photographer'},
+        'guide': {'card_label': 'Lalitpur · Temple'},
+      }),
+      Destination.fromJson({
+        'id': 2,
+        'title': language == 'ne' ? 'अर्को ठाउँ' : 'Another place',
+        'language': language,
+        'image': {'author': 'Example photographer'},
+        'guide': {'card_label': 'Lalitpur · Park'},
+      }),
+    ];
+    return DestinationPage(
+        all
+            .where((d) =>
+                (query.isEmpty ||
+                    d.title.toLowerCase().contains(query.toLowerCase())) &&
+                (type.isEmpty || d.subtitle.toLowerCase().contains(type)))
+            .toList(),
+        1,
+        1);
+  }
+
+  @override
+  Future<Map<String, List<FilterTerm>>> filters(String language) async => {
+        'place_type': [
+          const FilterTerm('temple', 'Temple'),
+          const FilterTerm('park', 'Park'),
+          const FilterTerm('forest-picnic-grounds', 'Forest picnic grounds'),
+          const FilterTerm('science-centre', 'Science centre'),
+        ],
+      };
+
+  @override
+  Future<Destination> destination(int id) async =>
+      (await destinations(language: 'en')).items.firstWhere((d) => d.id == id);
+}
+
+class _RankedSampleApi extends _SampleApi {
+  @override
+  Future<List<RankedDestination>> popularDestinations(String language) async {
+    final all = (await destinations(language: language)).items;
+    return [RankedDestination(all.last, 19), RankedDestination(all.first, 8)];
+  }
+}
+
+void main() {
+  testWidgets('Home ranks verified places first and aligns interest cards',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_RankedSampleApi()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Most visited destinations'), findsOneWidget);
+    expect(find.text('19'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Another place')).dy,
+        lessThan(tester.getTopLeft(find.text('Example place')).dy));
+    final temple = find.byKey(const ValueKey('interest-temple'));
+    final forestTile =
+        find.byKey(const ValueKey('interest-forest-picnic-grounds'));
+    await tester.scrollUntilVisible(temple, 220,
+        scrollable: find.byType(Scrollable).first);
+    expect(tester.getSize(temple).height, tester.getSize(forestTile).height);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('interest icons use distinct semantic icons and Nepali slug variants',
+      () {
+    expect(interestIcon('forest-picnic-grounds'), Icons.forest_outlined);
+    expect(interestIcon('garden-outing-ne'), Icons.local_florist_outlined);
+    expect(interestIcon('science-centre'), Icons.science_outlined);
+    expect(interestIcon('amusement-rides'), Icons.attractions_outlined);
+    expect(interestIcon('village-getaway'), Icons.agriculture_outlined);
+  });
+
+  testWidgets('dark theme covers every tab and guide at narrow width',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_SampleApi()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Switch to dark mode'));
+    await tester.pumpAndSettle();
+    expect(prefs.appearance, AppAppearance.dark);
+    final nav = find.byType(NavigationBar);
+    expect(Theme.of(tester.element(nav)).brightness, Brightness.dark);
+    expect(Theme.of(tester.element(nav)).navigationBarTheme.backgroundColor,
+        forest);
+    expect(find.text('Example photographer'), findsNothing);
+    Future<void> tab(String name) async {
+      await tester.tap(find.descendant(of: nav, matching: find.text(name)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    await tab('Explore');
+    final search = find.byType(TextField);
+    final filter = find.text('Place type');
+    expect(tester.getTopLeft(filter).dy - tester.getBottomLeft(search).dy,
+        greaterThanOrEqualTo(12));
+    expect(find.text('Example photographer'), findsNothing);
+    await tester.tap(find.text('Example place'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GuideScreen), findsOneWidget);
+    expect(find.text('Example photographer'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tab('Map');
+    await tab('Saved');
+    await tab('More');
+    await tester.ensureVisible(find.text('Light'));
+    await tester.tap(find.text('Light'));
+    await tester.pumpAndSettle();
+    expect(prefs.appearance, AppAppearance.light);
+    expect(Theme.of(tester.element(nav)).brightness, Brightness.light);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('five green tabs, map access, saved and More language setting',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_SampleApi()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    final nav = find.byType(NavigationBar);
+    expect(tester.widget<NavigationBar>(nav).destinations, hasLength(5));
+    final theme = Theme.of(tester.element(nav)).navigationBarTheme;
+    expect(theme.backgroundColor, forest);
+    expect(theme.indicatorColor, navigationIndicator);
+    Future<void> tapTab(String label) async {
+      await tester.tap(find.descendant(of: nav, matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
+
+    await tapTab('Map');
+    expect(find.text('Find places on the map'), findsOneWidget);
+    expect(find.text('Search on Google Maps'), findsWidgets);
+    expect(find.byType(MapDestinationCard), findsWidgets);
+    await tapTab('Saved');
+    expect(find.text('Saved places'), findsOneWidget);
+    await tapTab('More');
+    expect(find.text('Travel guides & tips'), findsOneWidget);
+    await tester.tap(find.text('Travel guides & tips'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore destinations'), findsOneWidget);
+    await tapTab('More');
+    await tester.tap(find.text('नेपाली'));
+    await tester.pumpAndSettle();
+    expect(prefs.language, 'ne');
+    expect(
+        find.descendant(of: nav, matching: find.text('नक्सा')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+      'Explore grid/list, filters, search, and saved places are functional',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_SampleApi()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    final nav = find.byType(NavigationBar);
+    Future<void> tapTab(String label) async {
+      await tester.tap(find.descendant(of: nav, matching: find.text(label)));
+      await tester.pumpAndSettle();
+    }
+
+    await tapTab('Explore');
+    expect(find.text('2 places'), findsOneWidget);
+    expect(
+        tester
+            .widgetList<DestinationCard>(find.byType(DestinationCard))
+            .every((card) => card.compact),
+        isTrue);
+    await tester.tap(find.byTooltip('List view'));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widgetList<DestinationCard>(find.byType(DestinationCard))
+            .every((card) => !card.compact),
+        isTrue);
+    await tester.tap(find.text('Place type'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Temple').last);
+    await tester.pumpAndSettle();
+    expect(find.text('1 place'), findsOneWidget);
+    expect(find.text('Example place'), findsOneWidget);
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 420);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Another');
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pumpAndSettle();
+    expect(find.text('Another place'), findsOneWidget);
+    await tester.tap(find.byTooltip('Save destination'));
+    await tester.pumpAndSettle();
+    await tapTab('Saved');
+    expect(find.text('Another place'), findsOneWidget);
+    expect(prefs.saved.single.title, 'Another place');
+    await tester.tap(find.byTooltip('Remove saved destination'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore destinations'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+}

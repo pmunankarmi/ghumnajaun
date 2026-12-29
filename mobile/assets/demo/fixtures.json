@@ -1,0 +1,368 @@
+{
+  "destinations": [
+    {
+      "id": 910001,
+      "slug": "karya-binayak",
+      "title": "Karya Binayak",
+      "language": "en",
+      "translations": {
+        "en": 910001,
+        "ne": 910002
+      },
+      "summary": "This sample temple guide uses a photograph from the existing Ghumna Jaun project. It demonstrates how visitor information, photos, activities and FAQs will appear in the app.",
+      "content": "",
+      "url": "",
+      "image": {
+        "url": "https://local-preview.invalid/media/karya-binayak-img-9140.jpg",
+        "alt": "Karya Binayak Temple beneath a clear blue sky",
+        "author": "Ghumna Jaun",
+        "source": "",
+        "license": ""
+      },
+      "guide": {
+        "card_label": "Lalitpur · Temple",
+        "guide_location": "Lalitpur",
+        "about_heading": "Sample guide",
+        "destination_description": "<p>This sample temple guide uses a photograph from the existing Ghumna Jaun project. It demonstrates how visitor information, photos, activities and FAQs will appear in the app.</p>",
+        "facts": false,
+        "quick_info": [
+          {
+            "quick_info_label": "Content source",
+            "quick_info_value": "Local sample"
+          }
+        ],
+        "faqs": [
+          {
+            "faq_question": "Is this live destination information?",
+            "faq_answer": "<p>No. This is sample content for the local app preview. The live guide will be loaded from WordPress after integration.</p>"
+          }
+        ],
+        "stops": false,
+        "activities": [
+          {
+            "activity_title": "Explore the photo gallery",
+            "activity_description": "<p>Swipe through the sample photographs.</p>"
+          }
+        ],
+        "gallery": [
+          900001,
+          900002
+        ],
+        "quick_info_heading": "Preview visitor information"
+      },
+      "terms": {
+        "place_city": {
+          "slug": "lalitpur",
+          "name": "Lalitpur"
+        },
+        "place_type": {
+          "slug": "temple",
+          "name": "Temple"
+        },
+        "outing": {
+          "slug": "culture",
+          "name": "Cultural visit"
+        }
+      }
+    },
+    {
+      "id": 910002,
+      "slug": "karya-binayak-ne",
+      "title": "कार्य विनायक",
+      "language": "ne",
+      "translations": {
+        "en": 910001,
+        "ne": 910002
+      },
+      "summary": "यो स्थानीय एप परीक्षणका लागि नमुना गाइड हो। यसमा घुम्न जाऔँ परियोजनाको तस्बिर प्रयोग गरिएको छ।",
+      "content": "",
+      "url": "",
+      "image": {
+        "url": "https://local-preview.invalid/media/karya-binayak-img-9140.jpg",
+        "alt": "Karya Binayak Temple beneath a clear blue sky",
+        "author": "Ghumna Jaun",
+        "source": "",
+        "license": ""
+      },
+      "guide": {
+        "card_label": "ललितपुर · मन्दिर",
+        "guide_location": "ललितपुर",
+        "about_heading": "नमुना गाइड",
+        "destination_description": "<p>यो स्थानीय एप परीक्षणका लागि नमुना गाइड हो। यसमा घुम्न जाऔँ परियोजनाको तस्बिर प्रयोग गरिएको छ।</p>",
+        "facts": false,
+        "quick_info": [
+          {
+            "quick_info_label": "सामग्रीको स्रोत",
+            "quick_info_value": "स्थानीय नमुना"
+          }
+        ],
+        "faqs": [
+          {
+            "faq_question": "के यो वास्तविक भ्रमण जानकारी हो?",
+            "faq_answer": "<p>होइन। यो स्थानीय परीक्षणका लागि नमुना सामग्री हो।</p>"
+          }
+        ],
+        "stops": false,
+        "activities": [
+          {
+            "activity_title": "तस्बिर ग्यालरी हेर्नुहोस्",
+            "activity_description": "<p>नमुना तस्बिरहरू हेर्नुहोस्।</p>"
+          }
+        ],
+        "gallery": [
+          900001,
+          900002
+        ],
+        "quick_info_heading": "नमुना भ्रमण जानकारी"
+      },
+      "terms": {
+        "place_city": {
+          "slug": "lalitpur",
+          "name": "ललितपुर"
+        },
+        "place_type": {
+          "slug": "temple",
+          "name": "मन्दिर"
+        },
+        "outing": {
+          "slug": "culture",
+          "name": "सांस्कृतिक भ्रमण"
+        }
+      }
+    },
+    {
+      "id": 910003,
+      "slug": "bungamati",
+      "title": "Bungamati",
+      "language": "en",
+      "translations": {
+        "en": 910003,
+        "ne": 910004
+      },
+      "summary": "A sample heritage guide for testing the app layout and browsing experience. This is not current visitor information.",
+      "content": "",
+      "url": "",
+      "image": {
+        "url": "https://local-preview.invalid/media/bungamati-village.jpg",
+        "alt": "Residents gathering on stone steps in Bungamati village",
+        "author": "Jean-Pierre Dalbéra",
+        "source": "https://commons.wikimedia.org/wiki/File:Bungamati,_village_newar_(N%C3%A9pal)_(8629059614).jpg",
+        "license": "CC BY 2.0"
+      },
+      "guide": {
+        "card_label": "Lalitpur · Heritage village",
+        "guide_location": "Lalitpur",
+        "about_heading": "Sample guide",
+        "destination_description": "<p>A sample heritage guide for testing the app layout and browsing experience. This is not current visitor information.</p>",
+        "facts": false,
+        "quick_info": false,
+        "faqs": false,
+        "stops": false,
+        "activities": false,
+        "gallery": false
+      },
+      "terms": {
+        "place_city": {
+          "slug": "lalitpur",
+          "name": "Lalitpur"
+        },
+        "place_type": {
+          "slug": "heritage-village",
+          "name": "Heritage village"
+        },
+        "outing": {
+          "slug": "culture",
+          "name": "Cultural visit"
+        }
+      }
+    },
+    {
+      "id": 910004,
+      "slug": "bungamati-ne",
+      "title": "बुङमती",
+      "language": "ne",
+      "translations": {
+        "en": 910003,
+        "ne": 910004
+      },
+      "summary": "एपको डिजाइन र खोजी परीक्षणका लागि नमुना सम्पदा गाइड। यो हालको भ्रमण जानकारी होइन।",
+      "content": "",
+      "url": "",
+      "image": {
+        "url": "https://local-preview.invalid/media/bungamati-village.jpg",
+        "alt": "Residents gathering on stone steps in Bungamati village",
+        "author": "Jean-Pierre Dalbéra",
+        "source": "https://commons.wikimedia.org/wiki/File:Bungamati,_village_newar_(N%C3%A9pal)_(8629059614).jpg",
+        "license": "CC BY 2.0"
+      },
+      "guide": {
+        "card_label": "ललितपुर · सम्पदा बस्ती",
+        "guide_location": "ललितपुर",
+        "about_heading": "नमुना गाइड",
+        "destination_description": "<p>एपको डिजाइन र खोजी परीक्षणका लागि नमुना सम्पदा गाइड। यो हालको भ्रमण जानकारी होइन।</p>",
+        "facts": false,
+        "quick_info": false,
+        "faqs": false,
+        "stops": false,
+        "activities": false,
+        "gallery": false
+      },
+      "terms": {
+        "place_city": {
+          "slug": "lalitpur",
+          "name": "ललितपुर"
+        },
+        "place_type": {
+          "slug": "heritage-village",
+          "name": "सम्पदा बस्ती"
+        },
+        "outing": {
+          "slug": "culture",
+          "name": "सांस्कृतिक भ्रमण"
+        }
+      }
+    },
+    {
+      "id": 910005,
+      "slug": "khokana",
+      "title": "Khokana",
+      "language": "en",
+      "translations": {
+        "en": 910005,
+        "ne": 910006
+      },
+      "summary": "A sample guide featuring an existing project photograph of traditional mustard-oil production. Content is for interface testing only.",
+      "content": "",
+      "url": "",
+      "image": {
+        "url": "https://local-preview.invalid/media/khokana-mustard-oil.jpg",
+        "alt": "Two workers operating a traditional wooden mustard-oil press in Khokana",
+        "author": "Sunil kawan",
+        "source": "https://commons.wikimedia.org/wiki/File:The_mustard_seed_oil_processing,_Khokana.jpg",
+        "license": "CC BY-SA 4.0"
+      },
+      "guide": {
+        "card_label": "Lalitpur · Heritage village",
+        "guide_location": "Lalitpur",
+        "about_heading": "Sample guide",
+        "destination_description": "<p>A sample guide featuring an existing project photograph of traditional mustard-oil production. Content is for interface testing only.</p>",
+        "facts": false,
+        "quick_info": false,
+        "faqs": false,
+        "stops": false,
+        "activities": false,
+        "gallery": false
+      },
+      "terms": {
+        "place_city": {
+          "slug": "lalitpur",
+          "name": "Lalitpur"
+        },
+        "place_type": {
+          "slug": "heritage-village",
+          "name": "Heritage village"
+        },
+        "outing": {
+          "slug": "village",
+          "name": "Village visit"
+        }
+      }
+    },
+    {
+      "id": 910006,
+      "slug": "khokana-ne",
+      "title": "खोकना",
+      "language": "ne",
+      "translations": {
+        "en": 910005,
+        "ne": 910006
+      },
+      "summary": "परम्परागत तोरीको तेल बनाउने तस्बिरसहितको नमुना गाइड। सामग्री एप परीक्षणका लागि मात्र हो।",
+      "content": "",
+      "url": "",
+      "image": {
+        "url": "https://local-preview.invalid/media/khokana-mustard-oil.jpg",
+        "alt": "Two workers operating a traditional wooden mustard-oil press in Khokana",
+        "author": "Sunil kawan",
+        "source": "https://commons.wikimedia.org/wiki/File:The_mustard_seed_oil_processing,_Khokana.jpg",
+        "license": "CC BY-SA 4.0"
+      },
+      "guide": {
+        "card_label": "ललितपुर · सम्पदा बस्ती",
+        "guide_location": "ललितपुर",
+        "about_heading": "नमुना गाइड",
+        "destination_description": "<p>परम्परागत तोरीको तेल बनाउने तस्बिरसहितको नमुना गाइड। सामग्री एप परीक्षणका लागि मात्र हो।</p>",
+        "facts": false,
+        "quick_info": false,
+        "faqs": false,
+        "stops": false,
+        "activities": false,
+        "gallery": false
+      },
+      "terms": {
+        "place_city": {
+          "slug": "lalitpur",
+          "name": "ललितपुर"
+        },
+        "place_type": {
+          "slug": "heritage-village",
+          "name": "सम्पदा बस्ती"
+        },
+        "outing": {
+          "slug": "village",
+          "name": "गाउँ भ्रमण"
+        }
+      }
+    }
+  ],
+  "media": {
+    "900001": {
+      "source_url": "https://local-preview.invalid/media/karya-binayak-img-9140.jpg",
+      "alt_text": "Karya Binayak Temple beneath a clear blue sky",
+      "caption": {
+        "rendered": "Karya Binayak Temple beneath a clear blue sky."
+      },
+      "acf": {
+        "photo_author": "Ghumna Jaun",
+        "photo_source": "",
+        "photo_license": ""
+      }
+    },
+    "900002": {
+      "source_url": "https://local-preview.invalid/media/karya-binayak-img-9132.jpg",
+      "alt_text": "Another view of Karya Binayak Temple and its courtyard",
+      "caption": {
+        "rendered": "Another view of Karya Binayak Temple and its courtyard."
+      },
+      "acf": {
+        "photo_author": "Ghumna Jaun",
+        "photo_source": "",
+        "photo_license": ""
+      }
+    },
+    "900003": {
+      "source_url": "https://local-preview.invalid/media/bungamati-village.jpg",
+      "alt_text": "Residents gathering on stone steps in Bungamati village",
+      "caption": {
+        "rendered": "Bungamati village life, photographed in 2013. Photo: Jean-Pierre Dalbéra / CC BY 2.0."
+      },
+      "acf": {
+        "photo_author": "Jean-Pierre Dalbéra",
+        "photo_source": "https://commons.wikimedia.org/wiki/File:Bungamati,_village_newar_(N%C3%A9pal)_(8629059614).jpg",
+        "photo_license": "BY-2.0"
+      }
+    },
+    "900004": {
+      "source_url": "https://local-preview.invalid/media/khokana-mustard-oil.jpg",
+      "alt_text": "Two workers operating a traditional wooden mustard-oil press in Khokana",
+      "caption": {
+        "rendered": "Traditional mustard-oil production in Khokana, photographed in 2019. Photo: Sunil kawan / CC BY-SA 4.0."
+      },
+      "acf": {
+        "photo_author": "Sunil kawan",
+        "photo_source": "https://commons.wikimedia.org/wiki/File:The_mustard_seed_oil_processing,_Khokana.jpg",
+        "photo_license": "4.0"
+      }
+    }
+  }
+}

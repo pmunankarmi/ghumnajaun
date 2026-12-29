@@ -1,0 +1,921 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_html/flutter_html.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/preferences.dart';
+import '../core/theme.dart';
+import '../core/widgets.dart';
+import '../models/destination.dart';
+import 'photo_viewer.dart';
+
+class GuideScreen extends ConsumerStatefulWidget {
+  const GuideScreen({super.key, required this.initial});
+  final Destination initial;
+  @override
+  ConsumerState<GuideScreen> createState() => _GuideScreenState();
+}
+
+class _GuideScreenState extends ConsumerState<GuideScreen> {
+  late Destination _destination;
+  bool _refreshing = true, _offline = false;
+  final Map<String, GlobalKey> _sectionKeys = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _destination = widget.initial;
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    setState(() {
+      _refreshing = true;
+      _offline = false;
+    });
+    final lang = ref.read(preferencesProvider).language;
+    try {
+      final refreshed = await ref
+          .read(apiProvider)
+          .destination(widget.initial.translationId(lang));
+      if (!mounted) return;
+      setState(() => _destination = refreshed);
+    } catch (_) {
+      if (mounted) setState(() => _offline = true);
+    } finally {
+      if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  Future<void> _jumpTo(List<_GuideSection> sections, String lang) async {
+    final selected = await showModalBottomSheet<GlobalKey>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * .72),
+          child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Text(tr(lang, 'In this guide', 'यो गाइडमा'),
+                      style:
+                          TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+                ),
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: sections.length,
+                    separatorBuilder: (_, __) =>
+                        Divider(height: 1, color: context.palette.outline),
+                    itemBuilder: (context, index) => ListTile(
+                      title: Text(sections[index].title),
+                      trailing: Icon(Icons.arrow_downward_rounded,
+                          size: 20, color: context.palette.accent),
+                      onTap: () => Navigator.pop(
+                          sheetContext, sections[index].key as GlobalKey),
+                    ),
+                  ),
+                ),
+              ]),
+        ),
+      ),
+    );
+    if (!mounted || selected == null) return;
+    final target = selected.currentContext;
+    if (target != null && target.mounted) {
+      await Scrollable.ensureVisible(target,
+          alignment: .04,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _destination;
+    final lang = ref.watch(preferencesProvider).language;
+    String t(String en, String ne) => tr(lang, en, ne);
+    String h(String key, String en, String ne) => d.heading(key, t(en, ne));
+    Widget rich(String data) => GuideHtml(data: data, base: d.url);
+    final preview = ref.watch(localPreviewProvider);
+    final creditsUrl = preview
+        ? null
+        : Uri.https(
+            d.url?.host ?? 'ghumnajaun.com',
+            lang == 'ne' ? '/ne/photo-credits/' : '/photo-credits/',
+          );
+    _GuideSection section(String id, String title, List<Widget> children) =>
+        _GuideSection(
+          key: _sectionKeys.putIfAbsent(id, () => GlobalKey()),
+          title: title,
+          children: children,
+        );
+    _GuideSection? contentSection(
+      String field,
+      String heading,
+      String en,
+      String ne,
+    ) =>
+        d.text(field).isEmpty
+            ? null
+            : section(field, h(heading, en, ne), [rich(d.text(field))]);
+    _GuideSection? rowsSection(
+      String field,
+      String heading,
+      String en,
+      String ne,
+      String titleKey,
+      String descriptionKey, {
+      String? imageKey,
+      String? linkKey,
+      String? introKey,
+    }) {
+      final rows = d
+          .rows(field)
+          .where(
+            (row) =>
+                plainText(row[titleKey]).isNotEmpty ||
+                stringValue(row[descriptionKey]).isNotEmpty ||
+                (imageKey != null && (intValue(row[imageKey]) ?? 0) > 0),
+          )
+          .toList();
+      final intro = introKey == null ? '' : d.text(introKey);
+      if (rows.isEmpty && intro.isEmpty) return null;
+      return section(field, h(heading, en, ne), [
+        if (intro.isNotEmpty) rich(intro),
+        ...rows.map(
+          (row) => Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.palette.card,
+                border: Border.all(color: context.palette.outline),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (imageKey != null && (intValue(row[imageKey]) ?? 0) > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: AttachmentImage(
+                          id: intValue(row[imageKey])!,
+                          lang: lang,
+                          creditsUrl: creditsUrl,
+                        ),
+                      ),
+                    if (plainText(row[titleKey]).isNotEmpty)
+                      Text(
+                        plainText(row[titleKey]),
+                        style: TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    if (stringValue(row[descriptionKey]).isNotEmpty)
+                      rich(stringValue(row[descriptionKey])),
+                    if (linkKey != null &&
+                        webUri(row[linkKey], base: d.url) != null)
+                      TextButton.icon(
+                        onPressed: () => openWeb(
+                          context,
+                          webUri(row[linkKey], base: d.url)!,
+                        ),
+                        icon: Icon(Icons.open_in_new, size: 16),
+                        label: Text(t('Open link', 'लिङ्क खोल्नुहोस्')),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ]);
+    }
+
+    final facts = d
+        .rows('facts')
+        .where(
+          (r) =>
+              plainText(r['fact_label']).isNotEmpty &&
+              plainText(r['fact_value']).isNotEmpty,
+        )
+        .toList();
+    final info = d
+        .rows('quick_info')
+        .where(
+          (r) =>
+              plainText(r['quick_info_label']).isNotEmpty &&
+              plainText(r['quick_info_value']).isNotEmpty,
+        )
+        .toList();
+    final faqs = d
+        .rows('faqs')
+        .where(
+          (r) =>
+              plainText(r['faq_question']).isNotEmpty &&
+              plainText(r['faq_answer']).isNotEmpty,
+        )
+        .toList();
+    final guideSections = <_GuideSection?>[
+      if (info.isNotEmpty || d.text('quick_info_note').isNotEmpty)
+        section(
+          'quick_info',
+          h(
+            'quick_info_heading',
+            'Quick Visitor Information',
+            'छोटो भ्रमण जानकारी',
+          ),
+          [
+            if (info.isNotEmpty)
+              _GuidePanel(children: [
+                for (var i = 0; i < info.length; i++) ...[
+                  if (i > 0)
+                    Divider(height: 20, color: context.palette.outline),
+                  Text(plainText(info[i]['quick_info_label']),
+                      style: TextStyle(
+                          fontSize: 12, color: context.palette.secondary)),
+                  const SizedBox(height: 4),
+                  Text(plainText(info[i]['quick_info_value']),
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                ],
+              ]),
+            if (d.text('quick_info_note').isNotEmpty)
+              rich(d.text('quick_info_note')),
+          ],
+        ),
+      if (d.text('important_notice_content').isNotEmpty)
+        section(
+          'important_notice',
+          h(
+            'important_notice_heading',
+            'Important Notice',
+            'महत्त्वपूर्ण सूचना',
+          ),
+          [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: context.palette.notice,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: rich(d.text('important_notice_content')),
+            ),
+          ],
+        ),
+      if (d.text('destination_description').isNotEmpty)
+        section(
+          'about',
+          h('about_heading', 'About this destination', 'गन्तव्यको बारेमा'),
+          [rich(d.text('destination_description'))],
+        )
+      else if (stringValue(d.raw['content']).isNotEmpty || d.summary.isNotEmpty)
+        section(
+          'about',
+          h('about_heading', 'About this destination', 'गन्तव्यको बारेमा'),
+          [
+            rich(
+              stringValue(d.raw['content']).isNotEmpty
+                  ? stringValue(d.raw['content'])
+                  : d.summary,
+            ),
+          ],
+        ),
+      rowsSection(
+        'stops',
+        'things_heading',
+        'Places to visit',
+        'घुम्नुपर्ने ठाउँहरू',
+        'stop_title',
+        'stop_description',
+        imageKey: 'stop_image',
+      ),
+      contentSection(
+        'best_time_content',
+        'best_time_heading',
+        'Best Time to Visit',
+        'घुम्न जाने उत्तम समय',
+      ),
+      contentSection(
+        'travel_tips_content',
+        'travel_tips_heading',
+        'Travel Tips',
+        'यात्रा सुझावहरू',
+      ),
+      rowsSection(
+        'activities',
+        'activities_heading',
+        'Things to do',
+        'गर्न सकिने गतिविधिहरू',
+        'activity_title',
+        'activity_description',
+        introKey: 'activities_intro',
+      ),
+      contentSection('history', 'history_heading', 'History', 'इतिहास'),
+      if (d.galleryIds.isNotEmpty)
+        section('gallery',
+            h('gallery_heading', 'Photo gallery', 'तस्बिर ग्यालरी'), [
+          SizedBox(
+            height: 180,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: d.galleryIds.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 10),
+              itemBuilder: (_, i) => SizedBox(
+                width: 245,
+                child: AttachmentImage(
+                  id: d.galleryIds[i],
+                  lang: lang,
+                  creditsUrl: creditsUrl,
+                  onOpen: () =>
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => PhotoViewer.gallery(
+                        ids: d.galleryIds,
+                        lang: lang,
+                        initialIndex: i,
+                        creditsUrl: creditsUrl),
+                  )),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => PhotoViewer.gallery(
+                  ids: d.galleryIds, lang: lang, creditsUrl: creditsUrl),
+            )),
+            icon: Icon(Icons.photo_library_outlined),
+            label: Text(t('View all ${d.galleryIds.length} photos',
+                'सबै ${d.galleryIds.length} तस्बिरहरू हेर्नुहोस्')),
+          ),
+        ]),
+      if (d.text('visit_notes').isNotEmpty || d.text('facilities').isNotEmpty)
+        section('visit', h('visit_heading', 'Plan your visit', 'भ्रमण योजना'), [
+          if (d.text('visit_notes').isNotEmpty) rich(d.text('visit_notes')),
+          if (d.text('facilities').isNotEmpty) rich(d.text('facilities')),
+        ]),
+      if ([
+        'transport_intro',
+        'bus',
+        'car',
+        'motorcycle',
+        'transport_tips',
+        'transport_pin_query',
+      ].any((key) => d.text(key).isNotEmpty))
+        section('transport',
+            h('transport_heading', 'Getting there', 'कसरी पुग्ने'), [
+          if (d.text('transport_intro').isNotEmpty)
+            rich(d.text('transport_intro')),
+          for (final option in d.transportModes)
+            if (d.text(option).isNotEmpty) ...[
+              _GuidePanel(children: [
+                Row(children: [
+                  Icon(
+                      switch (option) {
+                        'bus' => Icons.directions_bus_outlined,
+                        'motorcycle' => Icons.two_wheeler,
+                        _ => Icons.directions_car_outlined,
+                      },
+                      color: context.palette.accent),
+                  const SizedBox(width: 10),
+                  Expanded(
+                      child: Text(
+                          switch (option) {
+                            'bus' => h('bus_heading', 'By bus', 'बसबाट'),
+                            'motorcycle' => h('motorcycle_heading',
+                                'By motorcycle', 'मोटरसाइकलबाट'),
+                            _ => h('car_heading', 'By car or taxi',
+                                'कार वा ट्याक्सीबाट'),
+                          },
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 17))),
+                ]),
+                const SizedBox(height: 8),
+                rich(d.text(option)),
+                if (option == 'bus' &&
+                    webUri(d.text('bus_source_url'), base: d.url) != null)
+                  TextButton.icon(
+                    onPressed: () => openWeb(context,
+                        webUri(d.text('bus_source_url'), base: d.url)!),
+                    icon: Icon(Icons.open_in_new, size: 16),
+                    label: Text(d.heading('bus_source_label',
+                        t('Bus reference', 'बसको जानकारी'))),
+                  ),
+              ]),
+              const SizedBox(height: 10),
+            ],
+          if (plainText(d.text('transport_tips')).isNotEmpty) ...[
+            _GuidePanel(
+              color: context.palette.selected,
+              children: [
+                Text(
+                    h('transport_tips_heading', 'Travel tips',
+                        'यात्रा सुझावहरू'),
+                    style:
+                        TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                rich(d.text('transport_tips')),
+              ],
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (d.text('transport_pin_query').isNotEmpty)
+            OutlinedButton.icon(
+              onPressed: () => openWeb(
+                  context,
+                  Uri.https('www.google.com', '/maps/search/', {
+                    'api': '1',
+                    'query': d.text('transport_pin_query'),
+                  })),
+              icon: Icon(Icons.place_outlined),
+              label: Text(d.heading('transport_pin_label',
+                  t('Transport stop', 'यातायात बिसौनी'))),
+            ),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () =>
+                    openWeb(context, d.nearbyServiceSearchUrl('petrol pump')),
+                icon: Icon(Icons.local_gas_station_outlined),
+                label: Text(t('Petrol pumps', 'पेट्रोल पम्प')),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => openWeb(
+                    context, d.nearbyServiceSearchUrl('EV charging station')),
+                icon: Icon(Icons.ev_station_outlined),
+                label: Text(t('EV charging', 'ईभी चार्जिङ')),
+              ),
+            ],
+          ),
+        ]),
+      rowsSection(
+        'dining_stays',
+        'eat_stay_heading',
+        'Eat & stay',
+        'खानपान र बसाइ',
+        'venue_title',
+        'venue_description',
+        introKey: 'meal_note',
+        linkKey: 'venue_url',
+      ),
+      rowsSection(
+        'day_plan',
+        'day_plan_heading',
+        'Make a day of it',
+        'एकदिने योजना',
+        'stage_title',
+        'stage_description',
+        linkKey: 'stage_link_url',
+      ),
+      rowsSection(
+        'nearby_stops',
+        'nearby_heading',
+        'Nearby stops',
+        'नजिकका ठाउँहरू',
+        'nearby_label',
+        'nearby_description',
+        imageKey: 'nearby_image',
+        linkKey: 'nearby_url',
+        introKey: 'nearby_note',
+      ),
+      if (faqs.isNotEmpty)
+        section(
+          'faqs',
+          h(
+            'faq_heading',
+            'Frequently asked questions',
+            'प्रायः सोधिने प्रश्नहरू',
+          ),
+          [
+            for (final row in faqs)
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: Text(plainText(row['faq_question'])),
+                children: [rich(stringValue(row['faq_answer']))],
+              ),
+          ],
+        ),
+    ];
+    final sections = guideSections.whereType<_GuideSection>().toList();
+    final directions = d.directionsUrl;
+    final hero = d.primaryPhoto;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        actions: [
+          SaveButton(destination: d),
+          const SizedBox(width: 12),
+        ],
+      ),
+      bottomNavigationBar: Material(
+        color: forest,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Row(children: [
+              Expanded(
+                  flex: 3,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      foregroundColor: forest,
+                      backgroundColor: paper,
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 12),
+                    ),
+                    onPressed: () =>
+                        openWeb(context, directions ?? d.mapSearchUrl),
+                    icon: Icon(
+                        directions != null
+                            ? Icons.directions_outlined
+                            : Icons.map_outlined,
+                        size: 20),
+                    label: Text(directions != null
+                        ? t('Get directions', 'बाटो हेर्नुहोस्')
+                        : t('Find on map', 'नक्सामा खोज्नुहोस्')),
+                  )),
+              if (sections.isNotEmpty) ...[
+                const SizedBox(width: 10),
+                Expanded(
+                  flex: 2,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: navigationInactive),
+                      minimumSize: const Size(0, 48),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 8, vertical: 12),
+                    ),
+                    onPressed: () => _jumpTo(sections, lang),
+                    icon: Icon(Icons.format_list_bulleted_rounded, size: 19),
+                    label: Text(t('Sections', 'खण्डहरू')),
+                  ),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.only(bottom: 32),
+          children: [
+            if (_refreshing) const LinearProgressIndicator(minHeight: 2),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+              child: _OpenablePhoto(
+                photo: hero,
+                lang: lang,
+                aspectRatio: 1.42,
+                onOpen: hero == null
+                    ? null
+                    : () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => PhotoViewer.single(
+                                    photo: hero,
+                                    lang: lang,
+                                    creditsUrl: creditsUrl,
+                                  )),
+                        ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    d.title,
+                    style: TextStyle(
+                      fontSize: 30,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (d.subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Icon(Icons.location_on_outlined,
+                          color: context.palette.accent, size: 19),
+                      const SizedBox(width: 5),
+                      Expanded(
+                          child: Text(d.subtitle,
+                              style: TextStyle(
+                                  fontSize: 15,
+                                  color: context.palette.secondary))),
+                    ]),
+                  ],
+                  if (_offline) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      t(
+                        'Showing the previously loaded guide. Pull down to refresh.',
+                        'पहिले लोड गरिएको जानकारी देखाइएको छ। पुनः लोड गर्नुहोस्।',
+                      ),
+                      style: TextStyle(color: context.palette.secondary),
+                    ),
+                  ],
+                  if (facts.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final row in facts)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: context.palette.card,
+                              borderRadius: BorderRadius.circular(10),
+                              border:
+                                  Border.all(color: context.palette.outline),
+                            ),
+                            constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width - 40),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  plainText(row['fact_label']),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.palette.secondary,
+                                  ),
+                                ),
+                                Text(
+                                  plainText(row['fact_value']),
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                if (plainText(row['fact_note']).isNotEmpty)
+                                  InkWell(
+                                    onTap: webUri(row['fact_note_url'],
+                                                base: d.url) ==
+                                            null
+                                        ? null
+                                        : () => openWeb(
+                                            context,
+                                            webUri(row['fact_note_url'],
+                                                base: d.url)!),
+                                    child: Text(plainText(row['fact_note']),
+                                        style: TextStyle(
+                                            fontSize: 12,
+                                            color: context.palette.secondary)),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  ...sections,
+                  if (d.url != null) ...[
+                    const SizedBox(height: 24),
+                    OutlinedButton.icon(
+                      onPressed: () => openWeb(context, d.url!),
+                      icon: Icon(Icons.open_in_new),
+                      label: Text(
+                        t(
+                          'View full guide on website',
+                          'वेबसाइटमा पूरा गाइड हेर्नुहोस्',
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideSection extends StatelessWidget {
+  const _GuideSection({super.key, required this.title, required this.children});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 28),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Divider(height: 14, color: context.palette.outline),
+            const SizedBox(height: 7),
+            Text(title,
+                style: TextStyle(
+                    fontSize: 22, fontWeight: FontWeight.w800, height: 1.25)),
+            const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
+      );
+}
+
+class _GuidePanel extends StatelessWidget {
+  const _GuidePanel({required this.children, this.color});
+  final List<Widget> children;
+  final Color? color;
+  @override
+  Widget build(BuildContext context) => Container(
+        decoration: BoxDecoration(
+          color: color ?? context.palette.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: context.palette.outline),
+        ),
+        padding: const EdgeInsets.all(15),
+        child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+}
+
+class _OpenablePhoto extends StatelessWidget {
+  const _OpenablePhoto(
+      {required this.photo,
+      required this.lang,
+      this.aspectRatio = 1.6,
+      this.onOpen});
+  final PhotoRecord? photo;
+  final String lang;
+  final double aspectRatio;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: context.palette.card,
+        borderRadius: BorderRadius.circular(17),
+        clipBehavior: Clip.antiAlias,
+        child: AspectRatio(
+          aspectRatio: aspectRatio,
+          child: Stack(fit: StackFit.expand, children: [
+            DestinationPhoto(url: photo?.url, alt: photo?.alt ?? ''),
+            if (onOpen != null) ...[
+              Positioned.fill(
+                  child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onOpen,
+                  child: const SizedBox.expand(),
+                ),
+              )),
+              Positioned(
+                right: 10,
+                bottom: 10,
+                child: IconButton.filledTonal(
+                  tooltip: tr(lang, 'Enlarge photo', 'तस्बिर ठूलो हेर्नुहोस्'),
+                  onPressed: onOpen,
+                  icon: Icon(Icons.open_in_full_rounded, size: 19),
+                ),
+              ),
+            ],
+          ]),
+        ),
+      );
+}
+
+class GuideHtml extends StatelessWidget {
+  const GuideHtml(
+      {super.key,
+      required this.data,
+      this.base,
+      this.responsiveImages = false});
+  final String data;
+  final Uri? base;
+  final bool responsiveImages;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => Html(
+          data: data,
+          extensions: [
+            if (responsiveImages)
+              ImageExtension(
+                handleAssetImages: false,
+                handleDataImages: false,
+                builder: (imageContext) {
+                  final attrs = imageContext.attributes;
+                  final width = double.tryParse(attrs['width'] ?? '');
+                  final height = double.tryParse(attrs['height'] ?? '');
+                  final ratio = width != null &&
+                          height != null &&
+                          width.isFinite &&
+                          height.isFinite &&
+                          width > 0 &&
+                          height > 0
+                      ? (width / height).clamp(0.35, 4.0).toDouble()
+                      : 1.5;
+                  final available = constraints.hasBoundedWidth
+                      ? constraints.maxWidth
+                      : MediaQuery.sizeOf(context).width - 40;
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: available,
+                        height: available / ratio,
+                        child: DestinationPhoto(
+                          url: webUri(attrs['src'], base: base),
+                          alt: attrs['alt'] ?? '',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+          onLinkTap: (url, _, __) {
+            final uri = webUri(url, base: base);
+            if (uri != null) openWeb(context, uri);
+          },
+          style: {
+            'a': Style(color: context.palette.accent),
+            'body': Style(
+              margin: Margins.zero,
+              padding: HtmlPaddings.zero,
+              fontSize: FontSize(15),
+              color: context.palette.text,
+            ),
+          },
+        ),
+      );
+}
+
+class AttachmentImage extends ConsumerStatefulWidget {
+  const AttachmentImage({
+    super.key,
+    required this.id,
+    required this.lang,
+    this.creditsUrl,
+    this.onOpen,
+  });
+  final int id;
+  final String lang;
+  final Uri? creditsUrl;
+  final VoidCallback? onOpen;
+  @override
+  ConsumerState<AttachmentImage> createState() => _AttachmentImageState();
+}
+
+class _AttachmentImageState extends ConsumerState<AttachmentImage> {
+  late Future<PhotoRecord?> _image;
+  @override
+  void initState() {
+    super.initState();
+    _image = ref.read(apiProvider).mediaPhoto(widget.id);
+  }
+
+  @override
+  void didUpdateWidget(covariant AttachmentImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.id != widget.id) {
+      _image = ref.read(apiProvider).mediaPhoto(widget.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<PhotoRecord?>(
+        future: _image,
+        builder: (context, snapshot) {
+          final photo = snapshot.data;
+          return _OpenablePhoto(
+            photo: photo,
+            lang: widget.lang,
+            onOpen: photo == null
+                ? null
+                : widget.onOpen ??
+                    () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => PhotoViewer.single(
+                                    photo: photo,
+                                    lang: widget.lang,
+                                    creditsUrl: widget.creditsUrl,
+                                  )),
+                        ),
+          );
+        },
+      );
+}
