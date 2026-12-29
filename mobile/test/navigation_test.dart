@@ -1,3 +1,5 @@
+import "package:flutter/cupertino.dart" show CupertinoPageTransitionsBuilder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -197,6 +199,13 @@ void main() {
     await tester.pumpAndSettle();
     final nav = find.byType(NavigationBar);
     expect(tester.widget<NavigationBar>(nav).destinations, hasLength(5));
+    expect(tester.getSize(nav).width, 320);
+    expect(tester.getTopLeft(nav).dx, 0);
+    expect(
+        Theme.of(tester.element(nav))
+            .pageTransitionsTheme
+            .builders[TargetPlatform.android],
+        isA<CupertinoPageTransitionsBuilder>());
     final theme = Theme.of(tester.element(nav)).navigationBarTheme;
     expect(theme.backgroundColor, forest);
     expect(theme.indicatorColor, navigationIndicator);
@@ -211,7 +220,13 @@ void main() {
     expect(find.byType(MapDestinationCard), findsWidgets);
     await tapTab('Saved');
     expect(find.text('Saved places'), findsOneWidget);
-    await tapTab('More');
+    await tester.tap(find.descendant(of: nav, matching: find.text('More')));
+    await tester.pump();
+    final slide = find.byKey(const ValueKey('tab-slide'));
+    expect(tester.widget<SlideTransition>(slide).position.value.dx,
+        greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SlideTransition>(slide).position.value, Offset.zero);
     expect(find.text('Travel guides & tips'), findsOneWidget);
     await tester.tap(find.text('Travel guides & tips'));
     await tester.pumpAndSettle();

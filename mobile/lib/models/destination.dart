@@ -19,7 +19,13 @@ Uri? webUri(Object? value, {Uri? base}) {
   if (raw.isEmpty) return null;
   final parsed = Uri.tryParse(raw);
   if (parsed == null) return null;
-  final uri = base == null ? parsed : base.resolveUri(parsed);
+  var uri = base == null ? parsed : base.resolveUri(parsed);
+  // Legacy WordPress upload URLs can retain HTTP after an HTTPS migration.
+  // Upgrade only our own site; never relax Android cleartext protections.
+  if (uri.scheme == 'http' &&
+      const {'ghumnajaun.com', 'www.ghumnajaun.com'}.contains(uri.host)) {
+    uri = uri.replace(scheme: 'https');
+  }
   return (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty
       ? uri
       : null;
@@ -53,6 +59,11 @@ class Destination {
       ? plainText(guide['card_label'])
       : plainText(guide['guide_location']);
   Uri? get url => webUri(raw['url']);
+  int? get imageId {
+    final id = intValue(image['id']);
+    return id != null && id > 0 ? id : null;
+  }
+
   Uri? get imageUrl => webUri(image['url']);
   String get imageAlt => plainText(image['alt']);
   String get imageCredit => plainText(image['author']);

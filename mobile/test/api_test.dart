@@ -1,8 +1,46 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
+import 'package:ghumnajaun/services/network_identity.dart';
 import 'package:ghumnajaun/services/destination_api.dart';
 
 void main() {
+  test('native REST and public image requests share the identified client', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    expect(nativeRequestHeaders['User-Agent'],
+        'GhumnaJaun/0.7.1 (Android; travel guide)');
+    expect(nativeImageHeaders, nativeRequestHeaders);
+  });
+
+  test('missing thumbnail is recovered from public WordPress attachment',
+      () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://ghumnajaun.com/wp-json/'));
+    var calls = 0;
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      calls++;
+      final data = options.uri.path.endsWith('/media/97')
+          ? {
+              'source_url': 'https://ghumnajaun.com/uploads/telkot.webp',
+              'alt_text': 'Temple'
+            }
+          : {
+              'id': 15,
+              'title': 'Temple',
+              'image': {'id': 97, 'url': null, 'author': 'Original author'}
+            };
+      handler.resolve(
+          Response(requestOptions: options, statusCode: 200, data: data));
+    }));
+    final result = await DestinationApi(client: dio).destination(15);
+    expect(result.imageId, 97);
+    expect(result.imageUrl.toString(),
+        'https://ghumnajaun.com/uploads/telkot.webp');
+    expect(result.imageCredit, 'Original author');
+    expect(result.imageAlt, 'Temple');
+    expect(calls, 2);
+  });
+
   test('website popularity uses shared English totals and linked Nepali IDs',
       () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://ghumnajaun.com/wp-json/'));

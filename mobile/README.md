@@ -235,3 +235,16 @@ The offline sample app does not invent blog content.
 The v0.7.0 live web build succeeded; all 24 Flutter tests passed, including blog
 API and dark-mode narrow-screen list/search/pagination/reader tests. Static
 analysis reported only Flutter SDK deprecation notices (no errors/warnings).
+
+### 0.7.1 Android test update
+
+The live website returns HTTP 403 to the default Dart HTTP user-agent for
+REST and uploaded images. Native requests now identify themselves as Ghumna
+Jaun with an honest application user-agent (web browsers retain their own).
+Public media IDs recover omitted thumbnail URLs. Legacy HTTP URLs on the
+Ghumna Jaun domain are upgraded to HTTPS; no certificate validation or
+cleartext protections are disabled. The launch icon uses the website logo
+mark in brand colors, including the Android adaptive launcher icon.
+Destination and other pushed pages use horizontal Cupertino transitions,
+and tab navigation slides horizontally without discarding tab state. The
+green navigation surface fills the available width and bottom safe area.

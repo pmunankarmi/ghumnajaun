@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import '../models/destination.dart';
 import '../models/blog_article.dart';
+import 'network_identity.dart';
 
 class DestinationApi {
   DestinationApi({Dio? client, String? siteUrl})
@@ -11,7 +12,10 @@ class DestinationApi {
                 baseUrl: _apiBase(siteUrl),
                 connectTimeout: const Duration(seconds: 12),
                 receiveTimeout: const Duration(seconds: 30),
-                headers: {'Accept': 'application/json'},
+                headers: {
+                  'Accept': 'application/json',
+                  ...nativeRequestHeaders
+                },
               ),
             );
 
@@ -238,7 +242,24 @@ class DestinationApi {
 
   Future<Destination> destination(int id) async {
     final response = await _dio.get<dynamic>('ghumnajaun/v1/destinations/$id');
-    return Destination.fromJson(jsonMap(response.data));
+    final record = Destination.fromJson(jsonMap(response.data));
+    // Some WordPress responses omit the generated thumbnail even though the
+    // attachment is valid. Recover its original/large image for the guide.
+    final mediaId = record.imageId;
+    if (record.imageUrl == null && mediaId != null) {
+      final photo = await mediaPhoto(mediaId);
+      if (photo != null) {
+        return Destination.fromJson({
+          ...record.raw,
+          'image': {
+            ...record.image,
+            'url': photo.url.toString(),
+            if (record.imageAlt.isEmpty) 'alt': photo.alt,
+          },
+        });
+      }
+    }
+    return record;
   }
 
   Future<Map<String, List<FilterTerm>>> filters(String language) async {

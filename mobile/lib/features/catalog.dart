@@ -19,7 +19,14 @@ class CatalogShell extends ConsumerStatefulWidget {
   ConsumerState<CatalogShell> createState() => _CatalogShellState();
 }
 
-class _CatalogShellState extends ConsumerState<CatalogShell> {
+class _CatalogShellState extends ConsumerState<CatalogShell>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _tabAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 280),
+    value: 1,
+  );
+  double _tabDirection = 1;
   int _tab = 0;
   bool _mapVisited = false;
   int _exploreLaunch = 0;
@@ -31,16 +38,29 @@ class _CatalogShellState extends ConsumerState<CatalogShell> {
       _selection = selection;
       _exploreLanguage = ref.read(preferencesProvider).language;
       _exploreLaunch++;
-      _tab = 1;
     });
+    _selectTab(1);
   }
 
   void _selectTab(int index) {
     FocusManager.instance.primaryFocus?.unfocus();
+    if (_tab == index) return;
+    _tabDirection = index > _tab ? 1 : -1;
     setState(() {
       _tab = index;
       if (index == 2) _mapVisited = true;
     });
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _tabAnimation.value = 1;
+    } else {
+      _tabAnimation.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabAnimation.dispose();
+    super.dispose();
   }
 
   @override
@@ -115,86 +135,89 @@ class _CatalogShellState extends ConsumerState<CatalogShell> {
           ),
         ],
       ),
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          HomeScreen(
-            key: ValueKey('home-$lang'),
-            lang: lang,
-            active: _tab == 0,
-            onExplore: _openExplore,
+      body: ClipRect(
+        child: SlideTransition(
+          key: const ValueKey('tab-slide'),
+          position: _tabAnimation.drive(
+            Tween<Offset>(
+                    begin: Offset(_tabDirection * .30, 0), end: Offset.zero)
+                .chain(CurveTween(curve: Curves.easeOutCubic)),
           ),
-          ExploreScreen(
-            key: ValueKey('explore-$lang-$_exploreLaunch'),
-            lang: lang,
-            initialSelection: _exploreLanguage == lang
-                ? _selection
-                : const ExploreSelection(),
+          child: IndexedStack(
+            index: _tab,
+            children: [
+              HomeScreen(
+                key: ValueKey('home-$lang'),
+                lang: lang,
+                active: _tab == 0,
+                onExplore: _openExplore,
+              ),
+              ExploreScreen(
+                key: ValueKey('explore-$lang-$_exploreLaunch'),
+                lang: lang,
+                initialSelection: _exploreLanguage == lang
+                    ? _selection
+                    : const ExploreSelection(),
+              ),
+              if (_mapVisited)
+                ExploreScreen(
+                  key: ValueKey('map-$lang'),
+                  lang: lang,
+                  mapMode: true,
+                )
+              else
+                const SizedBox.shrink(),
+              SavedScreen(
+                lang: lang,
+                onExplore: () => _openExplore(const ExploreSelection()),
+              ),
+              MoreScreen(
+                  lang: lang,
+                  onExplore: () => _openExplore(
+                        const ExploreSelection(),
+                      )),
+            ],
           ),
-          if (_mapVisited)
-            ExploreScreen(
-              key: ValueKey('map-$lang'),
-              lang: lang,
-              mapMode: true,
-            )
-          else
-            const SizedBox.shrink(),
-          SavedScreen(
-            lang: lang,
-            onExplore: () => _openExplore(const ExploreSelection()),
-          ),
-          MoreScreen(
-              lang: lang,
-              onExplore: () => _openExplore(
-                    const ExploreSelection(),
-                  )),
-        ],
+        ),
       ),
       bottomNavigationBar: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle(
-          systemNavigationBarColor: context.palette.background,
-          systemNavigationBarIconBrightness:
-              context.palette.dark ? Brightness.light : Brightness.dark,
+        value: const SystemUiOverlayStyle(
+          systemNavigationBarColor: forest,
+          systemNavigationBarIconBrightness: Brightness.light,
+          systemNavigationBarContrastEnforced: false,
         ),
-        child: SafeArea(
-          top: false,
-          minimum: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: NavigationBar(
-              height: 76,
-              selectedIndex: _tab,
-              onDestinationSelected: _selectTab,
-              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-              destinations: [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: const Icon(Icons.home_outlined),
-                  label: tr(lang, 'Home', 'गृह'),
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.explore_outlined),
-                  selectedIcon: const Icon(Icons.explore_outlined),
-                  label: tr(lang, 'Explore', 'खोज'),
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.map_outlined),
-                  selectedIcon: const Icon(Icons.map_outlined),
-                  label: tr(lang, 'Map', 'नक्सा'),
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.favorite_border),
-                  selectedIcon: const Icon(Icons.favorite_border),
-                  label: tr(lang, 'Saved', 'सुरक्षित'),
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.menu_rounded),
-                  selectedIcon: const Icon(Icons.menu_rounded),
-                  label: tr(lang, 'More', 'थप'),
-                ),
-              ],
+        child: NavigationBar(
+          height: 76,
+          selectedIndex: _tab,
+          onDestinationSelected: _selectTab,
+          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+          destinations: [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: const Icon(Icons.home_outlined),
+              label: tr(lang, 'Home', 'गृह'),
             ),
-          ),
+            NavigationDestination(
+              icon: Icon(Icons.explore_outlined),
+              selectedIcon: const Icon(Icons.explore_outlined),
+              label: tr(lang, 'Explore', 'खोज'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.map_outlined),
+              selectedIcon: const Icon(Icons.map_outlined),
+              label: tr(lang, 'Map', 'नक्सा'),
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              selectedIcon: const Icon(Icons.favorite_border),
+              label: tr(lang, 'Saved', 'सुरक्षित'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.menu_rounded),
+              selectedIcon: const Icon(Icons.menu_rounded),
+              label: tr(lang, 'More', 'थप'),
+            ),
+          ],
         ),
       ),
     );
@@ -587,7 +610,9 @@ class MapDestinationCard extends StatelessWidget {
                 width: 62,
                 height: 62,
                 child: DestinationPhoto(
-                    url: destination.imageUrl, alt: destination.imageAlt),
+                    url: destination.imageUrl,
+                    mediaId: destination.imageId,
+                    alt: destination.imageAlt),
               ),
             ),
             title: Text(destination.title,
@@ -821,6 +846,7 @@ class DestinationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = DestinationPhoto(
       url: destination.imageUrl,
+      mediaId: destination.imageId,
       alt: destination.imageAlt,
     );
     return Material(

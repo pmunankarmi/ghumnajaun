@@ -6,6 +6,7 @@ import '../models/destination.dart';
 import 'preferences.dart';
 import 'theme.dart';
 import '../services/local_preview_api.dart';
+import '../services/network_identity.dart';
 
 String tr(String lang, String english, String nepali) =>
     lang == 'ne' ? nepali : english;
@@ -24,14 +25,21 @@ Future<void> openWeb(BuildContext context, Uri url) async {
   }
 }
 
+final _attachmentPhotoProvider =
+    FutureProvider.autoDispose.family<PhotoRecord?, int>((ref, id) {
+  return ref.watch(apiProvider).mediaPhoto(id);
+});
+
 class DestinationPhoto extends ConsumerWidget {
   const DestinationPhoto({
     super.key,
     this.url,
+    this.mediaId,
     this.alt = '',
     this.fit = BoxFit.cover,
   });
   final Uri? url;
+  final int? mediaId;
   final String alt;
   final BoxFit fit;
 
@@ -45,26 +53,33 @@ class DestinationPhoto extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (url == null) return placeholder(context);
-    if (url!.host == localPreviewHost) {
-      final asset =
-          ref.watch(localPreviewProvider) ? localPreviewImageAsset(url) : null;
+    final attachment = url == null && mediaId != null
+        ? ref.watch(_attachmentPhotoProvider(mediaId!)).valueOrNull
+        : null;
+    final resolvedUrl = url ?? attachment?.url;
+    final resolvedAlt = alt.isEmpty ? attachment?.alt ?? '' : alt;
+    if (resolvedUrl == null) return placeholder(context);
+    if (resolvedUrl.host == localPreviewHost) {
+      final asset = ref.watch(localPreviewProvider)
+          ? localPreviewImageAsset(resolvedUrl)
+          : null;
       return asset == null
           ? placeholder(context)
           : Image.asset(
               asset,
               fit: fit,
-              semanticLabel: alt.isEmpty ? null : alt,
+              semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
               errorBuilder: (_, __, ___) => placeholder(context),
             );
     }
     return Image.network(
-      url.toString(),
+      resolvedUrl.toString(),
+      headers: nativeImageHeaders,
       // WordPress upload URLs may not include CORS response headers. On web,
       // use the browser's normal image element if byte fetching is blocked.
       webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
       fit: fit,
-      semanticLabel: alt.isEmpty ? null : alt,
+      semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
       errorBuilder: (_, __, ___) => placeholder(context),
       loadingBuilder: (_, child, progress) =>
           progress == null ? child : placeholder(context),

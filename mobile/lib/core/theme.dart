@@ -1,3 +1,5 @@
+import "package:flutter/cupertino.dart" show CupertinoPageTransitionsBuilder;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -59,6 +61,16 @@ ThemeData appTheme(
   );
   return ThemeData(
     useMaterial3: true,
+    // Match the horizontal push/pop animation across Android and iOS,
+    // including the reverse slide on back and the edge-back gesture.
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.linux: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.windows: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.fuchsia: CupertinoPageTransitionsBuilder(),
+    }),
     brightness: brightness,
     fontFamily: language == 'ne' ? 'NotoSansDevanagari' : null,
     fontFamilyFallback: const ['NotoSansDevanagari'],

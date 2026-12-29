@@ -402,6 +402,7 @@ class _HomeHero extends StatelessWidget {
               children: [
                 DestinationPhoto(
                   url: destination.imageUrl,
+                  mediaId: destination.imageId,
                   alt: destination.imageAlt,
                 ),
                 const DecoratedBox(
@@ -784,6 +785,7 @@ class _SmallDestinationCard extends StatelessWidget {
                   children: [
                     DestinationPhoto(
                       url: destination.imageUrl,
+                      mediaId: destination.imageId,
                       alt: destination.imageAlt,
                     ),
                     Positioned(

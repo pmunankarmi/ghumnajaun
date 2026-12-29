@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Original Ghumna Jaun website logo mark, centered in adaptive safe zone. -->
+    <group android:translateX="22" android:translateY="22">
+        <path android:strokeColor="#AD4E28" android:strokeWidth="3.8"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M12,40 c-3.8,-4.1 -3.8,-10.1 0.4,-14.3 L25,13 c4.1,-4.1 10.7,-4.1 14.8,0 l5.2,5.2"/>
+        <path android:strokeColor="#214638" android:strokeWidth="3.8"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M51,25 c4,4.1 4,10.3 -0.2,14.5 L38,52.2 a10.5,10.5 0,0 1,-14.8,0 l-5.4,-5.4"/>
+        <path android:strokeColor="#AD4E28" android:strokeWidth="3.8"
+            android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M10.7,38.3 c4.5,8.3 19.4,2.9 40.1,-16.7"/>
+        <path android:fillColor="#214638"
+            android:pathData="M57,13.58 a2.15,2.15 0,1 1,0,4.3 a2.15,2.15 0,1 1,0,-4.3"/>
+    </group>
+</vector>

@@ -2,6 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ghumnajaun/models/destination.dart';
 
 void main() {
+  test('old HTTP WordPress image links use HTTPS without weakening TLS', () {
+    expect(webUri('http://ghumnajaun.com/photo.jpg').toString(),
+        'https://ghumnajaun.com/photo.jpg');
+    expect(webUri('http://example.org/photo.jpg').toString(),
+        'http://example.org/photo.jpg');
+  });
   test('reads the public WordPress record and linked language IDs', () {
     final d = Destination.fromJson({
       'id': 12,
