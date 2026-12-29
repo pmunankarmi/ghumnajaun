@@ -1775,10 +1775,19 @@ html:has(.search-dialog[open]) {
 	flex-wrap: nowrap;
 	gap: 6px;
 	overflow-x: auto;
+	overflow-y: hidden;
+	/* Hide the native track while preserving touch, trackpad, keyboard and active-link scrolling. */
+	scrollbar-width: none;
+	-ms-overflow-style: none;
 	margin-top: clamp(24px, 3vw, 36px);
 	padding: 16px var(--gj-container-inset);
 	background: var(--paper);
 	border-bottom: 1px solid var(--line);
+}
+#gj .trip-jumps::-webkit-scrollbar {
+	display: none;
+	width: 0;
+	height: 0;
 }
 #gj .trip-jumps .page-link {
 	flex: none;

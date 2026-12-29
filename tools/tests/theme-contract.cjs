@@ -106,6 +106,11 @@ assert.match(styles, /#gj \.post-image\s*\{[^}]*max-width:\s*100%[^}]*border-rad
 assert.match(styles, /#gj \.blog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/, 'Blog is one column on narrow screens');
 assert.match(styles, /#gj \.blog-main \.post-body\s*\{[^}]*width:\s*100%[^}]*max-width:\s*100%/, 'Article uses the complete left column with no narrow reading-width cap');
 assert.match(styles, /@media \(min-width: 992px\)\s*\{[\s\S]*?#gj:has\(\.blog-layout:not\(\.blog-layout-protected\)\)\s*\{\s*overflow:\s*clip;\s*\}\s*#gj \.blog-layout:not\(\.blog-layout-protected\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) clamp\(240px, 24%, 310px\)/, 'Desktop sidebar occupies roughly a quarter of the container and the outer scroll clipping permits sticky positioning');
+const tripJumps=styles.match(/#gj \.trip-jumps\s*\{[^}]*\}/)?.[0];
+assert.ok(tripJumps, 'Destination section navigation exists');
+assert.match(tripJumps, /position:\s*sticky;[\s\S]*overflow-x:\s*auto;[\s\S]*scrollbar-width:\s*none;/, 'Sticky destination section navigation keeps horizontal scrolling but hides the native scrollbar');
+assert.match(styles, /#gj \.trip-jumps::-webkit-scrollbar\s*\{[^}]*display:\s*none;[^}]*height:\s*0;/, 'Hide the native WebKit scrollbar without clipping horizontal navigation');
+assert.match(runtime, /jumpMenu\.scrollLeft\s*\+=/, 'Keep automatic scrolling to the selected destination section');
 const stickySidebar=styles.match(/#gj \.blog-sidebar\s*\{\s*position:\s*sticky;[^}]*\}/)?.[0];
 assert.ok(stickySidebar, 'Desktop sidebar remains sticky');
 assert.match(stickySidebar, /align-self:\s*start;[^}]*top:\s*min\(calc\(var\(--gj-admin-offset, 0px\) \+ 20px\), calc\(100dvh - var\(--cookie-banner-height, 0px\) - 20px - var\(--gj-blog-sidebar-height, 0px\)\)\);/, 'Tall sidebars follow the page until their bottom reaches the available viewport');
