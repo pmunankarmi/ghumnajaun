@@ -2761,6 +2761,62 @@ html:lang(ne) #gj .footer-columns h2 {
 	border-radius: 8px;
 	overscroll-behavior-inline: contain;
 }
+/* Native editorial comparison tables, in both light and dark themes. */
+#gj .post-body .blog-table-scroll {
+	max-width: 100%;
+	margin-block: 20px 28px;
+	border-radius: 12px;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+}
+#gj .post-body .blog-table-scroll:focus-visible {
+	outline: 2px solid var(--orange);
+	outline-offset: 3px;
+}
+#gj .post-body table {
+	width: 100%;
+	max-width: 100%;
+	border: 1px solid var(--line);
+	border-collapse: separate;
+	border-spacing: 0;
+	border-radius: 12px;
+	overflow: hidden;
+	background: var(--surface);
+	color: var(--ink);
+}
+#gj .post-body .blog-table-scroll table:has(tr > :nth-child(3)) {
+	min-width: 480px;
+	max-width: none;
+}
+#gj .post-body table :is(th, td) {
+	padding: 12px 16px;
+	border-block-end: 1px solid var(--line);
+	border-inline-end: 1px solid var(--line);
+	text-align: start;
+	vertical-align: top;
+	line-height: 1.6;
+	overflow-wrap: anywhere;
+}
+#gj .post-body table tr > :last-child {
+	border-inline-end: 0;
+}
+#gj .post-body table tbody tr:last-child > :is(th, td),
+#gj .post-body table > tr:last-child > :is(th, td) {
+	border-block-end: 0;
+}
+#gj .post-body table th {
+	font-weight: 700;
+	background: var(--dining-surface);
+}
+#gj .post-body table tbody tr:nth-child(even) > td {
+	background: var(--paper);
+}
+#gj .post-body table :is(th, td) > :first-child {
+	margin-top: 0;
+}
+#gj .post-body table :is(th, td) > :last-child {
+	margin-bottom: 0;
+}
 #gj .post-body table caption {
 	padding-block: 0 12px;
 	text-align: start;
@@ -2771,6 +2827,9 @@ html:lang(ne) #gj .footer-columns h2 {
 	overflow-wrap: anywhere;
 }
 @media (max-width: 600px) {
+	#gj .post-body table :is(th, td) {
+		padding: 10px 12px;
+	}
 	#gj .article-pagination {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 22px;

@@ -21,7 +21,7 @@ while ( have_posts() ) :
 	<?php the_post_thumbnail( 'large', array( 'class' => 'post-image', 'id' => 'gj-post-image' ) ); ?>
 	<div class="blog-layout<?php echo $protected ? ' blog-layout-protected' : ''; ?>">
 		<div class="blog-main">
-			<div class="post-body wp-content" id="gj-post-body"><?php echo apply_filters( 'the_content', get_the_content() ); ?></div>
+			<div class="post-body wp-content" id="gj-post-body" data-table-label="<?php esc_attr_e( 'Scrollable table', 'ghumnajaun' ); ?>"><?php echo apply_filters( 'the_content', get_the_content() ); ?></div>
 			<?php if ( ! $protected ) : ?>
 				<?php get_template_part( 'template-parts/destination/faq', null, array( 'post_type' => 'post', 'faqs' => gj_blog_faqs( $post_id ) ) ); ?>
 			<?php endif; ?>

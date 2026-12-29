@@ -2520,6 +2520,9 @@ msgstr "विज्ञान केन्द्र"
 msgid "Science centre · Chobhar"
 msgstr "विज्ञान केन्द्र · चोभार"
 
+msgid "Scrollable table"
+msgstr "स्क्रोल गर्न मिल्ने तालिका"
+
 msgid "Search"
 msgstr "खोज्नुहोस्"
 
