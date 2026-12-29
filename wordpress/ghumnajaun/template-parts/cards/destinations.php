@@ -24,7 +24,7 @@ foreach ( $args['names'] as $name ) :
 		<span class="art"><?php gj_photo_image( $photo, array( 'loading' => 'lazy', 'sizes' => gj_card_image_sizes() ) ); ?><?php echo gj_destination_views_html( $data['viewCounts'][$name] ?? 0, $name ); ?></span>
 		<span class="info">
 			<span class="meta"><?php echo esc_html( gj_display_label( $place[1] ) ); ?></span>
-			<strong><?php echo esc_html( gj_display_label( $name ) ); ?></strong>
+			<strong><?php echo esc_html( ( $args['titles'][$name] ?? gj_display_label( $name ) ) ); ?></strong>
 			<?php if ( is_array( $distances ) ) : ?>
 			<span class="place-distance"><?php
 			$distance = $distances[$name];

@@ -13,7 +13,8 @@ $data = gj_site_data();
 		<?php while ( have_posts() ) : the_post();
 			$id = get_the_ID();
 			if ( get_post_type( $id ) === 'destination' ) {
-				get_template_part( 'template-parts/cards/destinations', null, array( 'names' => array( gj_canonical_title( $id ) ), 'data' => $data ) );
+				$canonical = gj_canonical_title( $id );
+				get_template_part( 'template-parts/cards/destinations', null, array( 'names' => array( $canonical ), 'titles' => array( $canonical => get_the_title( $id ) ), 'data' => $data ) );
 			} else {
 				$record = array(
 					'id' => $id,

@@ -11,6 +11,8 @@ add_action( 'pre_get_posts', function ( $query ) {
 	if ( ! is_admin() && $query->is_main_query() && $query->is_tag() ) {
 		$query->set( 'post_type', array( 'post', 'destination' ) );
 		$query->set( 'posts_per_page', 12 );
+		// Imported guides may share dates. A unique secondary sort keeps page boundaries stable.
+		$query->set( 'orderby', array( 'date' => 'DESC', 'ID' => 'DESC' ) );
 	}
 } );
 

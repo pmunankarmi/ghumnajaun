@@ -76,6 +76,7 @@ $query = new class {
 };
 $hooks['pre_get_posts']( $query );
 check( $query->args['post_type'] === array( 'post', 'destination' ) && $query->args['posts_per_page'] === 12, 'Native main tag archive queries both content types with pagination' );
+check( $query->args['orderby'] === array( 'date' => 'DESC', 'ID' => 'DESC' ), 'Stable unique secondary order prevents duplicate or missing cards on page boundaries' );
 $query->main = false;
 $query->args = array();
 $hooks['pre_get_posts']( $query );
