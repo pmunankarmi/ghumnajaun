@@ -2734,10 +2734,9 @@ html:lang(ne) #gj .footer-columns h2 {
 		position: sticky;
 		align-self: start;
 		top: calc(var(--gj-admin-offset, 0px) + 20px);
-		max-height: calc(100vh - var(--gj-admin-offset, 0px) - var(--cookie-banner-height, 0px) - 40px);
-		max-height: calc(100dvh - var(--gj-admin-offset, 0px) - var(--cookie-banner-height, 0px) - 40px);
-		overflow-y: auto;
-		scrollbar-width: thin;
+		/* Tall sidebars scroll with the page until their bottom can stick. */
+		top: min(calc(var(--gj-admin-offset, 0px) + 20px), calc(100vh - var(--cookie-banner-height, 0px) - 20px - var(--gj-blog-sidebar-height, 0px)));
+		top: min(calc(var(--gj-admin-offset, 0px) + 20px), calc(100dvh - var(--cookie-banner-height, 0px) - 20px - var(--gj-blog-sidebar-height, 0px)));
 	}
 }
 @media (max-width: 991px) {

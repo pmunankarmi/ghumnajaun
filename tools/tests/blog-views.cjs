@@ -17,10 +17,16 @@ const existingWrapper={...node(),closest:()=>null,matches:()=>true,attrs:{role:'
 const existingTable={parentElement:existingWrapper,caption:null,before(){throw Error('Existing wrappers should not be nested');}};
 const nestedTable={parentElement:{closest:()=>table},before(){throw Error('Nested table should use the outer scroll region');}};
 const body={dataset:{tableLabel:'Scrollable table'},querySelectorAll:()=>[table,existingTable,nestedTable]};
-const document = {hidden:false,documentElement:{lang:'en-US'},querySelector:s=>s==='#gj-post-body'?body:article,createElement:node,addEventListener:(_,fn)=>visibility=fn};
-const context={document,window:{location:{href:'https://example.test/article/',origin:'https://example.test'},setInterval:fn=>interval=fn},URL,Intl,fetch:async (url,options)=>{requests.push({url,options});if(fail)throw new Error('offline');return{ok:true,json:async()=>payload}}};
+let sidebarResize, observedSidebar;
+const sidebarStyle={};
+const sidebar={offsetHeight:420,style:{setProperty:(k,v)=>sidebarStyle[k]=v}};
+const document = {hidden:false,documentElement:{lang:'en-US'},querySelector:s=>s==='#gj-post-body'?body:s==='#gj .blog-sidebar'?sidebar:article,createElement:node,addEventListener:(_,fn)=>visibility=fn};
+const context={document,window:{location:{href:'https://example.test/article/',origin:'https://example.test'},setInterval:fn=>interval=fn,ResizeObserver:class{constructor(fn){sidebarResize=fn;}observe(el){observedSidebar=el;}}},URL,Intl,fetch:async (url,options)=>{requests.push({url,options});if(fail)throw new Error('offline');return{ok:true,json:async()=>payload}}};
 vm.runInNewContext(source,context);
 (async()=>{
+ assert.equal(observedSidebar,sidebar);assert.equal(sidebarStyle['--gj-blog-sidebar-height'],'420px');
+ sidebar.offsetHeight=1280;sidebarResize();assert.equal(sidebarStyle['--gj-blog-sidebar-height'],'1280px');
+ console.log('PASS sticky sidebar tracks its natural height as content changes without a nested scroll region');
  assert.ok(wrapped.classList.has('blog-table-scroll'));assert.equal(wrapped.children[0],table);assert.equal(wrapped.attrs.role,'region');assert.equal(wrapped.attrs['aria-label'],'Temple facilities');assert.equal(wrapped.tabIndex,0);
  assert.ok(existingWrapper.classList.has('blog-table-scroll'));assert.equal(existingWrapper.attrs['aria-label'],'Existing label');assert.equal(existingWrapper.tabIndex,0);
  console.log('PASS native article tables use accessible scroll wrappers without replacing cells or nesting existing regions');

@@ -106,7 +106,10 @@ assert.match(styles, /#gj \.post-image\s*\{[^}]*max-width:\s*100%[^}]*border-rad
 assert.match(styles, /#gj \.blog-layout\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\)/, 'Blog is one column on narrow screens');
 assert.match(styles, /#gj \.blog-main \.post-body\s*\{[^}]*width:\s*100%[^}]*max-width:\s*100%/, 'Article uses the complete left column with no narrow reading-width cap');
 assert.match(styles, /@media \(min-width: 992px\)\s*\{[\s\S]*?#gj:has\(\.blog-layout:not\(\.blog-layout-protected\)\)\s*\{\s*overflow:\s*clip;\s*\}\s*#gj \.blog-layout:not\(\.blog-layout-protected\)\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) clamp\(240px, 24%, 310px\)/, 'Desktop sidebar occupies roughly a quarter of the container and the outer scroll clipping permits sticky positioning');
-assert.match(styles, /#gj \.blog-sidebar\s*\{\s*position:\s*sticky;[^}]*align-self:\s*start;[^}]*top:\s*calc\(var\(--gj-admin-offset, 0px\) \+ 20px\);[^}]*max-height:\s*calc\(100dvh[^}]*overflow-y:\s*auto;/, 'Long sticky sidebar remains scrollable and fits the viewport');
+const stickySidebar=styles.match(/#gj \.blog-sidebar\s*\{\s*position:\s*sticky;[^}]*\}/)?.[0];
+assert.ok(stickySidebar, 'Desktop sidebar remains sticky');
+assert.match(stickySidebar, /align-self:\s*start;[^}]*top:\s*min\(calc\(var\(--gj-admin-offset, 0px\) \+ 20px\), calc\(100dvh - var\(--cookie-banner-height, 0px\) - 20px - var\(--gj-blog-sidebar-height, 0px\)\)\);/, 'Tall sidebars follow the page until their bottom reaches the available viewport');
+assert.doesNotMatch(stickySidebar, /(?:max-height|overflow(?:-[xy])?|scrollbar-width)\s*:/, 'Sidebar must not have an independent scrollbar or height limit');
 assert.match(styles, /#gj \.related-article-grid\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/, 'Related article cards retain the original three-column desktop layout');
 assert.match(styles, /#gj \.post-body table\s*\{[^}]*width:\s*100%[^}]*border:\s*1px solid var\(--line\)[^}]*border-collapse:\s*separate[^}]*border-radius:\s*12px/, 'Blog tables fill the content width with rounded borders');
 assert.match(styles, /#gj \.post-body table :is\(th, td\)\s*\{[^}]*padding:\s*12px 16px[^}]*border-block-end:[^}]*border-inline-end:[^}]*text-align:\s*start/, 'Table headers and cells have readable padding, aligned text and row and column borders');
