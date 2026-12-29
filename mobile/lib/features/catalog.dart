@@ -20,14 +20,20 @@ class CatalogShell extends ConsumerStatefulWidget {
 }
 
 class _CatalogShellState extends ConsumerState<CatalogShell>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _tabAnimation = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 280),
     value: 1,
   );
+  late final AnimationController _moreAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+    reverseDuration: const Duration(milliseconds: 260),
+  );
   double _tabDirection = 1;
   int _tab = 0;
+  int _contentTab = 0;
   bool _mapVisited = false;
   int _exploreLaunch = 0;
   String _exploreLanguage = '';
@@ -45,12 +51,32 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
   void _selectTab(int index) {
     FocusManager.instance.primaryFocus?.unfocus();
     if (_tab == index) return;
-    _tabDirection = index > _tab ? 1 : -1;
+    final wasMore = _tab == 4;
+    final openingMore = index == 4;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _tabDirection = index > _contentTab ? 1 : -1;
     setState(() {
       _tab = index;
+      if (!openingMore) _contentTab = index;
       if (index == 2) _mapVisited = true;
     });
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (openingMore) {
+      // Leave the current page behind the moving panel; keep the green
+      // bottom bar fixed rather than sliding the entire Scaffold.
+      _tabAnimation.value = 1;
+      if (reduceMotion) {
+        _moreAnimation.value = 1;
+      } else {
+        _moreAnimation.forward();
+      }
+    } else if (wasMore || !_moreAnimation.isDismissed) {
+      _tabAnimation.value = 1;
+      if (reduceMotion) {
+        _moreAnimation.value = 0;
+      } else {
+        _moreAnimation.reverse();
+      }
+    } else if (reduceMotion) {
       _tabAnimation.value = 1;
     } else {
       _tabAnimation.forward(from: 0);
@@ -60,6 +86,7 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
   @override
   void dispose() {
     _tabAnimation.dispose();
+    _moreAnimation.dispose();
     super.dispose();
   }
 
@@ -67,157 +94,202 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
   Widget build(BuildContext context) {
     final prefs = ref.watch(preferencesProvider);
     final lang = prefs.language;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 62,
-        titleSpacing: 20,
-        title: Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox(
-            width: 179,
-            height: 36,
-            child: Image.asset(
-              context.palette.dark ? 'assets/logo-dark.png' : 'assets/logo.png',
-              fit: BoxFit.contain,
-              alignment: Alignment.centerLeft,
-              semanticLabel: 'Ghumna Jaun',
-            ),
-          ),
-        ),
-        actions: [
-          IconButton(
-            tooltip: context.palette.dark
-                ? tr(lang, 'Switch to light mode', 'उज्यालो मोड')
-                : tr(lang, 'Switch to dark mode', 'अँध्यारो मोड'),
-            onPressed: () => prefs.setAppearance(context.palette.dark
-                ? AppAppearance.light
-                : AppAppearance.dark),
-            icon: Icon(
+    return PopScope<void>(
+      canPop: _tab != 4,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _tab == 4) _selectTab(_contentTab);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 62,
+          titleSpacing: 20,
+          title: Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox(
+              width: 179,
+              height: 36,
+              child: Image.asset(
                 context.palette.dark
-                    ? Icons.light_mode_outlined
-                    : Icons.dark_mode_outlined,
-                color: context.palette.accent),
+                    ? 'assets/logo-dark.png'
+                    : 'assets/logo.png',
+                fit: BoxFit.contain,
+                alignment: Alignment.centerLeft,
+                semanticLabel: 'Ghumna Jaun',
+              ),
+            ),
           ),
-          PopupMenuButton<String>(
-            tooltip: tr(lang, 'Language', 'भाषा'),
-            initialValue: lang,
-            onSelected: prefs.setLanguage,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'en', child: Text('English')),
-              PopupMenuItem(value: 'ne', child: Text('नेपाली')),
-            ],
-            child: Padding(
-              padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: context.palette.card,
-                  border: Border.all(color: context.palette.outline),
-                  borderRadius: BorderRadius.circular(14),
+          actions: [
+            IconButton(
+              tooltip: context.palette.dark
+                  ? tr(lang, 'Switch to light mode', 'उज्यालो मोड')
+                  : tr(lang, 'Switch to dark mode', 'अँध्यारो मोड'),
+              onPressed: () => prefs.setAppearance(context.palette.dark
+                  ? AppAppearance.light
+                  : AppAppearance.dark),
+              icon: Icon(
+                  context.palette.dark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  color: context.palette.accent),
+            ),
+            PopupMenuButton<String>(
+              tooltip: tr(lang, 'Language', 'भाषा'),
+              initialValue: lang,
+              onSelected: prefs.setLanguage,
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'en', child: Text('English')),
+                PopupMenuItem(value: 'ne', child: Text('नेपाली')),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: context.palette.card,
+                    border: Border.all(color: context.palette.outline),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.language,
+                          size: 19, color: context.palette.accent),
+                      const SizedBox(width: 5),
+                      Text(lang == 'en' ? 'EN' : 'ने',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: context.palette.accent)),
+                      Icon(Icons.expand_more,
+                          size: 17, color: context.palette.accent),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.language,
-                        size: 19, color: context.palette.accent),
-                    const SizedBox(width: 5),
-                    Text(lang == 'en' ? 'EN' : 'ने',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: context.palette.accent)),
-                    Icon(Icons.expand_more,
-                        size: 17, color: context.palette.accent),
-                  ],
-                ),
               ),
-            ),
-          ),
-        ],
-      ),
-      body: ClipRect(
-        child: SlideTransition(
-          key: const ValueKey('tab-slide'),
-          position: _tabAnimation.drive(
-            Tween<Offset>(
-                    begin: Offset(_tabDirection * .30, 0), end: Offset.zero)
-                .chain(CurveTween(curve: Curves.easeOutCubic)),
-          ),
-          child: IndexedStack(
-            index: _tab,
-            children: [
-              HomeScreen(
-                key: ValueKey('home-$lang'),
-                lang: lang,
-                active: _tab == 0,
-                onExplore: _openExplore,
-              ),
-              ExploreScreen(
-                key: ValueKey('explore-$lang-$_exploreLaunch'),
-                lang: lang,
-                initialSelection: _exploreLanguage == lang
-                    ? _selection
-                    : const ExploreSelection(),
-              ),
-              if (_mapVisited)
-                ExploreScreen(
-                  key: ValueKey('map-$lang'),
-                  lang: lang,
-                  mapMode: true,
-                )
-              else
-                const SizedBox.shrink(),
-              SavedScreen(
-                lang: lang,
-                onExplore: () => _openExplore(const ExploreSelection()),
-              ),
-              MoreScreen(
-                  lang: lang,
-                  onExplore: () => _openExplore(
-                        const ExploreSelection(),
-                      )),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: const SystemUiOverlayStyle(
-          systemNavigationBarColor: forest,
-          systemNavigationBarIconBrightness: Brightness.light,
-          systemNavigationBarContrastEnforced: false,
-        ),
-        child: NavigationBar(
-          height: 76,
-          selectedIndex: _tab,
-          onDestinationSelected: _selectTab,
-          labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home_outlined),
-              label: tr(lang, 'Home', 'गृह'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.explore_outlined),
-              selectedIcon: const Icon(Icons.explore_outlined),
-              label: tr(lang, 'Explore', 'खोज'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.map_outlined),
-              selectedIcon: const Icon(Icons.map_outlined),
-              label: tr(lang, 'Map', 'नक्सा'),
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.favorite_border),
-              selectedIcon: const Icon(Icons.favorite_border),
-              label: tr(lang, 'Saved', 'सुरक्षित'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.menu_rounded),
-              selectedIcon: const Icon(Icons.menu_rounded),
-              label: tr(lang, 'More', 'थप'),
             ),
           ],
+        ),
+        body: ClipRect(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              AnimatedBuilder(
+                animation: _moreAnimation,
+                builder: (context, child) => Offstage(
+                  offstage: _tab == 4 && _moreAnimation.isCompleted,
+                  child: IgnorePointer(
+                    ignoring: _tab == 4,
+                    child:
+                        ExcludeSemantics(excluding: _tab == 4, child: child!),
+                  ),
+                ),
+                child: SlideTransition(
+                  key: const ValueKey('tab-slide'),
+                  position: _tabAnimation.drive(
+                    Tween<Offset>(
+                      begin: Offset(_tabDirection * .30, 0),
+                      end: Offset.zero,
+                    ).chain(CurveTween(curve: Curves.easeOutCubic)),
+                  ),
+                  child: IndexedStack(
+                    index: _contentTab,
+                    children: [
+                      HomeScreen(
+                        key: ValueKey('home-$lang'),
+                        lang: lang,
+                        active: _tab == 0,
+                        onExplore: _openExplore,
+                      ),
+                      ExploreScreen(
+                        key: ValueKey('explore-$lang-$_exploreLaunch'),
+                        lang: lang,
+                        initialSelection: _exploreLanguage == lang
+                            ? _selection
+                            : const ExploreSelection(),
+                      ),
+                      if (_mapVisited)
+                        ExploreScreen(
+                          key: ValueKey('map-$lang'),
+                          lang: lang,
+                          mapMode: true,
+                        )
+                      else
+                        const SizedBox.shrink(),
+                      SavedScreen(
+                        lang: lang,
+                        onExplore: () => _openExplore(const ExploreSelection()),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              AnimatedBuilder(
+                animation: _moreAnimation,
+                builder: (context, child) => Offstage(
+                  offstage: _tab != 4 && _moreAnimation.isDismissed,
+                  child: IgnorePointer(
+                    ignoring: _tab != 4,
+                    child:
+                        ExcludeSemantics(excluding: _tab != 4, child: child!),
+                  ),
+                ),
+                child: SlideTransition(
+                  key: const ValueKey('more-slide'),
+                  position: _moreAnimation.drive(
+                    Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+                        .chain(CurveTween(curve: Curves.easeOutCubic)),
+                  ),
+                  child: ColoredBox(
+                    color: context.palette.background,
+                    child: MoreScreen(
+                      lang: lang,
+                      onExplore: () => _openExplore(const ExploreSelection()),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        bottomNavigationBar: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: const SystemUiOverlayStyle(
+            systemNavigationBarColor: forest,
+            systemNavigationBarIconBrightness: Brightness.light,
+            systemNavigationBarContrastEnforced: false,
+          ),
+          child: NavigationBar(
+            height: 76,
+            selectedIndex: _tab,
+            onDestinationSelected: _selectTab,
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            destinations: [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: const Icon(Icons.home_outlined),
+                label: tr(lang, 'Home', 'गृह'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.explore_outlined),
+                selectedIcon: const Icon(Icons.explore_outlined),
+                label: tr(lang, 'Explore', 'खोज'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.map_outlined),
+                selectedIcon: const Icon(Icons.map_outlined),
+                label: tr(lang, 'Map', 'नक्सा'),
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.favorite_border),
+                selectedIcon: const Icon(Icons.favorite_border),
+                label: tr(lang, 'Saved', 'सुरक्षित'),
+              ),
+              NavigationDestination(
+                icon: const Icon(Icons.menu_rounded),
+                selectedIcon: const Icon(Icons.menu_rounded),
+                label: tr(lang, 'More', 'थप'),
+              ),
+            ],
+          ),
         ),
       ),
     );

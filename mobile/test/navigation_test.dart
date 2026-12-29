@@ -222,12 +222,21 @@ void main() {
     expect(find.text('Saved places'), findsOneWidget);
     await tester.tap(find.descendant(of: nav, matching: find.text('More')));
     await tester.pump();
-    final slide = find.byKey(const ValueKey('tab-slide'));
-    expect(tester.widget<SlideTransition>(slide).position.value.dx,
+    final slide = find.byKey(const ValueKey('more-slide'));
+    expect(tester.widget<SlideTransition>(slide).position.value.dx, 0);
+    expect(tester.widget<SlideTransition>(slide).position.value.dy,
         greaterThan(0));
     await tester.pumpAndSettle();
     expect(tester.widget<SlideTransition>(slide).position.value, Offset.zero);
     expect(find.text('Travel guides & tips'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.widget<SlideTransition>(slide).position.value.dy,
+        greaterThan(0));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved places'), findsOneWidget);
+    await tapTab('More');
     await tester.tap(find.text('Travel guides & tips'));
     await tester.pumpAndSettle();
     expect(find.text('Explore destinations'), findsOneWidget);

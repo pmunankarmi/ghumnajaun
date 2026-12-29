@@ -248,3 +248,9 @@ mark in brand colors, including the Android adaptive launcher icon.
 Destination and other pushed pages use horizontal Cupertino transitions,
 and tab navigation slides horizontally without discarding tab state. The
 green navigation surface fills the available width and bottom safe area.
+
+### 0.7.2 More navigation
+More now slides up from the bottom over the previous tab, and slides down
+when dismissed with Back or another navigation destination. The green
+navigation bar stays stationary and the underlying scroll/search state is
+retained. Horizontal transitions remain for destination detail pages.
