@@ -17,8 +17,11 @@ php tools/tests/view-count-api.php empty
 php tools/tests/view-count-api.php cache
 php tools/tests/view-count-api.php background
 php tools/tests/faq-updates.php
+php tools/tests/blog-views.php
 php tools/tests/polylang-slug.php
 node --check wordpress/ghumnajaun/assets/theme.js
+node --check wordpress/ghumnajaun/assets/blog-views.js
+node tools/tests/blog-views.cjs
 node tools/tests/view-count-cache.cjs
 node tools/tests/homepage-ranking.cjs
 node tools/tests/destination-visits.cjs

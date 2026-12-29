@@ -1652,6 +1652,7 @@ html:has(.search-dialog[open]) {
 #gj .post-image {
 	display: block;
 	width: 100%;
+	max-width: 100%;
 	max-height: 455px;
 	aspect-ratio: 16 / 9;
 	object-fit: cover;
@@ -2743,6 +2744,106 @@ html:lang(ne) #gj .footer-columns h2 {
 /* Blog audit: shared container edges and comfortable narrow-screen reading. */
 #gj .post-body {
 	margin-top: 28px;
+}
+/* Article content and discovery sidebar; both stay inside the shared container. */
+#gj .blog-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: clamp(24px, 4vw, 48px);
+	align-items: start;
+}
+#gj .blog-main,
+#gj .blog-sidebar {
+	min-width: 0;
+}
+#gj .blog-main .post-body {
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+#gj .blog-main .post-body img {
+	max-width: 100% !important;
+	height: auto !important;
+	border-radius: 14px;
+}
+#gj .blog-main .post-body :is(figure, .wp-caption, .wp-block-image) {
+	max-width: 100%;
+}
+#gj .blog-main .post-byline {
+	color: var(--muted);
+	font-size: 14px;
+	margin: 15px 0 0;
+	line-height: 1.65;
+}
+#gj .blog-main #gj-faq {
+	margin-block: 38px;
+}
+#gj .blog-main #gj-faq h2 {
+	font-size: clamp(26px, 3.4vw, 34px);
+	margin-bottom: 18px;
+}
+#gj .blog-main .faq-list,
+#gj .blog-main .faq-list details p {
+	max-width: none;
+}
+#gj .blog-main .article-discovery {
+	margin-top: 32px;
+}
+#gj .blog-main .related-article-grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+}
+#gj .blog-sidebar {
+	display: grid;
+	gap: 24px;
+}
+#gj .blog-sidebar-section {
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface);
+	padding: 22px;
+}
+#gj .blog-sidebar-section h2 {
+	font-size: 25px;
+	line-height: 1.35;
+	margin: 0 0 14px;
+}
+#gj .blog-sidebar-list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+#gj .blog-sidebar-list li {
+	padding: 12px 0;
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+#gj .blog-sidebar-list li + li {
+	border-top: 1px solid var(--line);
+}
+#gj .blog-sidebar-list li:last-child {
+	padding-bottom: 0;
+}
+#gj .blog-sidebar-list a {
+	font-weight: 600;
+	color: var(--ink);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+#gj .blog-sidebar-list a:hover {
+	color: var(--orange);
+}
+#gj .blog-sidebar-count {
+	display: block;
+	margin-top: 4px;
+	font-size: 13px;
+	color: var(--muted);
+}
+@media (min-width: 992px) {
+	#gj .blog-layout:not(.blog-layout-protected) {
+		grid-template-columns: minmax(0, 1fr) minmax(250px, 310px);
+	}
+	#gj .blog-sidebar {
+		padding-top: 24px;
+	}
 }
 #gj .post-body a {
 	overflow-wrap: anywhere;

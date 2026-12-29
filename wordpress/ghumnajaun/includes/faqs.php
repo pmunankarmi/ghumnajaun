@@ -1,14 +1,23 @@
 <?php
 
-/** Shared visible FAQ rows for destination markup and structured data. @package Ghumnajaun */
+/** Shared visible FAQ rows for destination and article markup and structured data. @package Ghumnajaun */
 defined( 'ABSPATH' ) || exit;
 
 function gj_destination_faqs( $id ) {
+	return gj_complete_faq_rows( get_field( 'faqs', $id ) ?: array() );
+}
+
+function gj_blog_faqs( $id ) {
+	return gj_complete_faq_rows( get_field( 'blog_faqs', $id ) ?: array(), 'blog_' );
+}
+
+/** Normalize both ACF repeaters to one complete, sanitized render/schema model. */
+function gj_complete_faq_rows( $rows, $prefix = '' ) {
 	$faqs = array();
 
-	foreach ( get_field( 'faqs', $id ) ?: array() as $faq ) {
-		$question = trim( (string) ( $faq['faq_question'] ?? '' ) );
-		$answer = wp_kses_post( wpautop( (string) ( $faq['faq_answer'] ?? '' ) ) );
+	foreach ( $rows as $faq ) {
+		$question = trim( (string) ( $faq[$prefix . 'faq_question'] ?? '' ) );
+		$answer = wp_kses_post( wpautop( (string) ( $faq[$prefix . 'faq_answer'] ?? '' ) ) );
 		$text = html_entity_decode( wp_strip_all_tags( $answer ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 
 		if ( $question === '' || preg_replace( '/[\s\x{00a0}]+/u', '', $text ) === '' ) {
@@ -54,4 +63,20 @@ add_action( 'rest_after_insert_destination', function ( $post, $request ) {
 		gj_sync_bilingual_fields( $post->ID, array( 'faqs', 'faq_heading' ) );
 	}
 	gj_refresh_destination_faq_caches( $post->ID );
+}, 99, 2 );
+
+/** Blog FAQ saves invalidate only the edited language; the linked article is independent. */
+function gj_refresh_blog_faq_cache( $post_id ) {
+	if ( ! is_numeric( $post_id ) || wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || get_post_type( $post_id ) !== 'post' ) {
+		return;
+	}
+	clean_post_cache( $post_id );
+	do_action( 'litespeed_purge_post', $post_id );
+	if ( function_exists( 'acf_get_store' ) ) {
+		acf_get_store( 'values' )->reset();
+	}
+}
+add_action( 'acf/save_post', 'gj_refresh_blog_faq_cache', 40 );
+add_action( 'rest_after_insert_post', function ( $post, $request ) {
+	gj_refresh_blog_faq_cache( $post->ID );
 }, 99, 2 );

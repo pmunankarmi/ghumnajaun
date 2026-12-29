@@ -1,11 +1,12 @@
 <?php
-/** Destination questions and answers. @package Ghumnajaun */
+/** Shared destination and article questions, answers and schema. @package Ghumnajaun */
 defined( 'ABSPATH' ) || exit;
 
-$faq_heading = get_field( 'faq_heading', get_the_ID() ) ?: __( 'Frequently asked questions', 'ghumnajaun' );
-$faqs = $args['faqs'] ?? gj_destination_faqs( get_the_ID() );
+$faq_type = ( $args['post_type'] ?? 'destination' ) === 'post' ? 'post' : 'destination';
+$faq_heading = get_field( $faq_type === 'post' ? 'blog_faq_heading' : 'faq_heading', get_the_ID() ) ?: __( 'Frequently asked questions', 'ghumnajaun' );
+$faqs = $args['faqs'] ?? ( $faq_type === 'post' ? gj_blog_faqs( get_the_ID() ) : gj_destination_faqs( get_the_ID() ) );
 
-if ( ! $faqs ) {
+if ( ! $faqs || ( $faq_type === 'post' && post_password_required( get_the_ID() ) ) ) {
 	return;
 }
 ?>
@@ -23,7 +24,7 @@ if ( ! $faqs ) {
 
 <?php
 // Emit only alongside this rendered FAQ section; never manufacture SEO-only rows.
-if ( ! is_singular( 'destination' ) || get_post_status( get_the_ID() ) !== 'publish' || post_password_required( get_the_ID() ) || is_preview() || gj_external_seo() ) {
+if ( ! is_singular( $faq_type ) || get_post_status( get_the_ID() ) !== 'publish' || post_password_required( get_the_ID() ) || is_preview() || gj_external_seo() ) {
 	return;
 }
 $faq_url = get_permalink( get_the_ID() );

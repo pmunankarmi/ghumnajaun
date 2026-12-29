@@ -22,6 +22,7 @@ require_once get_template_directory() . '/includes/faqs.php';
 require_once get_template_directory() . '/includes/popularity.php';
 require_once get_template_directory() . '/includes/internal-links.php';
 require_once get_template_directory() . '/includes/blog.php';
+require_once get_template_directory() . '/includes/blog-popularity.php';
 require_once get_template_directory() . '/includes/performance.php';
 require_once get_template_directory() . '/includes/seo.php';
 require_once get_template_directory() . '/includes/contact.php';

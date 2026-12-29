@@ -85,6 +85,11 @@ function collect_fields( $fields ) {
 	}
 }
 foreach ( $groups as $group ) { collect_fields( $group['fields'] ); }
+$blog_group = array_values( array_filter( $groups, fn ( $group ) => $group['key'] === 'group_gj_blog_faq' ) )[0];
+check( $blog_group['location'][0][0]['value'] === 'post' && $blog_group['show_in_rest'], 'Blog FAQs use the classic post editor and ACF REST' );
+foreach ( array( 'blog_faq_heading', 'blog_faq_question', 'blog_faq_answer' ) as $name ) {
+	check( isset( $schema[$name] ) && ! isset( $schema[$name . '_ne'] ), 'Independent translated blog field: ' . $name );
+}
 foreach ( array( 'activities_heading', 'activities_intro', 'activity_title', 'activity_description', 'faq_heading', 'faq_question', 'faq_answer', 'quick_info_heading', 'quick_info_label', 'quick_info_value', 'quick_info_note', 'best_time_heading', 'best_time_content', 'travel_tips_heading', 'travel_tips_content', 'important_notice_heading', 'important_notice_content', 'nearby_description' ) as $name ) {
 	check( isset( $schema[$name], $schema[$name . '_ne'] ), 'English/Nepali fields: ' . $name );
 }
