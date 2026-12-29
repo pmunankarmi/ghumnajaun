@@ -83,3 +83,30 @@ check( ! $query->args, 'Secondary queries are unchanged' );
 $theme = __DIR__ . '/../../wordpress/ghumnajaun/';
 check( str_contains( file_get_contents( $theme . 'includes/setup.php' ), "register_taxonomy_for_object_type( 'post_tag', 'destination' )" ), 'Native tag registration' );
 check( str_contains( file_get_contents( $theme . 'includes/seo.php' ), "unset( \$taxonomies['post_tag'] )" ) && str_contains( file_get_contents( $theme . 'includes/seo.php' ), 'is_author() || is_tag()' ), 'Tag archives are noindexed and excluded from core sitemap' );
+/** WordPress load_template() exposes global $posts and $post; cards must never overwrite them. */
+function is_category() { return false; }
+function esc_html( $value ) { return htmlspecialchars( (string) $value, ENT_QUOTES ); }
+function esc_url( $value ) { return esc_html( $value ); }
+function get_permalink( $id ) { return 'https://example.test/' . $id; }
+function get_the_title( $id ) { return 'Article ' . $id; }
+function get_the_excerpt( $id ) { return 'Excerpt ' . $id; }
+function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
+function gj_article_card_excerpt( $value ) { return $value; }
+function gj_photo_image( $photo, $args ) {}
+function gj_card_image_sizes() { return '100vw'; }
+function esc_html_e( $value, $domain ) { echo esc_html( $value ); }
+function load_article_card_fixture( $id ) {
+	global $posts, $post;
+	$args = array( 'posts' => array( array( 'id' => $id, 'photo' => 'none', 'category' => 'Fixtures' ) ), 'data' => array( 'photos' => array() ) );
+	require __DIR__ . '/../../wordpress/ghumnajaun/template-parts/cards/articles.php';
+}
+$posts = array( (object) array( 'ID' => 3 ), (object) array( 'ID' => 4 ) );
+$post = $posts[0];
+$before_posts = $posts;
+$before_post = $post;
+ob_start();
+load_article_card_fixture( 3 );
+load_article_card_fixture( 4 );
+$html = ob_get_clean();
+check( $posts === $before_posts && $post === $before_post, 'Article cards never overwrite main WordPress loop globals' );
+check( str_contains( $html, 'Article 3' ) && str_contains( $html, 'Article 4' ), 'Multiple article cards render without corrupting the main loop' );
