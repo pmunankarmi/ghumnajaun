@@ -2751,14 +2751,20 @@ html:lang(ne) #gj .footer-columns h2 {
 	grid-template-columns: minmax(0, 1fr);
 	gap: clamp(24px, 4vw, 48px);
 	align-items: start;
+	margin-top: 28px;
 }
 #gj .blog-main,
 #gj .blog-sidebar {
 	min-width: 0;
 }
 #gj .blog-main .post-body {
+	width: 100%;
 	max-width: 100%;
+	margin-top: 0;
 	overflow-wrap: anywhere;
+}
+#gj .blog-main .post-body > :first-child {
+	margin-top: 0;
 }
 #gj .blog-main .post-body img {
 	max-width: 100% !important;
@@ -2768,7 +2774,7 @@ html:lang(ne) #gj .footer-columns h2 {
 #gj .blog-main .post-body :is(figure, .wp-caption, .wp-block-image) {
 	max-width: 100%;
 }
-#gj .blog-main .post-byline {
+#gj .blog-article .post-byline {
 	color: var(--muted);
 	font-size: 14px;
 	margin: 15px 0 0;
@@ -2785,11 +2791,8 @@ html:lang(ne) #gj .footer-columns h2 {
 #gj .blog-main .faq-list details p {
 	max-width: none;
 }
-#gj .blog-main .article-discovery {
+#gj .blog-article .article-discovery {
 	margin-top: 32px;
-}
-#gj .blog-main .related-article-grid {
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
 }
 #gj .blog-sidebar {
 	display: grid;
@@ -2838,11 +2841,26 @@ html:lang(ne) #gj .footer-columns h2 {
 	color: var(--muted);
 }
 @media (min-width: 992px) {
+	/* Overflow clipping, unlike overflow hidden, permits native viewport sticky positioning. */
+	#gj:has(.blog-layout:not(.blog-layout-protected)) {
+		overflow: clip;
+	}
 	#gj .blog-layout:not(.blog-layout-protected) {
-		grid-template-columns: minmax(0, 1fr) minmax(250px, 310px);
+		grid-template-columns: minmax(0, 1fr) clamp(240px, 24%, 310px);
 	}
 	#gj .blog-sidebar {
-		padding-top: 24px;
+		position: sticky;
+		align-self: start;
+		top: calc(var(--gj-admin-offset, 0px) + 20px);
+		max-height: calc(100vh - var(--gj-admin-offset, 0px) - var(--cookie-banner-height, 0px) - 40px);
+		max-height: calc(100dvh - var(--gj-admin-offset, 0px) - var(--cookie-banner-height, 0px) - 40px);
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+}
+@media (max-width: 991px) {
+	#gj .blog-layout {
+		margin-top: 24px;
 	}
 }
 #gj .post-body a {
