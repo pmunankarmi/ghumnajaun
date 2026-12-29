@@ -8,6 +8,7 @@ function esc_url( $value ) { return esc_attr( $value ); }
 function get_pagenum_link( $page, $escape ) { return 'https://example.test/ne/explore/?from=Lalitpur&category=Kids&q=park&gj_page=2'; }
 function remove_query_arg( $key, $url ) { return preg_replace( '/&' . preg_quote( $key, '/' ) . '=[^&]+/', '', $url ); }
 function add_query_arg( $key, $value, $url ) { return $url . '&' . $key . '=' . $value; }
+function is_tag() { return false; }
 function is_category() { return $GLOBALS['category'] ?? false; }
 function is_tax( $terms ) { return $GLOBALS['taxonomy'] ?? false; }
 function term_description() { return $GLOBALS['description'] ?? ''; }

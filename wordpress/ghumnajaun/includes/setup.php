@@ -39,6 +39,9 @@ add_action( 'init', function () {
 
 	) );
 
+	// Native tags are shared by travel articles and destination guides.
+	register_taxonomy_for_object_type( 'post_tag', 'destination' );
+
 	foreach ( array( 'place_city' => 'Cities', 'place_type' => 'Destination types', 'outing' => 'Outing categories' ) as $key => $label ) {
 		register_taxonomy( $key, array( 'destination' ), array( 'label' => $label, 'public' => true, 'hierarchical' => true, 'show_in_rest' => true ) );
 	}
@@ -53,7 +56,7 @@ add_filter( 'pll_get_post_types', function ( $types ) {
 	return $types;
 } );
 add_filter( 'pll_get_taxonomies', function ( $types ) {
-	foreach ( array( 'place_city', 'place_type', 'outing' ) as $t ) {
+	foreach ( array( 'place_city', 'place_type', 'outing', 'post_tag' ) as $t ) {
 		$types[$t] = $t;
 	}
 

@@ -9,6 +9,7 @@ node tools/build-design-runtime.cjs
 find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
 php tools/tests/destination-sections.php
 php tools/tests/listing-pagination.php
+php tools/tests/travel-tags.php
 php tools/tests/transport-editors.php
 php tools/tests/hero-slides.php
 php tools/tests/view-count-api.php

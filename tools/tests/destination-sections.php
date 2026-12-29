@@ -51,6 +51,8 @@ function wp_get_attachment_image( $id, ...$args ) {
 function get_post_meta( $id, $key = '', $single = false ) { return ''; }
 function wp_get_attachment_caption( $id ) { return ''; }
 function wp_get_original_image_url( $id ) { return 'https://example.test/image-' . $id . '.jpg'; }
+function get_the_terms( $id, $taxonomy ) { return false; }
+function is_wp_error( $value ) { return false; }
 function get_header() {}
 function get_footer() {}
 function have_posts() { return ! $GLOBALS['loop']; }

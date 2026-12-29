@@ -24,6 +24,7 @@ while ( have_posts() ) :
 			<div class="post-body wp-content" id="gj-post-body" data-table-label="<?php esc_attr_e( 'Scrollable table', 'ghumnajaun' ); ?>"><?php echo apply_filters( 'the_content', get_the_content() ); ?></div>
 			<?php if ( ! $protected ) : ?>
 				<?php get_template_part( 'template-parts/destination/faq', null, array( 'post_type' => 'post', 'faqs' => gj_blog_faqs( $post_id ) ) ); ?>
+				<?php get_template_part( 'template-parts/content-tags', null, array( 'post_id' => $post_id ) ); ?>
 			<?php endif; ?>
 		</div>
 		<?php if ( ! $protected ) : ?>

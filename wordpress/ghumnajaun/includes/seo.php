@@ -86,7 +86,13 @@ function gj_archive_seo() {
 			);
 		}
 
-		$blog = in_array( $term->taxonomy, array( 'category', 'post_tag' ), true );
+		if ( $term->taxonomy === 'post_tag' ) {
+			return array(
+				'title' => $name . ( $ne ? ': गन्तव्य र यात्रा लेख | ' : ' Destinations & Travel Articles | ' ) . $brand,
+				'description' => $ne ? $name . 'सम्बन्धी घुम्ने ठाउँ र यात्रा लेख खोज्नुहोस्।' : 'Browse destinations and travel articles related to ' . $name . ' on Ghumna Jaun.',
+			);
+		}
+		$blog = $term->taxonomy === 'category';
 
 		return array(
 
@@ -123,12 +129,17 @@ function gj_seo_filtered_discovery() {
 add_filter( 'wp_robots', function ( $robots ) {
 	$id = gj_seo_page_id();
 
-	if ( ( $id && get_field( 'seo_noindex', $id ) ) || is_search() || is_404() || is_author() || ( is_singular() && post_password_required( $id ) ) || gj_seo_filtered_discovery() ) {
+	if ( ( $id && get_field( 'seo_noindex', $id ) ) || is_search() || is_404() || is_author() || is_tag() || ( is_singular() && post_password_required( $id ) ) || gj_seo_filtered_discovery() ) {
 		$robots['noindex'] = true;
 		unset( $robots['index'] );
 	}
 
 	return $robots;
+} );
+// New tag archives are useful for discovery but initially excluded from indexing.
+add_filter( 'wp_sitemaps_taxonomies', function ( $taxonomies ) {
+	unset( $taxonomies['post_tag'] );
+	return $taxonomies;
 } );
 // Keep intentionally hidden and password-protected content out of the core sitemap.
 add_filter( 'wp_sitemaps_posts_query_args', function ( $args ) {

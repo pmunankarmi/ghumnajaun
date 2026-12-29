@@ -268,7 +268,7 @@ function gj_listing_pagination( $page, $grid ) {
 
 /** Use the editable, language-specific WordPress term description on real archives. */
 function gj_archive_description() {
-	if ( ! is_category() && ! is_tax( array( 'outing', 'place_city', 'place_type' ) ) ) {
+	if ( ! is_category() && ! is_tag() && ! is_tax( array( 'outing', 'place_city', 'place_type' ) ) ) {
 		return;
 	}
 	$description = term_description();

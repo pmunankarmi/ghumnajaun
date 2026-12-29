@@ -3414,6 +3414,59 @@ html:lang(ne) #gj .about-lead {
 	font-style: italic;
 }
 
+/* Shared travel-topic links use the same compact chips on articles and guides. */
+#gj .travel-tags {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-block: 24px;
+}
+#gj .travel-tags-label {
+	color: var(--muted);
+	font-weight: 600;
+	font-size: 14px;
+	margin-inline-end: 4px;
+}
+#gj .travel-tags .page-link {
+	border: 1px solid var(--line);
+	min-height: 34px;
+	padding: 5px 12px;
+	border-radius: 999px;
+	font-size: 13px;
+	line-height: 1.6;
+}
+#gj .tag-index .place-row {
+	margin-top: 22px;
+}
+#gj .tag-index .navigation.pagination {
+	margin: 28px 0 0;
+	text-align: center;
+}
+#gj .tag-index .nav-links {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+}
+#gj .tag-index .nav-links .page-numbers {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 9px 12px;
+	min-height: 42px;
+	min-width: 42px;
+	color: inherit;
+	text-decoration: none;
+}
+#gj .tag-index .nav-links .current {
+	background: var(--action);
+	color: var(--action-text);
+	border-color: var(--action);
+}
+
 /* Source: wordpress.css */
 body {
 	margin: 0;
