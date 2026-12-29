@@ -3,6 +3,7 @@
 defined( 'ABSPATH' ) || exit;
 $data = gj_site_data();
 $listing = gj_destination_listing( $data );
+$page = gj_listing_page( $listing['names'] );
 ?>
 <section class="body container-xl" data-screen="results">
 	<div class="flex-heading" data-reveal="fade-up">
@@ -20,19 +21,24 @@ $listing = gj_destination_listing( $data );
 			<?php esc_html_e( 'Change starting point', 'ghumnajaun' ); ?>
 		</button>
 	</div>
+	<?php gj_archive_description(); ?>
 	<div aria-label="Filter outings" class="chips" id="gj-filters">
 		<?php echo gj_outing_filters_html(); ?>
 	</div>
 	<p aria-live="polite" data-reveal="fade-up" id="gj-count">
-		<?php printf( esc_html__( '%d places', 'ghumnajaun' ), count( $listing['names'] ) ); ?>
+		<?php echo esc_html( gj_display_label( $page['total'] . ( $page['total'] === 1 ? ' place' : ' places' ) ) ); ?>
 	</p>
 	<p class="distance-note" id="gj-distance-note"><?php esc_html_e( 'Nearest first by approximate straight-line distance. Kathmandu Valley uses central Kathmandu.', 'ghumnajaun' ); ?></p>
 	<div
 		class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 place-row"
 		id="gj-list"
 	>
-		<?php get_template_part( 'template-parts/cards/destinations', null, array( 'names' => $listing['names'], 'data' => $data, 'distances' => $listing['distances'] ) ); ?>
+		<?php get_template_part( 'template-parts/cards/destinations', null, array( 'names' => $page['items'], 'data' => $data, 'distances' => $listing['distances'] ) ); ?>
+		<?php if ( ! $page['total'] ) : ?>
+			<p><?php echo esc_html( gj_query_text( 'q' ) ? __( 'No places match your search. Try a different name, area or activity.', 'ghumnajaun' ) : __( 'No places match this filter.', 'ghumnajaun' ) ); ?></p>
+		<?php endif; ?>
 	</div>
+	<?php gj_listing_pagination( $page, 'gj-list' ); ?>
 </section>
 
 <dialog

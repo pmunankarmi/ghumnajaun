@@ -72,14 +72,22 @@ function gj_query_text( $key ) {
 
 /** Build the initial archive using the same content as the interactive filters. */
 function gj_destination_listing( $data ) {
-	$names = $data['archivePlaces'] ?? array_column( $data['places'], 0 );
+	$all_names = array_column( $data['places'], 0 );
+	$names = $data['archivePlaces'] ?? $all_names;
 	$city = $data['city'] ?? gj_query_text( 'city' );
 	$category = $data['category'] ?? gj_query_text( 'category' );
-	$search = gj_query_text( 'q' );
+	$search = mb_substr( gj_query_text( 'q' ), 0, 100 );
 
 	if ( isset( $data['citySightseeing'][$city] ) ) {
 		$names = $data['citySightseeing'][$city];
+	} else {
+		$city = '';
 	}
+	if ( ! in_array( $category, array( 'Family', 'Couple', 'Friends', 'Group', 'Honeysun', 'Honeymoon', 'Dharmik', 'Picnic Spot', 'Kids', 'Scenic dining' ), true ) ) {
+		$category = '';
+	}
+	// Keep the previous browser result order and exclude entries without guide links.
+	$names = array_values( array_filter( $all_names, static fn ( $name ) => in_array( $name, $names, true ) && ! empty( $data['urls'][$name] ) ) );
 
 	if ( $category && $category !== 'All' ) {
 		$allowed = array();
@@ -92,7 +100,7 @@ function gj_destination_listing( $data ) {
 		$names = $allowed;
 	}
 
-	if ( $search ) {
+	if ( $search !== '' ) {
 		$terms = preg_split( '/\s+/u', gj_normalize_search( $search ), -1, PREG_SPLIT_NO_EMPTY );
 		$matches = array();
 
@@ -108,7 +116,7 @@ function gj_destination_listing( $data ) {
 				}
 			}
 			$index = gj_normalize_search( implode( ' ', array_merge( $labels, gj_is_nepali() ? array_map( 'gj_translate_label', $labels ) : array() ) ) );
-			$found = true;
+			$found = ! empty( $terms );
 
 			foreach ( $terms as $term ) {
 				if ( mb_strpos( $index, $term ) === false ) {
@@ -199,4 +207,72 @@ function gj_distance_km( $origin, $point ) {
 	$chord = sin( $latitude / 2 ) ** 2 + cos( deg2rad( $origin[0] ) ) * cos( deg2rad( $point[0] ) ) * sin( $longitude / 2 ) ** 2;
 
 	return 6371 * 2 * asin( sqrt( min( 1, $chord ) ) );
+}
+
+/** Trim only WordPress's automatic bracketed excerpt marker, not authored text. */
+function gj_article_card_excerpt( $excerpt ) {
+	return preg_replace( '/\s*\[(?:&hellip;|&#8230;|&#x2026;|…|\.{3})\]\s*$/u', '', $excerpt );
+}
+
+/** Both archives use the same page size; preserve the full result count and filters. */
+function gj_listing_page( $items, $requested = null ) {
+	$size = 12;
+	$total = count( $items );
+	$pages = max( 1, (int) ceil( $total / $size ) );
+	if ( $requested === null ) {
+		$requested = gj_query_text( 'gj_page' ) ?: get_query_var( 'paged', 1 );
+	}
+	$current = max( 1, min( $pages, (int) $requested ) );
+	return array(
+		'items' => array_slice( $items, ( $current - 1 ) * $size, $size ),
+		'current' => $current,
+		'pages' => $pages,
+		'total' => $total,
+	);
+}
+
+/** Native links work without JavaScript and retain the current language and filters. */
+function gj_listing_pagination( $page, $grid ) {
+	if ( $page['pages'] < 2 ) {
+		return;
+	}
+	$ne = gj_is_nepali();
+	$base = remove_query_arg( 'gj_page', get_pagenum_link( 1, false ) );
+	$url = static fn ( $number ) => $number === 1 ? $base : add_query_arg( 'gj_page', $number, $base );
+	$current = $page['current'];
+	$last = $page['pages'];
+	$numbers = array_unique( array_merge( array( 1, $last ), range( max( 1, $current - 2 ), min( $last, $current + 2 ) ) ) );
+	sort( $numbers );
+	echo '<div data-listing-pagination="' . esc_attr( $grid ) . '" data-current-page="' . esc_attr( $current ) . '">';
+	echo '<nav class="listing-pagination" aria-label="' . esc_attr( $ne ? 'पृष्ठहरू' : 'Pagination' ) . '">';
+	if ( $current > 1 ) {
+		echo '<a class="page-link" rel="prev" href="' . esc_url( $url( $current - 1 ) ) . '">' . esc_html( $ne ? '← अघिल्लो' : '← Previous' ) . '</a>';
+	}
+	$previous = 0;
+	foreach ( $numbers as $number ) {
+		if ( $previous && $number > $previous + 1 ) {
+			echo '<span aria-hidden="true">…</span>';
+		}
+		if ( $number === $current ) {
+			echo '<span class="page-link" aria-current="page">' . esc_html( $number ) . '</span>';
+		} else {
+			echo '<a class="page-link" href="' . esc_url( $url( $number ) ) . '">' . esc_html( $number ) . '</a>';
+		}
+		$previous = $number;
+	}
+	if ( $current < $last ) {
+		echo '<a class="page-link" data-listing-next rel="next" href="' . esc_url( $url( $current + 1 ) ) . '">' . esc_html( $ne ? 'पछिल्लो →' : 'Next →' ) . '</a>';
+	}
+	echo '</nav><p class="listing-status" role="status" data-listing-status data-loading="' . esc_attr( $ne ? 'थप सामग्री लोड हुँदैछ…' : 'Loading more…' ) . '" data-error="' . esc_attr( $ne ? 'लोड भएन। अर्को पृष्ठ खोल्नुहोस्।' : 'Could not load more. Use the next page link.' ) . '" hidden></p></div>';
+}
+
+/** Use the editable, language-specific WordPress term description on real archives. */
+function gj_archive_description() {
+	if ( ! is_category() && ! is_tax( array( 'outing', 'place_city', 'place_type' ) ) ) {
+		return;
+	}
+	$description = term_description();
+	if ( trim( wp_strip_all_tags( $description ) ) !== '' ) {
+		echo '<div class="archive-description">' . wp_kses_post( $description ) . '</div>';
+	}
 }

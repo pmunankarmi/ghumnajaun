@@ -4,7 +4,7 @@ defined( 'ABSPATH' ) || exit;
 
 $data = $args['data'] ?? gj_site_data();
 $limit = (int) ( $args['limit'] ?? 0 );
-$posts = $limit ? array_slice( $data['blogPosts'], 0, $limit ) : $data['blogPosts'];
+$posts = $args['posts'] ?? ( $limit ? array_slice( $data['blogPosts'], 0, $limit ) : $data['blogPosts'] );
 
 foreach ( $posts as $post ) :
 
@@ -21,7 +21,7 @@ foreach ( $posts as $post ) :
 		<span class="info">
 			<span class="meta"><?php echo esc_html( wp_strip_all_tags( $post['category'] ) ); ?></span>
 			<strong><?php echo esc_html( get_the_title( $post_id ) ); ?></strong>
-			<span><?php echo esc_html( get_the_excerpt( $post_id ) ); ?></span>
+			<span><?php echo esc_html( gj_article_card_excerpt( get_the_excerpt( $post_id ) ) ); ?></span>
 			<span class="meta"><?php esc_html_e( 'Read guide', 'ghumnajaun' ); ?> ↗</span>
 		</span>
 	</a>

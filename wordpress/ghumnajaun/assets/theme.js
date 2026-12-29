@@ -354,27 +354,6 @@
 			})
 			.join('');
 	function results() {
-		const origin = origins[startingFrom];
-		const distances = Object.fromEntries(
-			places.map(([name]) => {
-				const picnicPoint =
-					filter === picnicCategory
-						? destinationGuides[name]?.picnicPoint
-						: null;
-				return [name, distanceFrom(origin, picnicPoint || placePoints[name])];
-			}),
-		);
-		const archiveEntries = window.GJ.archivePlaces
-			? places.filter((entry) => window.GJ.archivePlaces.includes(entry[0]))
-			: places;
-		const entries = (city ? cityPlaces(city) : archiveEntries).filter(
-			([, type, tags]) =>
-				filter === 'All' || filter === type || tags.split('|').includes(filter),
-		);
-		const matches = searchQuery
-			? matchingPlaces(entries, searchQuery)
-			: entries;
-		if (!city) matches.sort((a, b) => distances[a[0]] - distances[b[0]]);
 		let title = window.GJ.resultsTitle || 'Explore nearby';
 		if (searchQuery) title = 'Search results for “' + searchQuery + '”';
 		else if (city) title = 'Sightseeing in ' + city;
@@ -412,11 +391,10 @@
 			if (originSelect.value === 'Kathmandu Valley')
 				url.searchParams.delete('from');
 			else url.searchParams.set('from', originSelect.value);
+			url.searchParams.delete('gj_page');
 			url.hash = '';
 			window.location.assign(url.href);
 		});
-		find('count').textContent =
-			matches.length + (matches.length === 1 ? ' place' : ' places');
 		const filters = ['All', ...categories, 'Scenic dining'].filter(
 			(label) =>
 				!city ||
@@ -426,12 +404,7 @@
 				),
 		);
 		find('filters').innerHTML = chips(filters, filter);
-		const emptyMessage = searchQuery
-			? 'No places match your search. Try a different name, area or activity.'
-			: 'No places match this filter.';
-		find('list').innerHTML = matches.length
-			? cards(matches, city ? null : distances)
-			: '<p>' + emptyMessage + '</p>';
+		// The paginated native grid is authoritative; keep its count, order and links.
 	}
 	function mapSearch(query) {
 		return (
@@ -1563,5 +1536,85 @@
 	if (root.querySelector('#gj-featured')) window.setInterval(() => {
 		if (document.visibilityState === 'visible') refreshDestinationViews();
 	}, 60 * 1000);
+
+    // Follow ordinary pagination links; the server renders each batch in its current language.
+    function initListingScroll() {
+        if (!('IntersectionObserver' in window) || !('DOMParser' in window)) return;
+        let pager = root.querySelector('[data-listing-pagination]');
+        if (!pager) return;
+        const grid = document.getElementById(pager.dataset.listingPagination);
+        if (!grid) return;
+        let loading = false;
+        const cardKey = (card) => {
+            const link = card.querySelector('a[href]');
+            return link?.dataset.place || link?.href;
+        };
+        const keys = new Set([...grid.children].map(cardKey).filter(Boolean));
+        const observer = new IntersectionObserver((entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) loadNext();
+        }, { rootMargin: '0px 0px 240px 0px' });
+
+        function watchNext() {
+            if (pager.querySelector('[data-listing-next]')) observer.observe(pager);
+        }
+
+        async function loadNext() {
+            const next = pager.querySelector('[data-listing-next]');
+            if (loading || !next || pager.contains(document.activeElement)) return;
+            const url = new URL(next.href, window.location.href);
+            if (url.origin !== window.location.origin) return;
+            loading = true;
+            observer.unobserve(pager);
+            const status = pager.querySelector('[data-listing-status]');
+            if (status) {
+                status.hidden = false;
+                status.textContent = status.dataset.loading;
+            }
+            grid.setAttribute('aria-busy', 'true');
+            try {
+                const response = await fetch(url.href, { credentials: 'same-origin' });
+                if (!response.ok || new URL(response.url || url.href).origin !== url.origin) throw new Error('Page unavailable');
+                const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+                const nextGrid = doc.getElementById(grid.id);
+                const nextPager = doc.querySelector('[data-listing-pagination="' + grid.id + '"]');
+                if (!nextGrid || !nextPager || Number(nextPager.dataset.currentPage) !== Number(pager.dataset.currentPage) + 1) {
+                    throw new Error('Invalid next page');
+                }
+                // Never steal focus from a visitor using the pagination links.
+                if (pager.contains(document.activeElement)) {
+                    if (status) status.hidden = true;
+                    return;
+                }
+                const fragment = document.createDocumentFragment();
+                for (const card of nextGrid.children) {
+                    if (!card.classList.contains('col')) continue;
+                    // Resolve relative links against the requested page, not the inert document.
+                    const link = card.querySelector('a[href]');
+                    const key = link?.dataset.place || (link ? new URL(link.getAttribute('href'), url.href).href : '');
+                    if (!key || keys.has(key)) continue;
+                    keys.add(key);
+                    fragment.append(document.importNode(card, true));
+                }
+                grid.append(fragment);
+                const replacement = document.importNode(nextPager, true);
+                pager.replaceWith(replacement);
+                pager = replacement;
+                updateLinks();
+                refreshDestinationViews();
+                watchNext();
+            } catch {
+                // Leave normal links usable; a failed network request must not retry endlessly.
+                if (status) {
+                    status.hidden = false;
+                    status.textContent = status.dataset.error;
+                }
+            } finally {
+                loading = false;
+                grid.removeAttribute('aria-busy');
+            }
+        }
+        watchNext();
+    }
+    initListingScroll();
 
 })();

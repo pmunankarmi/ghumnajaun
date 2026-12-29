@@ -8,6 +8,7 @@ bash tools/check-publish-state.sh FETCH_HEAD
 node tools/build-design-runtime.cjs
 find wordpress/ghumnajaun -name '*.php' -print0 | xargs -0 -n1 php -l
 php tools/tests/destination-sections.php
+php tools/tests/listing-pagination.php
 php tools/tests/transport-editors.php
 php tools/tests/hero-slides.php
 php tools/tests/view-count-api.php
@@ -27,6 +28,7 @@ node tools/tests/homepage-ranking.cjs
 node tools/tests/destination-visits.cjs
 node tools/tests/hero-captions.cjs
 node tools/tests/theme-contract.cjs
+node tools/tests/listing-scroll.cjs
 node tools/tests/publish-state.cjs
 # Reject generated files that differ from the reviewed commit.
 bash tools/check-publish-state.sh FETCH_HEAD
