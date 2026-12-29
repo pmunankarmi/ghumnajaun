@@ -1,4 +1,11 @@
 (() => {
+	// Keep every sidebar link reachable via normal page scrolling, even when rankings change.
+	const sidebar = document.querySelector('#gj .blog-sidebar');
+	if (sidebar) {
+		const updateSidebarHeight = () => sidebar.style.setProperty('--gj-blog-sidebar-height', `${sidebar.offsetHeight}px`);
+		updateSidebarHeight();
+		if ('ResizeObserver' in window) new window.ResizeObserver(updateSidebarHeight).observe(sidebar);
+	}
 	// Preserve native table semantics and editor content; only add a scrolling wrapper.
 	const body = document.querySelector('#gj-post-body');
 	if (body) {
