@@ -1,4 +1,23 @@
 (() => {
+	// Preserve native table semantics and editor content; only add a scrolling wrapper.
+	const body = document.querySelector('#gj-post-body');
+	if (body) {
+		for (const table of body.querySelectorAll('table')) {
+			if (table.parentElement.closest('table')) continue; // Nested cells stay within the outer scroll region.
+			let wrapper = table.parentElement;
+			if (!wrapper.matches('.blog-table-scroll, .wp-block-table, [role="region"]')) {
+				wrapper = document.createElement('div');
+				table.before(wrapper);
+				wrapper.append(table);
+			}
+			wrapper.classList.add('blog-table-scroll');
+			if (!wrapper.hasAttribute('role')) wrapper.setAttribute('role', 'region');
+			if (!wrapper.hasAttribute('aria-label') && !wrapper.hasAttribute('aria-labelledby')) {
+				wrapper.setAttribute('aria-label', table.caption?.textContent.trim() || body.dataset.tableLabel || 'Scrollable table');
+			}
+			if (!wrapper.hasAttribute('tabindex')) wrapper.tabIndex = 0;
+		}
+	}
 	const article = document.querySelector('[data-blog-views-url]');
 	if (!article) return;
 	const meta = article.querySelector('[data-blog-view-meta]');

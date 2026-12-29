@@ -75,7 +75,7 @@ function gj_publisher_byline() {
 	}
 
 	$count = gj_blog_view_count( get_the_ID() );
-	echo '<p class="post-byline"><span class="post-author">' . esc_html( get_the_author() ) . '</span> · <time datetime="' . esc_attr( get_the_date( 'c' ) ) . '">' . esc_html( get_the_date( 'j F Y' ) ) . '</time><span data-blog-view-meta' . ( $count ? '' : ' hidden' ) . '> · <span data-blog-view-label>' . esc_html( gj_blog_view_label( $count ) ) . '</span></span></p>';
+	echo '<p class="post-byline">' . esc_html__( 'Posted on', 'ghumnajaun' ) . ' <time datetime="' . esc_attr( get_the_date( 'c' ) ) . '">' . esc_html( get_the_date( 'j F Y' ) ) . '</time><span data-blog-view-meta' . ( $count ? '' : ' hidden' ) . '> · <span data-blog-view-label>' . esc_html( gj_blog_view_label( $count ) ) . '</span></span></p>';
 }
 
 // These fields remain ordinary ACF Pro media fields; no external permission is inferred.

@@ -2310,6 +2310,9 @@ msgstr "बालाजु बाइसधारा पार्कको पो
 msgid "Popular destinations"
 msgstr "लोकप्रिय गन्तव्यहरू"
 
+msgid "Posted on"
+msgstr "प्रकाशित मिति:"
+
 msgid "Pottery Square in Bhaktapur"
 msgstr "भक्तपुरको कुम्हाले टोल"
 
@@ -2516,6 +2519,9 @@ msgstr "विज्ञान केन्द्र"
 
 msgid "Science centre · Chobhar"
 msgstr "विज्ञान केन्द्र · चोभार"
+
+msgid "Scrollable table"
+msgstr "स्क्रोल गर्न मिल्ने तालिका"
 
 msgid "Search"
 msgstr "खोज्नुहोस्"
