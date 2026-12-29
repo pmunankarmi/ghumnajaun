@@ -1,0 +1,176 @@
+name: Build Ghumna Jaun Android test APK
+
+on:
+  push:
+    branches: [codex/mobile-app]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghumnajaun-android-test
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.50.1'
+  FLUTTER_REVISION: ae9b586f34a8443573f82ef57c3bf914a908cbf7
+  ANDROID_BUILD_TOOLS: '36.0.0'
+  CI: 'true'
+  FLUTTER_SUPPRESS_ANALYTICS: 'true'
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/codex/mobile-app'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Checkout app source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install the pinned Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          test "$(git -C "$RUNNER_TEMP/flutter" rev-parse HEAD)" = "$FLUTTER_REVISION"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/flutter/bin/flutter" --version
+          "$RUNNER_TEMP/flutter/bin/flutter" precache --android
+
+      - name: Prepare Android SDK and Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          # Allow yes to receive SIGPIPE when sdkmanager closes stdin, but
+          # still fail on an SDK manager error.
+          set +o pipefail
+          yes | "$SDK_MANAGER" --licenses > /dev/null
+          set -o pipefail
+          "$SDK_MANAGER" "platforms;android-35" "platforms;android-36" "build-tools;$ANDROID_BUILD_TOOLS" "ndk;28.2.13676358" "cmake;3.22.1"
+          mkdir -p "$HOME/.gradle"
+          printf '%s\n' 'org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=2G -XX:ReservedCodeCacheSize=512m' 'org.gradle.workers.max=2' 'org.gradle.vfs.watch=false' >> "$HOME/.gradle/gradle.properties"
+          # Flutter actually supplies these generated wrapper files. The
+          # repo intentionally ignores them; preserve its Gradle version.
+          WRAPPER="$RUNNER_TEMP/flutter/bin/cache/artifacts/gradle_wrapper"
+          test -s "$WRAPPER/gradlew"
+          test -s "$WRAPPER/gradle/wrapper/gradle-wrapper.jar"
+          install -m 755 "$WRAPPER/gradlew" mobile/android/gradlew
+          install -m 644 "$WRAPPER/gradle/wrapper/gradle-wrapper.jar" mobile/android/gradle/wrapper/gradle-wrapper.jar
+          printf 'sdk.dir=%s\nflutter.sdk=%s\n' "$ANDROID_HOME" "$RUNNER_TEMP/flutter" > mobile/android/local.properties
+
+      - name: Resolve locked dependencies
+        working-directory: mobile
+        run: flutter pub get --enforce-lockfile
+
+      - name: Analyze and test
+        working-directory: mobile
+        run: |
+          flutter analyze --no-pub --no-fatal-infos lib test
+          flutter test --no-pub
+
+      - name: Build Android APK
+        working-directory: mobile
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Reserve a monotonic version-code range for CI test builds so
+          # every new workflow run updates the locally installed v0.7.2+12.
+          VERSION_NAME="$(sed -nE 's/^version:[[:space:]]*([^+[:space:]]+)\+[0-9]+[[:space:]]*$/\1/p' pubspec.yaml)"
+          test -n "$VERSION_NAME"
+          VERSION_CODE=$((10000 + GITHUB_RUN_NUMBER))
+          printf 'GJ_VERSION_NAME=%s\nGJ_VERSION_CODE=%s\n' "$VERSION_NAME" "$VERSION_CODE" >> "$GITHUB_ENV"
+          flutter build apk --debug --no-pub --target lib/main.dart --target-platform android-arm,android-arm64 --build-name "$VERSION_NAME" --build-number "$VERSION_CODE"
+
+      - name: Sign with the existing Android testing key and verify
+        shell: bash
+        env:
+          TEST_KEYSTORE_BASE64: ${{ secrets.GJ_ANDROID_TEST_KEYSTORE_BASE64 }}
+          # Certificate fingerprint only (public, extracted from the
+          # app the user previously installed). No signing key in Git.
+          EXPECTED_CERT_SHA256: c2886865028cb1507555357f3c5113999db91e428434761a246f8b71b60db792
+        run: |
+          set -euo pipefail
+          test -n "$TEST_KEYSTORE_BASE64" || { echo 'Missing Android test signing secret'; exit 1; }
+          umask 077
+          key="$(mktemp "$RUNNER_TEMP/gj-test-keystore.XXXXXX")"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$TEST_KEYSTORE_BASE64" | base64 --decode > "$key"
+          unset TEST_KEYSTORE_BASE64
+          TOOLS="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+          mkdir -p dist/android
+          # Re-sign the already-aligned Flutter-generated APK. The existing
+          # debug key has the standard Android test alias/password.
+          "$TOOLS/apksigner" sign --v4-signing-enabled false --ks "$key" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out dist/android/Ghumnajaun-test.apk mobile/build/app/outputs/flutter-apk/app-debug.apk
+          "$TOOLS/apksigner" verify --verbose dist/android/Ghumnajaun-test.apk
+          cert="$("$TOOLS/apksigner" verify --print-certs dist/android/Ghumnajaun-test.apk | awk -F ': ' '/certificate SHA-256 digest/{print $2; exit}')"
+          test "$cert" = "$EXPECTED_CERT_SHA256" || { echo 'Signing certificate does not match the installed app'; exit 1; }
+          "$TOOLS/aapt" dump badging dist/android/Ghumnajaun-test.apk > "$RUNNER_TEMP/gj-apk-badging.txt"
+          grep -F "name='com.ghumnajaun.app' versionCode='$GJ_VERSION_CODE' versionName='$GJ_VERSION_NAME'" "$RUNNER_TEMP/gj-apk-badging.txt"
+          (
+            cd dist/android
+            sha256sum Ghumnajaun-test.apk > Ghumnajaun-test.apk.sha256
+            printf 'Ghumna Jaun %s (%s)\nCommit: %s\nTest build only; not a Play Store release.\n' "$GJ_VERSION_NAME" "$GJ_VERSION_CODE" "$GITHUB_SHA" > version.txt
+          )
+          cat dist/android/version.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save the installable APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Ghumnajaun-Android-test
+          path: dist/android/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0
+
+  publish-test:
+    # A public direct APK link is optional. Leave the repository variable
+    # unset unless the owner explicitly chooses public test downloads.
+    if: vars.GJ_PUBLISH_ANDROID_TEST == 'true' && github.ref == 'refs/heads/codex/mobile-app'
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Download verified APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: Ghumnajaun-Android-test
+          path: dist/android
+
+      - name: Publish rolling Android test prerelease
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Never publish stale builds or replace the WordPress theme release.
+          head="$(gh api "repos/$GH_REPO/git/ref/heads/codex/mobile-app" --jq '.object.sha')"
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo 'A newer mobile commit exists; skipping this older public APK.'
+            exit 0
+          fi
+          tag=android-test
+          if gh release view "$tag" --json isPrerelease,isDraft --jq '.isPrerelease and (.isDraft | not)' > "$RUNNER_TEMP/gj-release-check"; then
+            test "$(cat "$RUNNER_TEMP/gj-release-check")" = true
+            gh release upload "$tag" dist/android/Ghumnajaun-test.apk dist/android/Ghumnajaun-test.apk.sha256 dist/android/version.txt --clobber
+            gh release edit "$tag" --title 'Ghumna Jaun Android test (rolling)' --notes-file dist/android/version.txt --prerelease --latest=false
+          else
+            # The dedicated rolling tag is distinct from all theme release tags.
+            gh release create "$tag" dist/android/Ghumnajaun-test.apk dist/android/Ghumnajaun-test.apk.sha256 dist/android/version.txt --target "$GITHUB_SHA" --title 'Ghumna Jaun Android test (rolling)' --notes-file dist/android/version.txt --prerelease --latest=false
+          fi
+          echo '[Download the current Android test APK](https://github.com/'"$GH_REPO"'/releases/download/android-test/Ghumnajaun-test.apk)' >> "$GITHUB_STEP_SUMMARY"

@@ -254,3 +254,37 @@ More now slides up from the bottom over the previous tab, and slides down
 when dismissed with Back or another navigation destination. The green
 navigation bar stays stationary and the underlying scroll/search state is
 retained. Horizontal transitions remain for destination detail pages.
+
+## Automatic Android test builds (GitHub Actions)
+
+Changes under `mobile/` pushed to the `codex/mobile-app` branch automatically
+run the Flutter checks and build an Android test APK using Flutter 3.50.1.
+No manual local APK build/upload is required. The separate WordPress theme
+release workflow and its update channel are unchanged.
+
+1. Open the repository's [Actions runs](https://github.com/pmunankarmi/ghumnajaun/actions/workflows/android-test.yml).
+2. Select the newest successful **Build Ghumna Jaun Android test APK** run.
+3. Download the **Ghumnajaun-Android-test** artifact, extract the ZIP, and
+   open `Ghumnajaun-test.apk` on the phone. Android asks you to approve installation.
+4. The APK has the existing application ID and verified test signing certificate.
+   The CI build number is `10000 + github.run_number`; subsequent local test
+   builds must use an equal or higher `--build-number` if installed over a CI build.
+   CI build numbers are not production Play Store version numbers.
+
+The GitHub Actions secret `GJ_ANDROID_TEST_KEYSTORE_BASE64` contains only the
+existing Android **testing** keystore, not a production upload/signing key.
+The workflow uses it only after compilation and verifies the APK certificate
+fingerprint against the original installed version. Keep
+`android/ghumnajaun-test.keystore` locally and backed up securely; it is ignored
+by Git. Never commit or share that file, or put a production key into the
+test workflow.
+
+If the owner chooses public APK distribution, the repository variable
+`GJ_PUBLISH_ANDROID_TEST=true` additionally publishes a separate rolling
+Android prerelease and direct APK URL, without marking it as the latest
+WordPress theme release. If unset, the APK is only distributed as a
+GitHub Actions artifact (sign-in and ZIP extraction are required; artifacts
+expire after 30 days). Neither method silently installs updates on Android.
+
+The automated store upload and production signing flow are intentionally
+not configured until Google Play Console internal testing is ready.
