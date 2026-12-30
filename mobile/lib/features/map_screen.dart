@@ -70,6 +70,7 @@ class DestinationMapScreen extends ConsumerStatefulWidget {
 class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
   final _controller = MapController();
   final _search = TextEditingController();
+  final _searchFocus = FocusNode(debugLabel: 'Map search');
   late Future<List<Destination>> _request;
   LatLng? _location;
   int? _selected;
@@ -94,6 +95,7 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -181,7 +183,13 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                           const SizedBox(height: AppSpacing.block),
                         ],
                         TextField(
+                          // Keep the same editable element and focus when the
+                          // platform IME shrinks this layout and hides its heading.
+                          key: const ValueKey('map-search-field'),
                           controller: _search,
+                          focusNode: _searchFocus,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _searchFocus.unfocus(),
                           onChanged: (_) => setState(() => _selected = null),
                           decoration: InputDecoration(
                               hintText: t('Search places', 'ठाउँ खोज्नुहोस्'),
@@ -460,7 +468,7 @@ class _MapTilesState extends State<_MapTiles> {
       headers: kIsWeb
           ? {}
           : {
-              'User-Agent': 'GhumnaJaun/0.8.5 (https://ghumnajaun.com/contact/)'
+              'User-Agent': 'GhumnaJaun/0.8.6 (https://ghumnajaun.com/contact/)'
             },
       silenceExceptions: true);
   @override

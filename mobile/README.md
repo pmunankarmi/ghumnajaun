@@ -342,3 +342,8 @@ not configured until Google Play Console internal testing is ready.
   content carousels retain their own scrolling gestures.
 - Destination and blog detail pages expose Facebook, WhatsApp, Copy link
   and the native share sheet using the published website URL.
+
+### 0.8.6
+- Keep the Map search field and its Android keyboard connection alive when
+  the viewport resizes on keyboard opening. Search still filters the live
+  map and results, and retains its query when the keyboard closes.

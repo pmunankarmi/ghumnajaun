@@ -506,6 +506,60 @@ void main() {
     await swipe(-110, 0);
   });
 
+  testWidgets('Map search keeps its input connection when keyboard opens',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_SampleApi()),
+        mapTilesProvider.overrideWithValue(false),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    final nav = find.byType(NavigationBar);
+    await tester.tap(find.descendant(of: nav, matching: find.text('Map')));
+    await tester.pumpAndSettle();
+
+    final field = find.descendant(
+        of: find.byType(DestinationMapScreen),
+        matching: find.byType(TextField));
+    final editable =
+        find.descendant(of: field, matching: find.byType(EditableText));
+    await tester.tap(field);
+    await tester.pump();
+    final originalState = tester.state<EditableTextState>(editable);
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+
+    // A real Android keyboard changes viewInsets after input has gained focus.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 380);
+    await tester.pumpAndSettle();
+    expect(find.text('Find places on the map'), findsNothing);
+    expect(tester.state<EditableTextState>(editable), same(originalState));
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+    expect(tester.testTextInput.isVisible, isTrue);
+    // Use the open connection; do not re-focus via tester.enterText.
+    tester.testTextInput.enterText('Another');
+    await tester.pumpAndSettle();
+    expect(find.text('Another place'), findsOneWidget);
+    expect(find.text('Example place'), findsNothing);
+    expect(tester.widget<EditableText>(editable).focusNode.hasFocus, isTrue);
+
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+    expect(tester.state<EditableTextState>(editable), same(originalState));
+    expect(tester.widget<EditableText>(editable).controller.text, 'Another');
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'page swipes navigate while map gestures and scrolling stay local',
       (tester) async {
