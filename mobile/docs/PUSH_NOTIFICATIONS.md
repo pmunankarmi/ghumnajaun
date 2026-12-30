@@ -59,28 +59,48 @@ Official setup:
   configured. Foreground updates show an in-app banner; Android handles
   background alerts. Payloads route by type and ID, never an arbitrary URL.
 - `wordpress/ghumnajaun-push/ghumnajaun-push.php` is the standalone,
-  **not deployed or enabled** publishing plugin. The PHP smoke test can be
+  **deployed with automatic broadcasts disabled** publishing plugin. The PHP smoke test can be
   run with `php wordpress/ghumnajaun-push/test-publication.php`.
 
-### Remaining: server setup and device testing
+### Production server status (31 December 2026)
+
+The standalone WordPress plugin is installed and active on ghumnajaun.com;
+`GJ_PUSH_ENABLED` is explicitly **false**. The dedicated service account is
+granted the custom role `GhumnaJaunFcmSender` with only
+`cloudmessaging.messages.create`.
+
+An RSA private key was generated directly on the hosting server. Only its
+public X.509 certificate was registered with Google Cloud. Its fingerprint
+was verified before upload; the key and certificate matched before the
+server-only credential JSON was assembled. The credential is in a private
+directory outside all verified document roots, with directory mode 0700
+and file mode 0600. The redundant temporary PEM private key was removed
+after verifying the JSON retained an identical key. No private key was
+downloaded, copied to GitHub, or embedded in the app.
+
+Google Cloud reports the uploaded certificate expires 31 December 2027.
+Rotate it before that date, again generating the private key on the
+server; remove the previous Cloud key only after its replacement validates.
+
+Completed checks:
+- Plugin source matched the checked-in commit's SHA-256 and passed server PHP lint.
+- WordPress config was backed up outside the web root and passed PHP lint.
+- Sender obtained a Firebase OAuth access token.
+- Firebase HTTP v1 returned 200 for validation-only destination and
+  article payloads in both languages. No notifications were delivered.
+- WP-Cron spawning works; the public homepage returned HTTP 200.
+
+### Remaining: Android device testing and enabling broadcasts
 
 1. Install the newly built Android test APK using the same signing identity.
 2. Turn on More > Preferences > Push notifications, grant Android permission,
    and verify test delivery/tap behavior in foreground, background, terminated
-   state, and after a language change and opt-out.
-3. Create a dedicated Google Cloud service account with only permission to
-   send FCM messages for this project (for example a narrowly scoped custom
-   IAM role with `cloudmessaging.messages.create` if supported). Do not use
-   the default broad Firebase Admin service account. Store the private key
-   outside the web root with restrictive permissions; never paste it in chat,
-   copy it into Flutter, or commit it to GitHub.
-4. Install only the plugin PHP file in WordPress. Configure its absolute
-   credential path in private server configuration, not tracked source:
-   `GJ_FCM_CREDENTIALS_FILE`. Keep `GJ_PUSH_ENABLED` false or undefined.
-5. Test server authentication and FCM delivery to a controlled test recipient
-   before setting `GJ_PUSH_ENABLED` to boolean true. Review the site privacy
-   policy before production. Verify that WordPress Cron is running reliably.
-6. Publication states are stored as non-autoloaded options
+   state, and after a language change and opt-out. Use an explicitly authorized
+   test recipient or test audience. Do not silently send to all subscribers.
+3. Review the site's privacy policy before production. Enable real broadcasts
+   only after a successful real-device test and owner approval by setting
+   `GJ_PUSH_ENABLED` to boolean true in the live server configuration.
+4. Publication states are stored as non-autoloaded options
    `gj_push_publication_<post_id>`. Errors are recorded without secrets;
    inspect them from trusted server tooling. The activation date prevents
    a backlog send, and edits of already published items do not send. If an

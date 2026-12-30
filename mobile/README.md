@@ -352,6 +352,6 @@ not configured until Google Play Console internal testing is ready.
 - Firebase Cloud Messaging Android client integration, opt-in permission and
   language-specific topics; content notifications open the relevant guide or blog.
 - Protected CI Firebase configuration, automatic test APK signing unchanged.
-- Standalone WordPress publishing integration prepared but disabled pending
-  sender credential setup and real-device verification. See
+- Standalone WordPress publishing integration deployed and Firebase validation
+  successful; automatic broadcasts remain disabled pending real-device verification. See
   [push notification setup](docs/PUSH_NOTIFICATIONS.md).
