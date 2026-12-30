@@ -81,6 +81,31 @@ jobs:
           flutter analyze --no-pub --no-fatal-infos lib test
           flutter test --no-pub
 
+      - name: Configure Firebase Android client
+        shell: bash
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.GJ_FIREBASE_ANDROID_CONFIG }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PYTHON'
+          import json, os, pathlib
+          raw = os.environ.get("FIREBASE_ANDROID_CONFIG", "")
+          if not raw:
+              raise SystemExit("Missing GJ_FIREBASE_ANDROID_CONFIG; refusing to publish a notification-disabled APK")
+          cfg = json.loads(raw)
+          if cfg.get("project_info", {}).get("project_id") != "ghumna-jaun":
+              raise SystemExit("Firebase project does not match")
+          if not any(
+              client.get("client_info", {}).get("android_client_info", {}).get("package_name") == "com.ghumnajaun.app"
+              and client.get("client_info", {}).get("mobilesdk_app_id") == "1:295728084300:android:a5c216acf1614762b04be9"
+              for client in cfg.get("client", [])
+          ):
+              raise SystemExit("Firebase Android registration does not match")
+          pathlib.Path("mobile/android/app/google-services.json").write_text(raw)
+          print("Firebase Android client verified")
+          PYTHON
+
       - name: Build Android APK
         working-directory: mobile
         shell: bash

@@ -6,6 +6,7 @@ import '../core/preferences.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'blog.dart';
+import '../services/push_notifications.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key, required this.lang, required this.onExplore});
@@ -71,6 +72,7 @@ class MoreScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(preferencesProvider);
+    final push = ref.watch(pushNotificationsProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
@@ -149,6 +151,31 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (push != null) ...[
+            SwitchListTile(
+              secondary: Icon(Icons.notifications_outlined,
+                  color: context.palette.accent),
+              title: Text(tr(lang, 'Push notifications', 'सूचनाहरू'),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(push.denied
+                  ? tr(lang, 'Allow notifications in Android settings.',
+                      'Android सेटिङमा सूचना अनुमति दिनुहोस्।')
+                  : push.failed
+                      ? tr(
+                          lang,
+                          'Could not sync. Tap to retry or change preference.',
+                          'सूचना मिलाउन सकिएन। फेरि प्रयास गर्नुहोस्।')
+                      : tr(lang, 'New destinations and travel articles',
+                          'नयाँ गन्तव्य र यात्रा लेखहरू')),
+              value: prefs.notificationsEnabled,
+              onChanged: push.busy ? null : push.setEnabled,
+            ),
+            if (push.failed)
+              TextButton(
+                  onPressed: push.busy ? null : push.reconcile,
+                  child: Text(tr(lang, 'Retry notification setup',
+                      'फेरि प्रयास गर्नुहोस्'))),
+          ],
         ]),
         _heading(context, tr(lang, 'About & help', 'हाम्रो बारेमा र सहयोग')),
         _group(context, [
@@ -193,6 +220,18 @@ class MoreScreen extends ConsumerWidget {
                                     lang,
                                     'Favorites, preferences and downloaded guides are stored on this device. Downloaded photos use up to 250 MB. Removing a favorite removes its saved guide; photos may remain locally until you clear app storage.',
                                     'मनपर्ने ठाउँ, सेटिङ र डाउनलोड गरिएका गाइड यसै उपकरणमा सुरक्षित हुन्छन्। डाउनलोड भएका फोटोले २५० एमबीसम्म ठाउँ लिन सक्छन्। एपको भण्डारण हटाएपछि फोटोहरू हट्छन्।'),
+                                style:
+                                    const TextStyle(fontSize: 16, height: 1.6)),
+                            const SizedBox(height: 28),
+                            Text(tr(lang, 'Notifications', 'सूचनाहरू'),
+                                style: const TextStyle(
+                                    fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 12),
+                            Text(
+                                tr(
+                                    lang,
+                                    'When enabled, Firebase Cloud Messaging uses a device registration token and your selected language to deliver new travel updates. Turn notifications off in Preferences or Android settings.',
+                                    'सूचना चालु गर्दा Firebase Cloud Messaging ले उपकरणको दर्ता टोकन र रोजिएको भाषा प्रयोग गर्छ। प्राथमिकता वा Android सेटिङमा सूचना बन्द गर्न सकिन्छ।'),
                                 style:
                                     const TextStyle(fontSize: 16, height: 1.6)),
                             const SizedBox(height: 28),

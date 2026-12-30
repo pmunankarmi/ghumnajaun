@@ -6,6 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Local previews and unconfigured builds remain usable without Firebase.
+if (file("google-services.json").isFile) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release credentials are supplied locally or by a future protected CI job.
 val releasePropertiesFile = rootProject.file("key.properties")
 val releaseProperties = Properties().apply {

@@ -9,6 +9,8 @@ import 'core/preferences.dart';
 import 'core/theme.dart';
 import 'core/widgets.dart';
 import 'features/catalog.dart';
+import 'features/notification_shell.dart';
+import 'services/push_notifications.dart';
 
 void registerFontLicenses() {
   LicenseRegistry.addLicense(() async* {
@@ -23,9 +25,15 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicenses();
   final preferences = AppPreferences(await SharedPreferences.getInstance());
+  final transport = await FirebasePushTransport.create();
   runApp(
     ProviderScope(
-      overrides: [preferencesProvider.overrideWith((ref) => preferences)],
+      overrides: [
+        preferencesProvider.overrideWith((ref) => preferences),
+        if (transport != null)
+          pushNotificationsProvider
+              .overrideWith((ref) => PushNotifications(preferences, transport)),
+      ],
       child: const GhumnaJaunApp(),
     ),
   );
@@ -55,7 +63,7 @@ class GhumnaJaunApp extends ConsumerWidget {
       locale: Locale(language),
       supportedLocales: const [Locale('en'), Locale('ne')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      home: const CatalogShell(),
+      home: const NotificationShell(child: CatalogShell()),
       builder: (context, child) {
         if (!previewFrame) return child!;
         return ColoredBox(

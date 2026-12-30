@@ -21,6 +21,10 @@ class AppPreferences extends ChangeNotifier {
       (value) => value.name == _prefs.getString('${namespace}appearance'),
       orElse: () => AppAppearance.light,
     );
+    notificationsEnabled =
+        _prefs.getBool('${namespace}notifications_enabled') ?? false;
+    notificationCleanupPending =
+        _prefs.getBool('${namespace}notification_cleanup_pending') ?? false;
     language = _prefs.getString('${namespace}language') == 'ne' ? 'ne' : 'en';
     for (final entry
         in _prefs.getStringList('${namespace}saved_destinations') ?? []) {
@@ -49,6 +53,8 @@ class AppPreferences extends ChangeNotifier {
   final SharedPreferences _prefs;
   final String namespace;
   late String language;
+  late bool notificationsEnabled;
+  late bool notificationCleanupPending;
   late AppAppearance appearance;
   final Map<int, Destination> _saved = {};
   final Set<int> _offlineIds = {};
@@ -93,6 +99,17 @@ class AppPreferences extends ChangeNotifier {
     appearance = value;
     notifyListeners();
     await _prefs.setString('${namespace}appearance', value.name);
+  }
+
+  Future<void> setNotificationsEnabled(bool value) async {
+    notificationsEnabled = value;
+    await _prefs.setBool('${namespace}notifications_enabled', value);
+    notifyListeners();
+  }
+
+  Future<void> setNotificationCleanupPending(bool value) async {
+    notificationCleanupPending = value;
+    await _prefs.setBool('${namespace}notification_cleanup_pending', value);
   }
 
   Future<void> setLanguage(String value) async {
