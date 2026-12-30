@@ -318,3 +318,10 @@ not configured until Google Play Console internal testing is ready.
   navigation icons, retaining the full-width green navigation bar.
 - Reduce photo favourite circles to 32dp and hearts to 18dp while retaining
   48dp touch targets on destination cards.
+
+### 0.8.3
+- Swipe right across the bottom navigation to advance one tab, or left to
+  go back one tab. The gesture is limited to the bar, so map pans and
+  horizontal content carousels keep their existing gestures.
+- More has a visible app-bar back button that closes the slide-up panel
+  and returns to the previous tab, retaining its search and scroll state.

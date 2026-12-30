@@ -323,6 +323,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('bottom bar swipe moves one tab and More back restores the tab',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_SampleApi()),
+        mapTilesProvider.overrideWithValue(false),
+        nearbyLocationProvider.overrideWithValue(_FakeLocation()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    final nav = find.byType(NavigationBar);
+    int selected() => tester.widget<NavigationBar>(nav).selectedIndex;
+    Future<void> swipe(double dx, int expected) async {
+      await tester.drag(nav, Offset(dx, 0));
+      await tester.pumpAndSettle();
+      expect(selected(), expected);
+      expect(tester.takeException(), isNull);
+    }
+
+    expect(selected(), 0);
+    expect(find.byType(BackButton), findsNothing);
+    await swipe(-110, 0); // No wrap at Home.
+    await swipe(22, 0); // Avoid accidental small swipes.
+    await swipe(110, 1);
+    expect(find.text('Explore destinations'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Another');
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pumpAndSettle();
+    expect(find.text('Another place'), findsOneWidget);
+    await swipe(110, 2);
+    expect(find.byType(DestinationMapScreen), findsOneWidget);
+    await swipe(110, 3);
+    await swipe(110, 4);
+    expect(find.text('Travel guides & tips'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+    await swipe(110, 4); // No wrap at More.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(selected(), 3);
+    expect(find.text('Saved places'), findsOneWidget);
+    await swipe(-110, 2);
+    await swipe(-110, 1);
+    expect(find.text('Another'), findsOneWidget);
+    // Tapping More from a nonadjacent tab restores that actual tab.
+    await tester.tap(find.descendant(of: nav, matching: find.text('More')));
+    await tester.pumpAndSettle();
+    expect(selected(), 4);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(selected(), 1);
+    expect(find.text('Another'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    await swipe(-110, 0);
+  });
+
   testWidgets(
       'Explore grid/list, filters, search, and saved places are functional',
       (tester) async {
