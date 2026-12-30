@@ -99,6 +99,34 @@ class _RankedSampleApi extends _SampleApi {
   }
 }
 
+class _LongCatalogApi extends _SampleApi {
+  @override
+  Future<DestinationPage> destinations({
+    required String language,
+    int page = 1,
+    int perPage = 20,
+    String query = '',
+    String city = '',
+    String type = '',
+    String category = '',
+  }) async =>
+      DestinationPage(
+        List.generate(
+                20,
+                (i) => Destination.fromJson({
+                      'id': i + 1,
+                      'title': 'Destination ${i + 1}',
+                      'language': language,
+                      'guide': {'card_label': 'Lalitpur · Temple'},
+                    }))
+            .where((item) =>
+                item.title.toLowerCase().contains(query.toLowerCase()))
+            .toList(),
+        1,
+        1,
+      );
+}
+
 class _FakeLocation extends NearbyLocation {
   @override
   Future<LatLng> locate() async => const LatLng(27.67, 85.32);
@@ -127,13 +155,104 @@ void main() {
     ));
     final button = find.byType(IconButton);
     final style = tester.widget<IconButton>(button).style!;
-    expect(style.fixedSize!.resolve({}), const Size.square(32));
-    expect(style.iconSize!.resolve({}), 18);
+    expect(style.fixedSize!.resolve({}), const Size.square(28));
+    expect(style.iconSize!.resolve({}), 16);
     expect(tester.getSize(button), const Size.square(48));
     await tester.tapAt(tester.getCenter(button) + const Offset(21, 0));
     await tester.pumpAndSettle();
     expect(prefs.isSaved(destination), isTrue);
     expect(find.byTooltip('Remove saved destination'), findsOneWidget);
+  });
+
+  testWidgets('photo view pill and favourite circle share height and alignment',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    final destination = Destination.fromJson({
+      'id': 1,
+      'title': 'Example place',
+      'language': 'en',
+    });
+    for (final scale in [1.0, 2.0]) {
+      await tester.pumpWidget(ProviderScope(
+        overrides: [preferencesProvider.overrideWith((_) => prefs)],
+        child: MaterialApp(
+          theme: appTheme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(scale)),
+            child: child!,
+          ),
+          home: Scaffold(
+              body: Center(
+                  child: SizedBox(
+            width: 145,
+            height: 145,
+            child: Stack(children: [
+              DestinationPhotoBadges(destination: destination, views: 18)
+            ]),
+          ))),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final save = find.byKey(const ValueKey('photo-save-1'));
+      final circle = find.descendant(of: save, matching: find.byType(Material));
+      final pill = find.byKey(const ValueKey('photo-views-1'));
+      expect(circle, findsOneWidget);
+      expect(tester.getSize(circle).height, tester.getSize(pill).height);
+      expect(tester.getTopLeft(circle).dy,
+          closeTo(tester.getTopLeft(pill).dy, .01));
+      expect(tester.getSize(save).height, greaterThanOrEqualTo(48));
+      expect(tester.takeException(), isNull);
+    }
+  });
+
+  testWidgets('Explore pins only search and retains filters and view access',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 700);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_LongCatalogApi()),
+      ],
+      child: MaterialApp(
+          theme: appTheme(),
+          home: const Scaffold(body: ExploreScreen(lang: 'en'))),
+    ));
+    await tester.pumpAndSettle();
+    final scroll = find.byKey(const ValueKey('explore-scroll'));
+    final sticky = find.byKey(const ValueKey('explore-sticky-search'));
+    final initialTop = tester.getTopLeft(sticky).dy;
+    expect(initialTop, greaterThan(30));
+    expect(find.text('20 places'), findsOneWidget);
+    await tester.drag(scroll, const Offset(0, -450));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(sticky).dy, closeTo(0, 1));
+    expect(tester.getSize(sticky).height, lessThan(90));
+    expect(find.byType(TextField).hitTestable(), findsOneWidget);
+    expect(find.text('Explore destinations').hitTestable(), findsNothing);
+    expect(find.text('20 places').hitTestable(), findsNothing);
+    await tester.tap(find.byTooltip('Filters and view'));
+    await tester.pumpAndSettle();
+    final sheet = find.byType(BottomSheet);
+    expect(find.descendant(of: sheet, matching: find.text('Place type')),
+        findsOneWidget);
+    await tester
+        .tap(find.descendant(of: sheet, matching: find.byTooltip('List view')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widgetList<DestinationCard>(find.byType(DestinationCard))
+            .every((card) => !card.compact),
+        isTrue);
+    expect(tester.takeException(), isNull);
   });
 
   test('map distances are local and use correct units', () {

@@ -492,15 +492,8 @@ class _HomeHero extends StatelessWidget {
                     ),
                   ),
                 ),
-                Positioned(
-                  top: 11,
-                  right: views == null ? 11 : null,
-                  left: views == null ? null : 11,
-                  child: SaveButton(destination: destination, compact: true),
-                ),
-                if (views != null && views! > 0)
-                  Positioned(
-                      top: 13, right: 12, child: _ViewBadge(views: views!)),
+                DestinationPhotoBadges(
+                    destination: destination, views: views, inset: 3),
               ],
             ),
           ),
@@ -793,16 +786,8 @@ class _SmallDestinationCard extends StatelessWidget {
                       mediaId: destination.imageId,
                       alt: destination.imageAlt,
                     ),
-                    Positioned(
-                      top: 7,
-                      right: views == null ? 7 : null,
-                      left: views == null ? null : 7,
-                      child:
-                          SaveButton(destination: destination, compact: true),
-                    ),
-                    if (views != null && views! > 0)
-                      Positioned(
-                          top: 9, right: 7, child: _ViewBadge(views: views!)),
+                    DestinationPhotoBadges(
+                        destination: destination, views: views),
                   ],
                 ),
               ),
@@ -847,32 +832,6 @@ class _SmallDestinationCard extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      );
-}
-
-class _ViewBadge extends StatelessWidget {
-  const _ViewBadge({required this.views});
-  final int views;
-  @override
-  Widget build(BuildContext context) => Semantics(
-        label: '$views views',
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          decoration: BoxDecoration(
-            color: const Color(0xdd214638),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.visibility_outlined,
-                color: Colors.white, size: 15),
-            const SizedBox(width: 4),
-            Text('$views',
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600)),
-          ]),
         ),
       );
 }

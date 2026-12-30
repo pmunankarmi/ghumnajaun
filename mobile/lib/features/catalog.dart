@@ -335,6 +335,7 @@ class ExploreScreen extends ConsumerStatefulWidget {
 
 class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   Timer? _debounce;
   final _items = <Destination>[];
   Map<String, List<FilterTerm>> _filters = {};
@@ -405,6 +406,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _searchChanged(String value) {
     _debounce?.cancel();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     // Invalidate any old request immediately, not after the debounce.
     setState(() {
       _generation++;
@@ -422,6 +424,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   void _submit() {
     _debounce?.cancel();
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     _fetch(reset: true);
   }
 
@@ -436,6 +439,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     _generation++;
     _debounce?.cancel();
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -481,202 +485,296 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     );
   }
 
+  List<Widget> _filterChips({VoidCallback? refresh}) => [
+        _filter('place_city', tr(widget.lang, 'City', 'सहर'), _city, (v) {
+          _city = v;
+          refresh?.call();
+        }),
+        _filter(
+            'place_type', tr(widget.lang, 'Place type', 'ठाउँको प्रकार'), _type,
+            (v) {
+          _type = v;
+          refresh?.call();
+        }),
+        _filter('outing', tr(widget.lang, 'Trip type', 'यात्राको प्रकार'),
+            _category, (v) {
+          _category = v;
+          refresh?.call();
+        }),
+      ];
+
+  void _showFilterSheet() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (context, updateSheet) {
+          void refresh() => updateSheet(() {});
+          final lang = widget.lang;
+          return SafeArea(
+            top: false,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * .72),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(tr(lang, 'Filters and view', 'फिल्टर र दृश्य'),
+                        style: const TextStyle(
+                            fontSize: 21, fontWeight: FontWeight.w700)),
+                    if (_filters.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.related),
+                      Wrap(
+                        runSpacing: AppSpacing.compact,
+                        children: _filterChips(refresh: refresh),
+                      ),
+                    ],
+                    if (_hasFilters)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: () {
+                            _clearFilters();
+                            refresh();
+                          },
+                          icon: const Icon(Icons.filter_alt_off_outlined,
+                              size: 18),
+                          label: Text(
+                              tr(lang, 'Clear filters', 'फिल्टर हटाउनुहोस्')),
+                        ),
+                      ),
+                    if (!widget.mapMode) ...[
+                      const SizedBox(height: AppSpacing.block),
+                      Row(children: [
+                        Expanded(child: Text(tr(lang, 'View', 'दृश्य'))),
+                        CatalogViewToggle(
+                            lang: lang,
+                            grid: _grid,
+                            onChange: (value) {
+                              setState(() => _grid = value);
+                              refresh();
+                            }),
+                      ]),
+                    ],
+                    const SizedBox(height: AppSpacing.block),
+                    FilledButton(
+                      onPressed: () => Navigator.of(sheetContext).pop(),
+                      child: Text(tr(lang, 'Done', 'भयो')),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _stickySearch(BuildContext context) {
+    final lang = widget.lang;
+    return ColoredBox(
+      key: const ValueKey('explore-sticky-search'),
+      color: context.palette.background,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, AppSpacing.related),
+        child: Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _search,
+                autofocus: widget.initialSelection.focusSearch,
+                onChanged: _searchChanged,
+                onSubmitted: (_) => _submit(),
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: tr(lang, 'Search places', 'ठाउँ खोज्नुहोस्'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.clear),
+                    tooltip: tr(lang, 'Clear search', 'खोज हटाउनुहोस्'),
+                    onPressed: () {
+                      _search.clear();
+                      _submit();
+                    },
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.compact),
+            IconButton.filledTonal(
+              tooltip: tr(lang, 'Filters and view', 'फिल्टर र दृश्य'),
+              onPressed: _showFilterSheet,
+              icon: const Icon(Icons.tune_rounded),
+              style: IconButton.styleFrom(
+                minimumSize: const Size.square(48),
+                foregroundColor: context.palette.accent,
+                backgroundColor: _hasFilters
+                    ? context.palette.selected
+                    : context.palette.card,
+                side: BorderSide(
+                    color: _hasFilters
+                        ? context.palette.accent
+                        : context.palette.outline),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final lang = widget.lang;
-    return LayoutBuilder(
-        builder: (context, constraints) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ConstrainedBox(
-                  // Keep the search and filters usable even when a phone keyboard
-                  // reduces the height available to the results list.
-                  constraints:
-                      BoxConstraints(maxHeight: constraints.maxHeight * .78),
-                  child: SingleChildScrollView(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                          20, 12, 20, AppSpacing.block),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.mapMode
-                                ? tr(lang, 'Find places on the map',
-                                    'नक्सामा ठाउँ खोज्नुहोस्')
-                                : tr(lang, 'Explore destinations',
-                                    'गन्तव्यहरू खोज्नुहोस्'),
-                            style: TextStyle(
-                              fontSize: 27,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          if (widget.mapMode) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              tr(
-                                  lang,
-                                  'Choose a destination to open in Google Maps.',
-                                  'गन्तव्य छान्नुहोस् र गुगल नक्सामा खोल्नुहोस्।'),
-                              style:
-                                  TextStyle(color: context.palette.secondary),
-                            ),
-                          ],
-                          const SizedBox(height: AppSpacing.block),
-                          TextField(
-                            controller: _search,
-                            autofocus: widget.initialSelection.focusSearch,
-                            onChanged: _searchChanged,
-                            onSubmitted: (_) => _submit(),
-                            textInputAction: TextInputAction.search,
-                            decoration: InputDecoration(
-                              hintText:
-                                  tr(lang, 'Search places', 'ठाउँ खोज्नुहोस्'),
-                              prefixIcon: Icon(Icons.search),
-                              suffixIcon: IconButton(
-                                icon: Icon(Icons.clear),
-                                tooltip:
-                                    tr(lang, 'Clear search', 'खोज हटाउनुहोस्'),
-                                onPressed: () {
-                                  _search.clear();
-                                  _submit();
-                                },
-                              ),
-                            ),
-                          ),
-                          if (_filters.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  _filter(
-                                    'place_city',
-                                    tr(lang, 'City', 'सहर'),
-                                    _city,
-                                    (v) => _city = v,
-                                  ),
-                                  _filter(
-                                    'place_type',
-                                    tr(lang, 'Place type', 'ठाउँको प्रकार'),
-                                    _type,
-                                    (v) => _type = v,
-                                  ),
-                                  _filter(
-                                    'outing',
-                                    tr(lang, 'Trip type', 'यात्राको प्रकार'),
-                                    _category,
-                                    (v) => _category = v,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          if (_hasFilters) ...[
-                            const SizedBox(height: AppSpacing.compact),
-                            TextButton.icon(
-                              onPressed: () => _clearFilters(),
-                              icon:
-                                  Icon(Icons.filter_alt_off_outlined, size: 18),
-                              label: Text(tr(
-                                  lang, 'Clear filters', 'फिल्टर हटाउनुहोस्')),
-                            ),
-                          ],
-                          if (!widget.mapMode && _items.isNotEmpty) ...[
-                            const SizedBox(height: AppSpacing.related),
-                            Row(
-                              children: [
-                                Expanded(
-                                    child: Text(
-                                  _hasMore
-                                      ? tr(
-                                          lang,
-                                          'Showing ${_items.length} ${_items.length == 1 ? 'place' : 'places'}',
-                                          '${_items.length} ठाउँहरू देखाउँदै')
-                                      : tr(
-                                          lang,
-                                          '${_items.length} ${_items.length == 1 ? 'place' : 'places'}',
-                                          '${_items.length} गन्तव्यहरू'),
-                                  style: TextStyle(
-                                      color: context.palette.secondary,
-                                      fontWeight: FontWeight.w600),
-                                )),
-                                CatalogViewToggle(
-                                    lang: lang,
-                                    grid: _grid,
-                                    onChange: (value) =>
-                                        setState(() => _grid = value)),
-                              ],
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+    return RefreshIndicator(
+      onRefresh: () => _fetch(reset: true),
+      child: CustomScrollView(
+        key: const ValueKey('explore-scroll'),
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.mapMode
+                        ? tr(lang, 'Find places on the map',
+                            'नक्सामा ठाउँ खोज्नुहोस्')
+                        : tr(lang, 'Explore destinations',
+                            'गन्तव्यहरू खोज्नुहोस्'),
+                    style: const TextStyle(
+                        fontSize: 27, fontWeight: FontWeight.w700),
                   ),
-                ),
-                Expanded(
-                  child: _items.isEmpty
-                      ? _loading
-                          ? const Center(child: CircularProgressIndicator())
-                          : StateMessage(
-                              icon: _failed
-                                  ? Icons.cloud_off_outlined
-                                  : Icons.search_off,
-                              message: _failed
-                                  ? tr(
-                                      lang,
-                                      'Could not load destinations.',
-                                      'गन्तव्यहरू लोड भएनन्।',
-                                    )
-                                  : tr(
-                                      lang,
-                                      'No matching destinations.',
-                                      'मिल्ने गन्तव्य भेटिएन।',
-                                    ),
-                              label: _failed
-                                  ? tr(lang, 'Try again',
-                                      'फेरि प्रयास गर्नुहोस्')
-                                  : (_hasFilters || _search.text.isNotEmpty)
-                                      ? tr(lang, 'Clear search and filters',
-                                          'खोज र फिल्टर हटाउनुहोस्')
-                                      : null,
-                              action: _failed
-                                  ? _submit
-                                  : (_hasFilters || _search.text.isNotEmpty)
-                                      ? () => _clearFilters(includeSearch: true)
-                                      : null,
-                            )
-                      : RefreshIndicator(
-                          onRefresh: () => _fetch(reset: true),
-                          child: DestinationCollection(
-                            items: _items,
-                            grid: _grid && !widget.mapMode,
-                            mapMode: widget.mapMode,
-                            lang: lang,
-                            footer: _loading
-                                ? const Center(
-                                    child: Padding(
-                                      padding: EdgeInsets.all(16),
-                                      child: CircularProgressIndicator(),
-                                    ),
-                                  )
-                                : (_hasMore || _failed)
-                                    ? OutlinedButton(
-                                        onPressed: () => _fetch(reset: false),
-                                        child: Text(
-                                          _failed
-                                              ? tr(lang, 'Try again',
-                                                  'फेरि प्रयास गर्नुहोस्')
-                                              : tr(lang, 'Load more',
-                                                  'अझै हेर्नुहोस्'),
-                                        ),
-                                      )
-                                    : null,
+                  if (widget.mapMode) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      tr(lang, 'Choose a destination to open in Google Maps.',
+                          'गन्तव्य छान्नुहोस् र गुगल नक्सामा खोल्नुहोस्।'),
+                      style: TextStyle(color: context.palette.secondary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          // Only the compact search row stays at the top of the viewport.
+          // The page title, filter chips, and result count scroll away.
+          PinnedHeaderSliver(child: _stickySearch(context)),
+          if (_filters.isNotEmpty ||
+              _hasFilters ||
+              (!widget.mapMode && _items.isNotEmpty))
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, AppSpacing.block),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (_filters.isNotEmpty)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: _filterChips()),
+                      ),
+                    if (_hasFilters) ...[
+                      const SizedBox(height: AppSpacing.compact),
+                      TextButton.icon(
+                        onPressed: () => _clearFilters(),
+                        icon:
+                            const Icon(Icons.filter_alt_off_outlined, size: 18),
+                        label: Text(
+                            tr(lang, 'Clear filters', 'फिल्टर हटाउनुहोस्')),
+                      ),
+                    ],
+                    if (!widget.mapMode && _items.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.related),
+                      Row(children: [
+                        Expanded(
+                          child: Text(
+                            _hasMore
+                                ? tr(
+                                    lang,
+                                    'Showing ${_items.length} ${_items.length == 1 ? 'place' : 'places'}',
+                                    '${_items.length} ठाउँहरू देखाउँदै')
+                                : tr(
+                                    lang,
+                                    '${_items.length} ${_items.length == 1 ? 'place' : 'places'}',
+                                    '${_items.length} गन्तव्यहरू'),
+                            style: TextStyle(
+                                color: context.palette.secondary,
+                                fontWeight: FontWeight.w600),
                           ),
                         ),
+                        CatalogViewToggle(
+                            lang: lang,
+                            grid: _grid,
+                            onChange: (value) => setState(() => _grid = value)),
+                      ]),
+                    ],
+                  ],
                 ),
-              ],
-            ));
+              ),
+            ),
+          if (_items.isEmpty)
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : StateMessage(
+                      icon:
+                          _failed ? Icons.cloud_off_outlined : Icons.search_off,
+                      message: _failed
+                          ? tr(lang, 'Could not load destinations.',
+                              'गन्तव्यहरू लोड भएनन्।')
+                          : tr(lang, 'No matching destinations.',
+                              'मिल्ने गन्तव्य भेटिएन।'),
+                      label: _failed
+                          ? tr(lang, 'Try again', 'फेरि प्रयास गर्नुहोस्')
+                          : (_hasFilters || _search.text.isNotEmpty)
+                              ? tr(lang, 'Clear search and filters',
+                                  'खोज र फिल्टर हटाउनुहोस्')
+                              : null,
+                      action: _failed
+                          ? _submit
+                          : (_hasFilters || _search.text.isNotEmpty)
+                              ? () => _clearFilters(includeSearch: true)
+                              : null,
+                    ),
+            )
+          else
+            DestinationRows(
+              items: _items,
+              grid: _grid && !widget.mapMode,
+              mapMode: widget.mapMode,
+              lang: lang,
+              footer: _loading
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  : (_hasMore || _failed)
+                      ? OutlinedButton(
+                          onPressed: () => _fetch(reset: false),
+                          child: Text(_failed
+                              ? tr(lang, 'Try again', 'फेरि प्रयास गर्नुहोस्')
+                              : tr(lang, 'Load more', 'अझै हेर्नुहोस्')),
+                        )
+                      : null,
+            ),
+        ],
+      ),
+    );
   }
 }
 
@@ -799,10 +897,11 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
                       tr(lang, 'Explore destinations', 'गन्तव्यहरू खोज्नुहोस्'),
                   action: widget.onExplore,
                 )
-              : DestinationCollection(
-                  items: items,
-                  grid: _grid,
-                  lang: lang,
+              : CustomScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    DestinationRows(items: items, grid: _grid, lang: lang)
+                  ],
                 ),
         ),
       ],
@@ -868,8 +967,8 @@ class CatalogViewToggle extends StatelessWidget {
 
 /// Build only visible rows, including the pagination footer. Narrow layouts
 /// and large text use one full-width card per row.
-class DestinationCollection extends StatelessWidget {
-  const DestinationCollection({
+class DestinationRows extends StatelessWidget {
+  const DestinationRows({
     super.key,
     required this.items,
     required this.grid,
@@ -884,49 +983,52 @@ class DestinationCollection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      LayoutBuilder(builder: (context, constraints) {
+      SliverLayoutBuilder(builder: (context, constraints) {
         final columns = grid &&
                 !mapMode &&
-                constraints.maxWidth >= 320 &&
+                constraints.crossAxisExtent >= 320 &&
                 MediaQuery.textScalerOf(context).scale(1) < 1.4
             ? 2
             : 1;
         final rows = (items.length / columns).ceil();
-        return ListView.builder(
-          physics: const AlwaysScrollableScrollPhysics(),
+        return SliverPadding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-          itemCount: rows + (footer == null ? 0 : 1),
-          itemBuilder: (context, row) {
-            if (row == rows) {
+          sliver: SliverList.builder(
+            itemCount: rows + (footer == null ? 0 : 1),
+            itemBuilder: (context, row) {
+              if (row == rows) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.related),
+                  child: footer!,
+                );
+              }
+              final index = row * columns;
+              Widget card(int i) => mapMode
+                  ? MapDestinationCard(destination: items[i], lang: lang)
+                  : DestinationCard(
+                      destination: items[i], compact: columns == 2);
               return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.related),
-                child: footer!,
+                padding: EdgeInsets.only(
+                  bottom:
+                      row + 1 < rows || footer != null ? AppSpacing.block : 0,
+                ),
+                child: columns == 1
+                    ? card(index)
+                    : IntrinsicHeight(
+                        child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(child: card(index)),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                  child: index + 1 < items.length
+                                      ? card(index + 1)
+                                      : const SizedBox()),
+                            ]),
+                      ),
               );
-            }
-            final index = row * columns;
-            Widget card(int i) => mapMode
-                ? MapDestinationCard(destination: items[i], lang: lang)
-                : DestinationCard(destination: items[i], compact: columns == 2);
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: row + 1 < rows || footer != null ? AppSpacing.block : 0,
-              ),
-              child: columns == 1
-                  ? card(index)
-                  : IntrinsicHeight(
-                      child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(child: card(index)),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: index + 1 < items.length
-                                    ? card(index + 1)
-                                    : const SizedBox()),
-                          ]),
-                    ),
-            );
-          },
+            },
+          ),
         );
       });
 }
@@ -974,11 +1076,7 @@ class DestinationCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   photo,
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: SaveButton(destination: destination, compact: true),
-                  ),
+                  DestinationPhotoBadges(destination: destination),
                 ],
               ),
             ),

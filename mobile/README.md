@@ -325,3 +325,11 @@ not configured until Google Play Console internal testing is ready.
   horizontal content carousels keep their existing gestures.
 - More has a visible app-bar back button that closes the slide-up panel
   and returns to the previous tab, retaining its search and scroll state.
+
+### 0.8.4
+- Match the photo save circle and view pill at 28dp, with a 16dp heart,
+  matching vertical alignment and an unchanged 48dp minimum touch target.
+  Badge heights grow together for larger text sizes.
+- Explore uses one lazy scrolling list with a compact pinned search and
+  filter button. The title, filters and result count scroll away, with
+  filter and view choices still available from the sticky row.

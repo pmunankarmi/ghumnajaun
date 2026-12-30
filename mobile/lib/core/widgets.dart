@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -151,6 +153,11 @@ class DestinationPhoto extends ConsumerWidget {
   }
 }
 
+double _photoBadgeHeight(BuildContext context) => math.max(
+      28.0,
+      MediaQuery.textScalerOf(context).scale(12) * 1.25 + 8,
+    );
+
 class SaveButton extends ConsumerWidget {
   const SaveButton(
       {super.key, required this.destination, this.compact = false});
@@ -160,6 +167,7 @@ class SaveButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(preferencesProvider);
     final saved = prefs.isSaved(destination);
+    final badgeHeight = _photoBadgeHeight(context);
     return IconButton.filledTonal(
       style: IconButton.styleFrom(
         backgroundColor: context.palette.dark
@@ -167,9 +175,9 @@ class SaveButton extends ConsumerWidget {
             : const Color(0xffd8e9dc),
         foregroundColor: forest,
         // A smaller visual overlay still retains the full 48dp touch target.
-        minimumSize: compact ? const Size.square(32) : null,
-        fixedSize: compact ? const Size.square(32) : null,
-        iconSize: compact ? 18 : null,
+        minimumSize: compact ? Size.square(badgeHeight) : null,
+        fixedSize: compact ? Size.square(badgeHeight) : null,
+        iconSize: compact ? 16 : null,
         padding: compact ? EdgeInsets.zero : null,
         tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
         visualDensity: compact ? VisualDensity.standard : null,
@@ -187,6 +195,81 @@ class SaveButton extends ConsumerWidget {
             ),
       onPressed: () => prefs.toggleSaved(destination),
       icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
+    );
+  }
+}
+
+/// Place the two visible photo badges on the same center line. The circle
+/// retains the padded 48dp hit area; the pill is inset to match its edge.
+class DestinationPhotoBadges extends StatelessWidget {
+  const DestinationPhotoBadges({
+    super.key,
+    required this.destination,
+    this.views,
+    this.inset = 0,
+  });
+
+  final Destination destination;
+  final int? views;
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    final height = _photoBadgeHeight(context);
+    final touchInset = math.max(0.0, (48 - height) / 2);
+    final showViews = (views ?? 0) > 0;
+    return Positioned(
+      top: inset,
+      left: inset,
+      right: inset,
+      child: Row(
+        mainAxisAlignment:
+            showViews ? MainAxisAlignment.spaceBetween : MainAxisAlignment.end,
+        children: [
+          SaveButton(
+            key: ValueKey('photo-save-${destination.id}'),
+            destination: destination,
+            compact: true,
+          ),
+          if (showViews)
+            Flexible(
+              child: Padding(
+                padding: EdgeInsets.only(right: touchInset),
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: Semantics(
+                    label: '$views views',
+                    child: Container(
+                      key: ValueKey('photo-views-${destination.id}'),
+                      height: height,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xdd214638),
+                        borderRadius: BorderRadius.circular(height / 2),
+                      ),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        const Icon(Icons.visibility_outlined,
+                            color: Colors.white, size: 15),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('$views',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    height: 1.25,
+                                    fontWeight: FontWeight.w600)),
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
