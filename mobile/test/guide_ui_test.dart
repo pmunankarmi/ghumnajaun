@@ -66,8 +66,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Find on map'), findsOneWidget);
     expect(find.byType(SocialShareActions), findsOneWidget);
-    expect(find.text('Facebook'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.byTooltip('Facebook'), findsOneWidget);
+    expect(find.text('Facebook'), findsNothing);
+    expect(find.byTooltip('WhatsApp'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsNothing);
     await tester.tap(find.text('Sections'));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);

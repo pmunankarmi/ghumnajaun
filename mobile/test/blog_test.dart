@@ -133,8 +133,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Travel article'), findsOneWidget);
     expect(find.byType(SocialShareActions), findsOneWidget);
-    expect(find.text('Facebook'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
+    expect(find.byTooltip('Facebook'), findsOneWidget);
+    expect(find.text('Facebook'), findsNothing);
+    expect(find.byTooltip('WhatsApp'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsNothing);
     expect(
         find.text('Full travel article.', findRichText: true), findsOneWidget);
     expect(tester.takeException(), isNull);

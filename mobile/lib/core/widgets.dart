@@ -93,14 +93,16 @@ class SocialShareActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget action(IconData icon, String label, VoidCallback onPressed) =>
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            minimumSize: const Size(0, 44),
+        IconButton.outlined(
+          tooltip: label,
+          style: IconButton.styleFrom(
+            fixedSize: const Size.square(48),
+            padding: EdgeInsets.zero,
+            foregroundColor: context.palette.accent,
+            side: BorderSide(color: context.palette.outline),
             tapTargetSize: MaterialTapTargetSize.padded,
           ),
-          icon: Icon(icon, size: 18),
-          label: Text(label),
+          icon: Icon(icon, size: 21),
           onPressed: onPressed,
         );
     return Wrap(
@@ -135,19 +137,34 @@ class DestinationPhoto extends ConsumerWidget {
     this.mediaId,
     this.alt = '',
     this.fit = BoxFit.cover,
+    this.width,
+    this.placeholderAspectRatio = 1.5,
   });
   final Uri? url;
   final int? mediaId;
   final String alt;
   final BoxFit fit;
+  final double? width;
+  final double placeholderAspectRatio;
 
-  Widget placeholder(BuildContext context) => ColoredBox(
-        color: context.palette.placeholder,
-        child: Center(
-          child: Icon(Icons.landscape_outlined,
-              size: 48, color: context.palette.accent),
-        ),
-      );
+  Widget placeholder(BuildContext context) {
+    final child = ColoredBox(
+      color: context.palette.placeholder,
+      child: Center(
+        child: Icon(Icons.landscape_outlined,
+            size: 48, color: context.palette.accent),
+      ),
+    );
+    return width == null
+        ? child
+        : SizedBox(
+            width: width,
+            child: AspectRatio(
+              aspectRatio: placeholderAspectRatio,
+              child: child,
+            ),
+          );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -165,6 +182,7 @@ class DestinationPhoto extends ConsumerWidget {
           ? placeholder(context)
           : Image.asset(
               asset,
+              width: width,
               fit: fit,
               semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
               errorBuilder: (_, __, ___) => placeholder(context),
@@ -176,6 +194,7 @@ class DestinationPhoto extends ConsumerWidget {
       final bytes = offline.valueOrNull;
       if (bytes != null)
         return Image.memory(bytes,
+            width: width,
             fit: fit,
             semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
             errorBuilder: (_, __, ___) => placeholder(context));
@@ -185,6 +204,7 @@ class DestinationPhoto extends ConsumerWidget {
           child: CachedNetworkImage(
               imageUrl: resolvedUrl.toString(),
               httpHeaders: nativeImageHeaders,
+              width: width,
               fit: fit,
               placeholder: (_, __) => placeholder(context),
               errorWidget: (_, __, ___) => placeholder(context)));
@@ -195,6 +215,7 @@ class DestinationPhoto extends ConsumerWidget {
       // WordPress upload URLs may not include CORS response headers. On web,
       // use the browser's normal image element if byte fetching is blocked.
       webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+      width: width,
       fit: fit,
       semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
       errorBuilder: (_, __, ___) => placeholder(context),

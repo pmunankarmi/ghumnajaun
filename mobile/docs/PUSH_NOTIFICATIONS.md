@@ -60,13 +60,13 @@ Official setup:
   configured. Foreground updates show an in-app banner; Android handles
   background alerts. Payloads route by type and ID, never an arbitrary URL.
 - `wordpress/ghumnajaun-push/ghumnajaun-push.php` is the standalone,
-  **deployed with automatic broadcasts disabled** publishing plugin. The PHP smoke test can be
+  **deployed and enabled for new English publications** publishing plugin. The PHP smoke test can be
   run with `php wordpress/ghumnajaun-push/test-publication.php`.
 
 ### Production server status (31 December 2026)
 
-The standalone WordPress plugin is installed and active on ghumnajaun.com;
-`GJ_PUSH_ENABLED` is explicitly **false**. The dedicated service account is
+The standalone WordPress plugin v0.2.0 is installed and active on ghumnajaun.com;
+`GJ_PUSH_ENABLED` is explicitly **true**. The dedicated service account is
 granted the custom role `GhumnaJaunFcmSender` with only
 `cloudmessaging.messages.create`.
 
@@ -99,7 +99,12 @@ Completed checks:
    to be checked before Play Store release.
 2. Plugin v0.2.0 limits publication triggers to English and delivers to both
    audiences, as requested. Locally tested with 15 mocked WordPress checks.
-   Enable real broadcasts only after deploying and validating the change.
+   Deployed and verified using real WordPress posts: four validation-only
+   Firebase requests passed (HTTP 200) and Nepali destination and blog
+   payloads were blocked for both audiences. Before enabling, marked all
+   158 existing publications and confirmed no queued notification jobs.
+   Automatic broadcasts are now enabled; the homepage returned HTTP 200.
+   No additional test notifications or old-content alerts were sent.
 3. Review the site privacy policy before Play Store production release.
 4. Publication states are stored as non-autoloaded options
    `gj_push_publication_<post_id>`, with `_en` and `_ne` delivery state

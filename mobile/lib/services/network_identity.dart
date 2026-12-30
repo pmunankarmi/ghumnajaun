@@ -9,7 +9,7 @@ String get nativeAppUserAgent {
     TargetPlatform.iOS => 'iOS',
     _ => defaultTargetPlatform.name,
   };
-  return 'GhumnaJaun/0.9.0 ($platform; travel guide)';
+  return 'GhumnaJaun/0.9.1 ($platform; travel guide)';
 }
 
 Map<String, String> get nativeRequestHeaders =>

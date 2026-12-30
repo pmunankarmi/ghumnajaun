@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
+import 'package:html/parser.dart' as html;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/preferences.dart';
@@ -891,97 +892,142 @@ class _OpenablePhoto extends StatelessWidget {
 }
 
 class GuideHtml extends StatelessWidget {
-  const GuideHtml(
-      {super.key,
-      required this.data,
-      this.base,
-      this.responsiveImages = false});
+  const GuideHtml({
+    super.key,
+    required this.data,
+    this.base,
+    this.responsiveImages = false,
+  });
   final String data;
   final Uri? base;
   final bool responsiveImages;
 
+  // Desktop WordPress floats and caption widths must not constrain photos
+  // in the app. Keep text, links, captions and source URLs intact.
+  String _mobileHtml() {
+    final document = html.parse(data);
+    for (final image in document.querySelectorAll('img')) {
+      image.attributes.remove('style');
+      var parent = image.parent;
+      while (parent != null &&
+          const {
+            'a',
+            'p',
+            'div',
+            'span',
+            'figure',
+          }.contains(parent.localName)) {
+        final imageOnly =
+            parent.text.trim().isEmpty &&
+            parent.querySelectorAll('img').length == 1;
+        final captionContainer =
+            parent.localName == 'figure' ||
+            parent.classes.contains('wp-caption') ||
+            parent.classes.contains('wp-block-image');
+        if (!imageOnly && !captionContainer) break;
+        parent.attributes.remove('style');
+        parent.attributes.remove('width');
+        parent.attributes.remove('height');
+        parent = parent.parent;
+      }
+    }
+    return document.body?.innerHtml ?? data;
+  }
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) => Html(
-          data: data,
-          extensions: [
-            ImageExtension(
-              handleAssetImages: false,
-              handleDataImages: false,
-              builder: (imageContext) {
-                final attrs = imageContext.attributes;
-                final width = double.tryParse(attrs['width'] ?? '');
-                final height = double.tryParse(attrs['height'] ?? '');
-                final ratio = width != null &&
-                        height != null &&
-                        width.isFinite &&
-                        height.isFinite &&
-                        width > 0 &&
-                        height > 0
-                    ? (width / height).clamp(0.35, 4.0).toDouble()
-                    : 1.5;
-                final available = constraints.hasBoundedWidth
-                    ? constraints.maxWidth
-                    : MediaQuery.sizeOf(context).width - 40;
-                return Padding(
-                  padding: const EdgeInsets.only(top: 8, bottom: 16),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: SizedBox(
-                      width: available,
-                      height: available / ratio,
-                      child: DestinationPhoto(
-                        url: webUri(attrs['src'], base: base),
-                        alt: attrs['alt'] ?? '',
-                        fit: BoxFit.contain,
-                      ),
-                    ),
+    builder: (context, constraints) => Html(
+      data: _mobileHtml(),
+      extensions: [
+        TagExtension(
+          tagsToExtend: const {'img'},
+          builder: (imageContext) {
+            final attrs = imageContext.attributes;
+            final width = double.tryParse(attrs['width'] ?? '');
+            final height = double.tryParse(attrs['height'] ?? '');
+            final ratio =
+                width != null &&
+                    height != null &&
+                    width.isFinite &&
+                    height.isFinite &&
+                    width > 0 &&
+                    height > 0
+                ? (width / height).clamp(0.35, 4.0).toDouble()
+                : 1.5;
+            final available = constraints.hasBoundedWidth
+                ? constraints.maxWidth
+                : MediaQuery.sizeOf(context).width - 40;
+            return Padding(
+              padding: const EdgeInsets.only(top: 8, bottom: 16),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: available,
+                  child: DestinationPhoto(
+                    url: webUri(attrs['src'], base: base),
+                    alt: attrs['alt'] ?? '',
+                    width: available,
+                    placeholderAspectRatio: ratio,
+                    fit: BoxFit.fitWidth,
                   ),
-                );
-              },
-            ),
-          ],
-          onLinkTap: (url, _, __) {
-            final uri = webUri(url, base: base);
-            if (uri != null) openWeb(context, uri);
-          },
-          style: {
-            'a': Style(color: context.palette.accent),
-            'p': Style(
-                margin: Margins.only(top: 0, bottom: 12),
-                lineHeight: const LineHeight(1.58)),
-            'h2': Style(
-                fontSize: FontSize(23),
-                fontWeight: FontWeight.w800,
-                lineHeight: const LineHeight(1.3),
-                margin: Margins.only(top: 24, bottom: 12)),
-            'h3': Style(
-                fontSize: FontSize(20),
-                fontWeight: FontWeight.w800,
-                lineHeight: const LineHeight(1.35),
-                margin: Margins.only(top: 20, bottom: 10)),
-            'h4': Style(
-                fontSize: FontSize(18),
-                fontWeight: FontWeight.w700,
-                margin: Margins.only(top: 16, bottom: 8)),
-            'li': Style(
-                lineHeight: const LineHeight(1.55),
-                margin: Margins.only(bottom: 6)),
-            'figcaption': Style(
-                fontSize: FontSize(13),
-                fontStyle: FontStyle.italic,
-                color: context.palette.secondary,
-                margin: Margins.only(bottom: 16)),
-            'body': Style(
-              margin: Margins.zero,
-              padding: HtmlPaddings.zero,
-              fontSize: FontSize(16),
-              lineHeight: const LineHeight(1.58),
-              color: context.palette.text,
-            ),
+                ),
+              ),
+            );
           },
         ),
-      );
+      ],
+      onLinkTap: (url, _, __) {
+        final uri = webUri(url, base: base);
+        if (uri != null) openWeb(context, uri);
+      },
+      style: {
+        'a': Style(color: context.palette.accent),
+        'p': Style(
+          margin: Margins.only(top: 0, bottom: 12),
+          lineHeight: const LineHeight(1.58),
+        ),
+        'h2': Style(
+          fontSize: FontSize(23),
+          fontWeight: FontWeight.w800,
+          lineHeight: const LineHeight(1.3),
+          margin: Margins.only(top: 24, bottom: 12),
+        ),
+        'h3': Style(
+          fontSize: FontSize(20),
+          fontWeight: FontWeight.w800,
+          lineHeight: const LineHeight(1.35),
+          margin: Margins.only(top: 20, bottom: 10),
+        ),
+        'h4': Style(
+          fontSize: FontSize(18),
+          fontWeight: FontWeight.w700,
+          margin: Margins.only(top: 16, bottom: 8),
+        ),
+        'li': Style(
+          lineHeight: const LineHeight(1.55),
+          margin: Margins.only(bottom: 6),
+        ),
+        'figure, .wp-caption, .wp-block-image': Style(
+          margin: Margins.zero,
+          padding: HtmlPaddings.zero,
+          width: Width.auto(),
+        ),
+        'figcaption, .wp-caption-text': Style(
+          fontSize: FontSize(13),
+          fontStyle: FontStyle.italic,
+          color: context.palette.secondary,
+          margin: Margins.only(bottom: 16),
+        ),
+        'body': Style(
+          margin: Margins.zero,
+          padding: HtmlPaddings.zero,
+          fontSize: FontSize(16),
+          lineHeight: const LineHeight(1.58),
+          color: context.palette.text,
+        ),
+      },
+    ),
+  );
 }
 
 class AttachmentImage extends ConsumerStatefulWidget {

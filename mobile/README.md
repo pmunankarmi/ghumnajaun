@@ -353,5 +353,15 @@ not configured until Google Play Console internal testing is ready.
   language-specific topics; content notifications open the relevant guide or blog.
 - Protected CI Firebase configuration, automatic test APK signing unchanged.
 - Standalone WordPress publishing integration deployed and Firebase validation
-  successful; automatic broadcasts remain disabled pending real-device verification. See
+  successful; real Android test notification received and tap navigation confirmed. See
   [push notification setup](docs/PUSH_NOTIFICATIONS.md).
+
+
+### 0.9.1
+- Full-width, naturally sized, rounded inline photos on destination and blog
+  pages, independent of desktop WordPress photo widths and floats.
+- Icon-only social sharing with consistent circular buttons and accessible
+  tooltips.
+- Server notifications enabled: only first English publication triggers a
+  notification to opted-in users, in either app language. No separate alert
+  for the Nepali publication.
