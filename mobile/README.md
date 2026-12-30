@@ -303,3 +303,10 @@ not configured until Google Play Console internal testing is ready.
   when the website article actually links to a matching guide.
 - Production signing no longer defaults to the debug key. See
   [Play Store preparation](docs/PLAY_STORE_CHECKLIST.md) for release steps.
+
+### 0.8.1
+- Shared 8 / 12 / 16 / 28-pixel spacing rhythm for content and sections.
+  Fix the Quick Visitor Information card/note gap and other guide blocks,
+  gallery controls, FAQs, article lists, result rows, More groups and photo
+  credits. Optional content does not introduce empty trailing gaps.
+  Verify at narrow widths in light and dark modes.

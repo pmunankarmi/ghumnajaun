@@ -182,59 +182,61 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
       if (rows.isEmpty && intro.isEmpty) return null;
       return section(field, h(heading, en, ne), [
         if (intro.isNotEmpty) rich(intro),
-        ...rows.map(
-          (row) => Padding(
-            padding: const EdgeInsets.only(bottom: 18),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: context.palette.card,
-                border: Border.all(color: context.palette.outline),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (imageKey != null && (intValue(row[imageKey]) ?? 0) > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 18),
-                        child: AttachmentImage(
-                          id: intValue(row[imageKey])!,
-                          lang: lang,
-                          creditsUrl: creditsUrl,
-                        ),
+        for (final (index, row) in rows.indexed)
+          DecoratedBox(
+            key: ValueKey('$field-card-$index'),
+            decoration: BoxDecoration(
+              color: context.palette.card,
+              border: Border.all(color: context.palette.outline),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSpacing.related,
+                children: [
+                  if (imageKey != null && (intValue(row[imageKey]) ?? 0) > 0)
+                    Padding(
+                      padding: EdgeInsets.only(
+                          bottom: plainText(row[titleKey]).isNotEmpty ||
+                                  stringValue(row[descriptionKey]).isNotEmpty ||
+                                  (linkKey != null &&
+                                      webUri(row[linkKey], base: d.url) != null)
+                              ? 6
+                              : 0),
+                      child: AttachmentImage(
+                        id: intValue(row[imageKey])!,
+                        lang: lang,
+                        creditsUrl: creditsUrl,
                       ),
-                    if (plainText(row[titleKey]).isNotEmpty) ...[
-                      Text(
-                        plainText(row[titleKey]),
-                        style: const TextStyle(
-                          fontSize: 21,
-                          height: 1.32,
-                          fontWeight: FontWeight.w800,
-                        ),
+                    ),
+                  if (plainText(row[titleKey]).isNotEmpty) ...[
+                    Text(
+                      plainText(row[titleKey]),
+                      style: const TextStyle(
+                        fontSize: 21,
+                        height: 1.32,
+                        fontWeight: FontWeight.w800,
                       ),
-                      if (stringValue(row[descriptionKey]).isNotEmpty)
-                        const SizedBox(height: 12),
-                    ],
-                    if (stringValue(row[descriptionKey]).isNotEmpty)
-                      rich(stringValue(row[descriptionKey])),
-                    if (linkKey != null &&
-                        webUri(row[linkKey], base: d.url) != null)
-                      TextButton.icon(
-                        onPressed: () => openWeb(
-                          context,
-                          webUri(row[linkKey], base: d.url)!,
-                        ),
-                        icon: Icon(Icons.open_in_new, size: 16),
-                        label: Text(t('Open link', 'लिङ्क खोल्नुहोस्')),
-                      ),
+                    ),
                   ],
-                ),
+                  if (stringValue(row[descriptionKey]).isNotEmpty)
+                    rich(stringValue(row[descriptionKey])),
+                  if (linkKey != null &&
+                      webUri(row[linkKey], base: d.url) != null)
+                    TextButton.icon(
+                      onPressed: () => openWeb(
+                        context,
+                        webUri(row[linkKey], base: d.url)!,
+                      ),
+                      icon: Icon(Icons.open_in_new, size: 16),
+                      label: Text(t('Open link', 'लिङ्क खोल्नुहोस्')),
+                    ),
+                ],
               ),
             ),
           ),
-        ),
       ]);
     }
 
@@ -273,7 +275,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
           ),
           [
             if (info.isNotEmpty)
-              _GuidePanel(children: [
+              _GuidePanel(key: const ValueKey('quick-info-panel'), children: [
                 for (var i = 0; i < info.length; i++) ...[
                   if (i > 0)
                     Divider(height: 20, color: context.palette.outline),
@@ -385,7 +387,6 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
           OutlinedButton.icon(
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => PhotoViewer.gallery(
@@ -435,12 +436,13 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                                 'कार वा ट्याक्सीबाट'),
                           },
                           style: TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 17))),
+                              fontWeight: FontWeight.w800, fontSize: 20))),
                 ]),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.related),
                 rich(d.text(option)),
                 if (option == 'bus' &&
-                    webUri(d.text('bus_source_url'), base: d.url) != null)
+                    webUri(d.text('bus_source_url'), base: d.url) != null) ...[
+                  const SizedBox(height: AppSpacing.compact),
                   TextButton.icon(
                     onPressed: () => openWeb(context,
                         webUri(d.text('bus_source_url'), base: d.url)!),
@@ -448,8 +450,8 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                     label: Text(d.heading('bus_source_label',
                         t('Bus reference', 'बसको जानकारी'))),
                   ),
+                ],
               ]),
-              const SizedBox(height: 10),
             ],
           if (plainText(d.text('transport_tips')).isNotEmpty) ...[
             _GuidePanel(
@@ -459,12 +461,11 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                     h('transport_tips_heading', 'Travel tips',
                         'यात्रा सुझावहरू'),
                     style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
+                        TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                const SizedBox(height: AppSpacing.related),
                 rich(d.text('transport_tips')),
               ],
             ),
-            const SizedBox(height: 10),
           ],
           if (d.text('transport_pin_query').isNotEmpty)
             OutlinedButton.icon(
@@ -537,10 +538,10 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
           ),
           [
             for (final row in faqs)
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: Text(plainText(row['faq_question'])),
-                children: [rich(stringValue(row['faq_answer']))],
+              GuideFaqTile(
+                question: plainText(row['faq_question']),
+                answer: stringValue(row['faq_answer']),
+                base: d.url,
               ),
           ],
         ),
@@ -712,6 +713,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                                     MediaQuery.sizeOf(context).width - 40),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
+                              spacing: 4,
                               children: [
                                 Text(
                                   plainText(row['fact_label']),
@@ -778,24 +780,28 @@ class _GuideSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 32),
+        padding: const EdgeInsets.only(top: AppSpacing.section),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Divider(height: 14, color: context.palette.outline),
-            const SizedBox(height: 7),
+            Divider(height: 1, color: context.palette.outline),
+            const SizedBox(height: AppSpacing.block),
             Text(title,
                 style: TextStyle(
                     fontSize: 24, fontWeight: FontWeight.w800, height: 1.3)),
             const SizedBox(height: 16),
-            ...children,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.block,
+              children: children,
+            ),
           ],
         ),
       );
 }
 
 class _GuidePanel extends StatelessWidget {
-  const _GuidePanel({required this.children, this.color});
+  const _GuidePanel({super.key, required this.children, this.color});
   final List<Widget> children;
   final Color? color;
   @override
@@ -808,6 +814,31 @@ class _GuidePanel extends StatelessWidget {
         padding: const EdgeInsets.all(17),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+      );
+}
+
+/// Shared FAQ presentation for guides and travel articles.
+class GuideFaqTile extends StatelessWidget {
+  const GuideFaqTile(
+      {super.key, required this.question, required this.answer, this.base});
+  final String question, answer;
+  final Uri? base;
+  @override
+  Widget build(BuildContext context) => Material(
+        color: context.palette.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: context.palette.outline),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          title: Text(question,
+              style: const TextStyle(
+                  fontSize: 16, fontWeight: FontWeight.w700, height: 1.4)),
+          children: [GuideHtml(data: answer, base: base)],
+        ),
       );
 }
 

@@ -12,6 +12,15 @@ const borderColor = Color(0xffdcd8ca);
 const navigationIndicator = Color(0xff416452);
 const navigationInactive = Color(0xffd4e2d7);
 
+/// Shared rhythm for mobile pages. Separate unrelated blocks without adding
+/// empty space when an optional widget is absent.
+abstract final class AppSpacing {
+  static const double compact = 8;
+  static const double related = 12;
+  static const double block = 16;
+  static const double section = 28;
+}
+
 /// Semantic colors shared by all screens. The green navigation and photo
 /// overlays intentionally retain their own contrast in either appearance.
 class AppPalette {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/widgets.dart';
+import '../core/theme.dart';
 import '../models/destination.dart';
 
 /// The viewer loads only the current/adjacent images; gallery URLs come from
@@ -173,20 +174,18 @@ class _PhotoPageState extends ConsumerState<_PhotoPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSpacing.related,
               children: [
                 Text(tr(widget.lang, 'Photo credits', 'तस्बिरको श्रेय'),
                     style: Theme.of(sheetContext).textTheme.titleLarge),
                 if (photo.author.isNotEmpty) ...[
-                  const SizedBox(height: 14),
                   Text(photo.author,
                       style: Theme.of(sheetContext).textTheme.titleMedium),
                 ],
                 if (photo.license.isNotEmpty) ...[
-                  const SizedBox(height: 6),
                   Text(photo.license),
                 ],
                 if (source != null) ...[
-                  const SizedBox(height: 14),
                   OutlinedButton.icon(
                     onPressed: () => openWeb(sheetContext, source),
                     icon: const Icon(Icons.open_in_new, size: 18),

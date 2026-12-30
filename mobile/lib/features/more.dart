@@ -23,7 +23,8 @@ class MoreScreen extends ConsumerWidget {
       );
 
   Widget _heading(BuildContext context, String label) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 26, 4, 12),
+        padding: const EdgeInsets.fromLTRB(
+            4, AppSpacing.section, 4, AppSpacing.related),
         child: Text(label,
             style: TextStyle(
               fontSize: 14,

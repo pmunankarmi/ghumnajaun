@@ -149,4 +149,131 @@ void main() {
         greaterThanOrEqualTo(12));
     expect(tester.takeException(), isNull);
   });
+  testWidgets('visitor information panel has 16px separation from its note',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    final guide = Destination.fromJson({
+      'id': 1,
+      'title': 'Four Binayak Ganesh Temples',
+      'language': 'en',
+      'guide': {
+        'quick_info': [
+          {
+            'quick_info_label': 'Trip type',
+            'quick_info_value': 'Religious, cultural and heritage pilgrimage'
+          }
+        ],
+        'quick_info_note':
+            '<p>Facilities such as parking and toilets vary by temple.</p>',
+      }
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          preferencesProvider.overrideWith((_) => prefs),
+          apiProvider.overrideWithValue(_GuideApi(guide)),
+          localPreviewProvider.overrideWithValue(true),
+        ],
+        child: MaterialApp(
+          theme: appTheme(brightness: brightness),
+          home: GuideScreen(initial: guide),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final panel = find.byKey(const ValueKey('quick-info-panel'));
+      final note = find.byWidgetPredicate((w) =>
+          w is GuideHtml && w.data.contains('Facilities such as parking'));
+      await tester.ensureVisible(note);
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(note).dy - tester.getBottomLeft(panel).dy,
+          greaterThanOrEqualTo(16));
+      expect(tester.takeException(), isNull);
+    }
+  });
+  testWidgets('guide intros, card rows, visit notes and FAQs share block gaps',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    final guide = Destination.fromJson({
+      'id': 2,
+      'title': 'Spacing check',
+      'language': 'en',
+      'guide': {
+        'activities_intro': '<p>Choose an activity.</p>',
+        'activities': [
+          {
+            'activity_title': 'Walk',
+            'activity_description': '<p>Walk along the trail.</p>'
+          },
+          {
+            'activity_title': 'Picnic',
+            'activity_description': '<p>Enjoy the scenery.</p>'
+          },
+        ],
+        'visit_notes': '<p>Plan ahead.</p>',
+        'facilities': '<p>Bring drinking water.</p>',
+        'faqs': [
+          {
+            'faq_question': 'When can I visit?',
+            'faq_answer': '<p>Check opening hours.</p>'
+          },
+          {
+            'faq_question': 'What should I bring?',
+            'faq_answer': '<p>Bring a water bottle.</p>'
+          },
+        ],
+      },
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_GuideApi(guide)),
+        localPreviewProvider.overrideWithValue(true),
+      ],
+      child: MaterialApp(theme: appTheme(), home: GuideScreen(initial: guide)),
+    ));
+    await tester.pumpAndSettle();
+    Finder rich(String text) =>
+        find.byWidgetPredicate((w) => w is GuideHtml && w.data.contains(text));
+    final first = find.byKey(const ValueKey('activities-card-0'));
+    final second = find.byKey(const ValueKey('activities-card-1'));
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    expect(
+        tester.getTopLeft(first).dy -
+            tester.getBottomLeft(rich('Choose an activity.')).dy,
+        greaterThanOrEqualTo(AppSpacing.block));
+    expect(tester.getTopLeft(second).dy - tester.getBottomLeft(first).dy,
+        closeTo(AppSpacing.block, .01));
+    await tester.ensureVisible(rich('Bring drinking water.'));
+    await tester.pumpAndSettle();
+    expect(
+        tester.getTopLeft(rich('Bring drinking water.')).dy -
+            tester.getBottomLeft(rich('Plan ahead.')).dy,
+        greaterThanOrEqualTo(AppSpacing.block));
+    final faqs = find.byType(GuideFaqTile);
+    await tester.ensureVisible(faqs.first);
+    await tester.pumpAndSettle();
+    expect(
+        tester.getTopLeft(faqs.last).dy - tester.getBottomLeft(faqs.first).dy,
+        closeTo(AppSpacing.block, .01));
+    await tester.tap(find.text('When can I visit?'));
+    await tester.pumpAndSettle();
+    expect(
+        find.text('Check opening hours.', findRichText: true), findsOneWidget);
+    expect(
+        tester.getTopLeft(rich('Check opening hours.')).dy -
+            tester.getBottomLeft(find.text('When can I visit?')).dy,
+        greaterThanOrEqualTo(AppSpacing.compact));
+    expect(tester.takeException(), isNull);
+  });
 }

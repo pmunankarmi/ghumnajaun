@@ -472,7 +472,8 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       BoxConstraints(maxHeight: constraints.maxHeight * .78),
                   child: SingleChildScrollView(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+                      padding: const EdgeInsets.fromLTRB(
+                          20, 12, 20, AppSpacing.block),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -498,7 +499,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                   TextStyle(color: context.palette.secondary),
                             ),
                           ],
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpacing.block),
                           TextField(
                             controller: _search,
                             autofocus: widget.initialSelection.focusSearch,
@@ -547,9 +548,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                                 ],
                               ),
                             ),
-                            const SizedBox(height: 8),
                           ],
-                          if (_hasFilters)
+                          if (_hasFilters) ...[
+                            const SizedBox(height: AppSpacing.compact),
                             TextButton.icon(
                               onPressed: () => _clearFilters(),
                               icon:
@@ -557,8 +558,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                               label: Text(tr(
                                   lang, 'Clear filters', 'फिल्टर हटाउनुहोस्')),
                             ),
+                          ],
                           if (!widget.mapMode && _items.isNotEmpty) ...[
-                            const SizedBox(height: 4),
+                            const SizedBox(height: AppSpacing.related),
                             Row(
                               children: [
                                 Expanded(
@@ -735,7 +737,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, AppSpacing.block),
           child: Text(
             tr(lang, 'Saved places', 'सुरक्षित गन्तव्यहरू'),
             style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700),
@@ -743,7 +745,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
         ),
         if (items.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, AppSpacing.block),
             child: Row(children: [
               Expanded(
                   child: Text(
@@ -874,7 +876,7 @@ class DestinationCollection extends StatelessWidget {
           itemBuilder: (context, row) {
             if (row == rows) {
               return Padding(
-                padding: const EdgeInsets.only(top: 6, bottom: 12),
+                padding: const EdgeInsets.only(bottom: AppSpacing.related),
                 child: footer!,
               );
             }
@@ -883,7 +885,9 @@ class DestinationCollection extends StatelessWidget {
                 ? MapDestinationCard(destination: items[i], lang: lang)
                 : DestinationCard(destination: items[i], compact: columns == 2);
             return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
+              padding: EdgeInsets.only(
+                bottom: row + 1 < rows || footer != null ? AppSpacing.block : 0,
+              ),
               child: columns == 1
                   ? card(index)
                   : IntrinsicHeight(

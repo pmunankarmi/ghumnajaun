@@ -184,6 +184,10 @@ void main() {
     final filter = find.text('Place type');
     expect(tester.getTopLeft(filter).dy - tester.getBottomLeft(search).dy,
         greaterThanOrEqualTo(12));
+    final toggle = find.byType(CatalogViewToggle);
+    final cards = find.byType(DestinationCard);
+    expect(tester.getTopLeft(cards.first).dy - tester.getBottomLeft(toggle).dy,
+        greaterThanOrEqualTo(AppSpacing.block));
     expect(find.text('Example photographer'), findsNothing);
     await tester.tap(find.text('Example place'));
     await tester.pumpAndSettle();

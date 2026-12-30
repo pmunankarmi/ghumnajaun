@@ -54,7 +54,7 @@ class _LatestArticlesState extends ConsumerState<LatestArticles> {
           final articles = snapshot.data?.items ?? [];
           if (articles.isEmpty) return const SizedBox.shrink();
           return Padding(
-            padding: const EdgeInsets.only(top: 26),
+            padding: const EdgeInsets.only(top: AppSpacing.section),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -71,12 +71,14 @@ class _LatestArticlesState extends ConsumerState<LatestArticles> {
                     child: Text(tr(widget.lang, 'View all', 'सबै हेर्नुहोस्')),
                   ),
                 ]),
-                const SizedBox(height: 8),
-                for (final article in articles)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: _ArticleCard(article: article, lang: widget.lang),
-                  ),
+                const SizedBox(height: AppSpacing.related),
+                Column(
+                  spacing: AppSpacing.block,
+                  children: [
+                    for (final article in articles)
+                      _ArticleCard(article: article, lang: widget.lang),
+                  ],
+                ),
               ],
             ),
           );
@@ -208,9 +210,15 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
                         'अहिले लेखहरू उपलब्ध छैनन्।')
                     : tr(lang, 'No matching articles.', 'मिल्ने लेख भेटिएनन्।'),
               ),
-            for (final article in _items)
+            for (final (index, article) in _items.indexed)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: EdgeInsets.only(
+                    bottom: index + 1 < _items.length ||
+                            _loading ||
+                            _hasMore ||
+                            _error
+                        ? AppSpacing.block
+                        : 0),
                 child: _ArticleCard(article: article, lang: lang),
               ),
             if (_loading)
@@ -269,13 +277,14 @@ class _ArticleCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (meta.isNotEmpty)
+                    if (meta.isNotEmpty) ...[
                       Text(meta,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: 12, color: context.palette.secondary)),
-                    const SizedBox(height: 8),
+                      const SizedBox(height: AppSpacing.compact),
+                    ],
                     Text(article.title,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
@@ -357,11 +366,12 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
             children: [
-              if (meta.isNotEmpty)
+              if (meta.isNotEmpty) ...[
                 Text(meta,
                     style: TextStyle(
                         fontSize: 13, color: context.palette.secondary)),
-              const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.compact),
+              ],
               Text(article.title,
                   style: const TextStyle(
                       fontSize: 28, height: 1.18, fontWeight: FontWeight.w800)),
@@ -410,7 +420,7 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
                   action: () => setState(() => _request = _load()),
                 ),
               if (article.faqs.isNotEmpty) ...[
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpacing.section),
                 Text(
                     article.faqHeading.isEmpty
                         ? tr(lang, 'Frequently asked questions',
@@ -418,32 +428,18 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
                         : article.faqHeading,
                     style: const TextStyle(
                         fontSize: 23, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 14),
-                for (final faq in article.faqs)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Material(
-                      color: context.palette.card,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(color: context.palette.outline)),
-                      child: ExpansionTile(
-                        tilePadding: const EdgeInsets.symmetric(
-                            horizontal: 16, vertical: 6),
-                        childrenPadding:
-                            const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        title: Text(faq.$1,
-                            style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                                height: 1.4)),
-                        children: [GuideHtml(data: faq.$2, base: article.url)],
-                      ),
-                    ),
-                  ),
+                const SizedBox(height: AppSpacing.block),
+                Column(
+                  spacing: AppSpacing.block,
+                  children: [
+                    for (final faq in article.faqs)
+                      GuideFaqTile(
+                          question: faq.$1, answer: faq.$2, base: article.url),
+                  ],
+                ),
               ],
               if (article.tags.isNotEmpty) ...[
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.section),
                 Text(tr(lang, 'Tags', 'ट्यागहरू'),
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w700)),
@@ -517,14 +513,15 @@ class _RelatedGuidesState extends ConsumerState<_RelatedGuides> {
         final guides = snapshot.data ?? [];
         if (guides.isEmpty) return const SizedBox.shrink();
         return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const SizedBox(height: 30),
+          const SizedBox(height: AppSpacing.section),
           Text(tr(widget.lang, 'Related destinations', 'सम्बन्धित गन्तव्यहरू'),
               style:
                   const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 14),
-          for (final guide in guides)
+          const SizedBox(height: AppSpacing.block),
+          for (final (index, guide) in guides.indexed)
             Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: EdgeInsets.only(
+                    bottom: index + 1 < guides.length ? AppSpacing.block : 0),
                 child: Material(
                     color: context.palette.card,
                     shape: RoundedRectangleBorder(

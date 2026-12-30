@@ -225,14 +225,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       actionLabel: tr(lang, 'View all', 'सबै हेर्नुहोस्'),
                       onAction: _openAll,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.related),
                   ],
                   _HomeHero(
                       destination: lead,
                       lang: lang,
                       views: ranked.isEmpty ? null : ranked.first.views),
                   if (ranked.length > 1) ...[
-                    const SizedBox(height: 12),
+                    const SizedBox(height: AppSpacing.block),
                     _DestinationGrid(
                       items: ranked
                           .skip(1)
@@ -245,7 +245,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                   ],
                   if (types.isNotEmpty) ...[
-                    const SizedBox(height: 27),
+                    const SizedBox(height: AppSpacing.section),
                     _SectionHeading(
                       title: tr(
                           lang, 'Explore by interest', 'रुचिअनुसार घुम्नुहोस्'),
@@ -260,7 +260,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                   ],
                   if (others.isNotEmpty) ...[
-                    const SizedBox(height: 27),
+                    const SizedBox(height: AppSpacing.section),
                     _SectionHeading(
                       title: tr(lang, 'Discover more places', 'थप गन्तव्यहरू'),
                       actionLabel: tr(lang, 'View all', 'सबै हेर्नुहोस्'),
@@ -270,14 +270,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     _DestinationGrid(items: others),
                   ],
                   if (cities.isNotEmpty) ...[
-                    const SizedBox(height: 26),
+                    const SizedBox(height: AppSpacing.section),
                     _SectionHeading(
                       title: tr(lang, 'Browse by city', 'सहरअनुसार खोज्नुहोस्'),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.related),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 7,
+                      runSpacing: AppSpacing.compact,
                       children: [
                         for (final city in cities.take(12))
                           _BrowseChip(
@@ -291,15 +291,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     ),
                   ],
                   if (outings.isNotEmpty) ...[
-                    const SizedBox(height: 24),
+                    const SizedBox(height: AppSpacing.section),
                     _SectionHeading(
                       title:
                           tr(lang, 'Find your kind of trip', 'यात्राको प्रकार'),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: AppSpacing.related),
                     Wrap(
                       spacing: 8,
-                      runSpacing: 7,
+                      runSpacing: AppSpacing.compact,
                       children: [
                         for (final outing in outings.take(10))
                           _BrowseChip(
@@ -435,7 +435,7 @@ class _HomeHero extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (destination.subtitle.isNotEmpty)
+                                  if (destination.subtitle.isNotEmpty) ...[
                                     Row(
                                       children: [
                                         Icon(Icons.location_on_outlined,
@@ -455,7 +455,8 @@ class _HomeHero extends StatelessWidget {
                                         ),
                                       ],
                                     ),
-                                  const SizedBox(height: 5),
+                                    const SizedBox(height: 6),
+                                  ],
                                   Text(
                                     destination.title,
                                     maxLines: 2,
@@ -531,7 +532,8 @@ class _SectionHeading extends StatelessWidget {
               ),
             ),
           ),
-          if (onAction != null && actionLabel != null)
+          if (onAction != null && actionLabel != null) ...[
+            const SizedBox(width: AppSpacing.compact),
             TextButton(
               onPressed: onAction,
               style: TextButton.styleFrom(
@@ -540,6 +542,7 @@ class _SectionHeading extends StatelessWidget {
               ),
               child: Text(actionLabel!),
             ),
+          ],
         ],
       );
 }
@@ -728,7 +731,9 @@ class _DestinationGrid extends StatelessWidget {
               for (var index = 0; index < items.length; index += columns)
                 Padding(
                   padding: EdgeInsets.only(
-                      bottom: index + columns < items.length ? 12 : 0),
+                      bottom: index + columns < items.length
+                          ? AppSpacing.block
+                          : 0),
                   child: twoColumns
                       ? IntrinsicHeight(
                           child: Row(

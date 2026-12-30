@@ -172,7 +172,7 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                                   'नक्सामा ठाउँहरू खोज्नुहोस्'),
                               style: const TextStyle(
                                   fontSize: 24, fontWeight: FontWeight.w800)),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: AppSpacing.block),
                         ],
                         TextField(
                           controller: _search,
@@ -192,7 +192,7 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                                           }))),
                         ),
                         if (!compact) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: AppSpacing.related),
                           Row(children: [
                             Expanded(
                                 child: OutlinedButton.icon(
@@ -339,7 +339,8 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                         ),
                       )),
                 Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+                    padding: const EdgeInsets.fromLTRB(
+                        20, AppSpacing.related, 20, AppSpacing.related),
                     child: Text(
                         _location != null
                             ? t('${items.length} places · straight-line distance',
@@ -360,7 +361,7 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                             padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                             itemCount: items.length,
                             separatorBuilder: (_, __) =>
-                                const SizedBox(height: 10),
+                                const SizedBox(height: AppSpacing.related),
                             itemBuilder: (context, index) {
                               final ordered = selected == null
                                   ? items
@@ -397,13 +398,26 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                                           fontSize: 16,
                                           fontWeight: FontWeight.w700,
                                           height: 1.3)),
-                                  subtitle: Text([
-                                    if (d.subtitle.isNotEmpty) d.subtitle,
-                                    if (distance != null) '$distance km',
-                                    if (point == null)
-                                      t('Search on Google Maps',
-                                          'Google Maps मा खोज्नुहोस्')
-                                  ].join(' · ')),
+                                  subtitle: d.subtitle.isEmpty &&
+                                          distance == null &&
+                                          point != null
+                                      ? null
+                                      : Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 4),
+                                          child: Text(
+                                              [
+                                                if (d.subtitle.isNotEmpty)
+                                                  d.subtitle,
+                                                if (distance != null)
+                                                  '$distance km',
+                                                if (point == null)
+                                                  t('Search on Google Maps',
+                                                      'Google Maps मा खोज्नुहोस्')
+                                              ].join(' · '),
+                                              style: const TextStyle(
+                                                  height: 1.35)),
+                                        ),
                                   onTap: () => _open(d),
                                   trailing: IconButton(
                                       tooltip: t(
@@ -433,7 +447,7 @@ class _MapTilesState extends State<_MapTiles> {
       headers: kIsWeb
           ? {}
           : {
-              'User-Agent': 'GhumnaJaun/0.8.0 (https://ghumnajaun.com/contact/)'
+              'User-Agent': 'GhumnaJaun/0.8.1 (https://ghumnajaun.com/contact/)'
             },
       silenceExceptions: true);
   @override
