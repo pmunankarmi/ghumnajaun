@@ -496,7 +496,7 @@ class _HomeHero extends StatelessWidget {
                   top: 11,
                   right: views == null ? 11 : null,
                   left: views == null ? null : 11,
-                  child: SaveButton(destination: destination),
+                  child: SaveButton(destination: destination, compact: true),
                 ),
                 if (views != null && views! > 0)
                   Positioned(
@@ -797,7 +797,8 @@ class _SmallDestinationCard extends StatelessWidget {
                       top: 7,
                       right: views == null ? 7 : null,
                       left: views == null ? null : 7,
-                      child: SaveButton(destination: destination),
+                      child:
+                          SaveButton(destination: destination, compact: true),
                     ),
                     if (views != null && views! > 0)
                       Positioned(

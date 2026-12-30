@@ -310,3 +310,11 @@ not configured until Google Play Console internal testing is ready.
   gallery controls, FAQs, article lists, result rows, More groups and photo
   credits. Optional content does not introduce empty trailing gaps.
   Verify at narrow widths in light and dark modes.
+
+### 0.8.2
+- Simplify Home and blog listing article cards: retain the thumbnail, title,
+  category and date; omit summary excerpts. Full article reading is unchanged.
+- Use matching rounded-outline Home, Explore, Map, Saved and two-line More
+  navigation icons, retaining the full-width green navigation bar.
+- Reduce photo favourite circles to 32dp and hearts to 18dp while retaining
+  48dp touch targets on destination cards.

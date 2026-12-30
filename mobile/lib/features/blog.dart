@@ -292,16 +292,6 @@ class _ArticleCard extends StatelessWidget {
                             fontSize: 17,
                             height: 1.35,
                             fontWeight: FontWeight.w700)),
-                    if (article.summary.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(article.summary,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              fontSize: 13,
-                              height: 1.45,
-                              color: context.palette.secondary)),
-                    ],
                   ],
                 ),
               ),

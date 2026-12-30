@@ -152,8 +152,10 @@ class DestinationPhoto extends ConsumerWidget {
 }
 
 class SaveButton extends ConsumerWidget {
-  const SaveButton({super.key, required this.destination});
+  const SaveButton(
+      {super.key, required this.destination, this.compact = false});
   final Destination destination;
+  final bool compact;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(preferencesProvider);
@@ -164,6 +166,13 @@ class SaveButton extends ConsumerWidget {
             ? const Color(0xffdce9dd)
             : const Color(0xffd8e9dc),
         foregroundColor: forest,
+        // A smaller visual overlay still retains the full 48dp touch target.
+        minimumSize: compact ? const Size.square(32) : null,
+        fixedSize: compact ? const Size.square(32) : null,
+        iconSize: compact ? 18 : null,
+        padding: compact ? EdgeInsets.zero : null,
+        tapTargetSize: compact ? MaterialTapTargetSize.padded : null,
+        visualDensity: compact ? VisualDensity.standard : null,
       ),
       tooltip: saved
           ? tr(

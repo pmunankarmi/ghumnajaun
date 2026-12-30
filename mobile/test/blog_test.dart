@@ -119,6 +119,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Travel & tips 1'), findsOneWidget);
+    expect(find.textContaining('Travel · Fri, Dec 25'), findsOneWidget);
+    expect(find.text('Short article summary.'), findsNothing);
     await tester.tap(find.text('Load more'));
     await tester.pumpAndSettle();
     expect(find.text('Travel & tips 2'), findsOneWidget);
@@ -131,6 +133,22 @@ void main() {
     expect(find.text('Travel article'), findsOneWidget);
     expect(
         find.text('Full travel article.', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('home article cards keep title and metadata without excerpts',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      overrides: [apiProvider.overrideWithValue(_BlogApi())],
+      child: MaterialApp(
+        theme: appTheme(brightness: Brightness.light),
+        home: const Scaffold(body: LatestArticles(lang: 'en')),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Travel & tips 1'), findsOneWidget);
+    expect(find.textContaining('Travel · Fri, Dec 25'), findsOneWidget);
+    expect(find.text('Short article summary.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

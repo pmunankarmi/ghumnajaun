@@ -447,7 +447,7 @@ class _MapTilesState extends State<_MapTiles> {
       headers: kIsWeb
           ? {}
           : {
-              'User-Agent': 'GhumnaJaun/0.8.1 (https://ghumnajaun.com/contact/)'
+              'User-Agent': 'GhumnaJaun/0.8.2 (https://ghumnajaun.com/contact/)'
             },
       silenceExceptions: true);
   @override

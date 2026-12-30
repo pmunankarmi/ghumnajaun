@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghumnajaun/core/preferences.dart';
+import 'package:ghumnajaun/core/navigation_icons.dart';
 import 'package:ghumnajaun/core/theme.dart';
+import 'package:ghumnajaun/core/widgets.dart';
 import 'package:ghumnajaun/features/catalog.dart';
 import 'package:ghumnajaun/features/home.dart';
 import 'package:ghumnajaun/features/map_screen.dart';
@@ -103,6 +105,37 @@ class _FakeLocation extends NearbyLocation {
 }
 
 void main() {
+  testWidgets('compact photo save circle preserves an accessible touch area',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    final destination = Destination.fromJson({
+      'id': 1,
+      'title': 'Example place',
+      'language': 'en',
+    });
+    await tester.pumpWidget(ProviderScope(
+      overrides: [preferencesProvider.overrideWith((_) => prefs)],
+      child: MaterialApp(
+        theme: appTheme(),
+        home: Scaffold(
+          body: Center(
+            child: SaveButton(destination: destination, compact: true),
+          ),
+        ),
+      ),
+    ));
+    final button = find.byType(IconButton);
+    final style = tester.widget<IconButton>(button).style!;
+    expect(style.fixedSize!.resolve({}), const Size.square(32));
+    expect(style.iconSize!.resolve({}), 18);
+    expect(tester.getSize(button), const Size.square(48));
+    await tester.tapAt(tester.getCenter(button) + const Offset(21, 0));
+    await tester.pumpAndSettle();
+    expect(prefs.isSaved(destination), isTrue);
+    expect(find.byTooltip('Remove saved destination'), findsOneWidget);
+  });
+
   test('map distances are local and use correct units', () {
     expect(distanceKm(const LatLng(27.7, 85.3), const LatLng(27.7, 85.3)), 0);
     expect(distanceKm(const LatLng(27.7, 85.3), const LatLng(28.7, 85.3)),
@@ -227,6 +260,11 @@ void main() {
     await tester.pumpAndSettle();
     final nav = find.byType(NavigationBar);
     expect(tester.widget<NavigationBar>(nav).destinations, hasLength(5));
+    expect(
+      tester.widget<NavigationBar>(nav).destinations.map((destination) =>
+          ((destination as NavigationDestination).icon as BottomNavIcon).glyph),
+      NavGlyph.values,
+    );
     expect(tester.getSize(nav).width, 320);
     expect(tester.getTopLeft(nav).dx, 0);
     expect(

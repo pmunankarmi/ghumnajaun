@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/preferences.dart';
+import '../core/navigation_icons.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../models/destination.dart';
@@ -264,28 +265,23 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             destinations: [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: const Icon(Icons.home_outlined),
+                icon: const BottomNavIcon(NavGlyph.home),
                 label: tr(lang, 'Home', 'गृह'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.explore_outlined),
-                selectedIcon: const Icon(Icons.explore_outlined),
+                icon: const BottomNavIcon(NavGlyph.explore),
                 label: tr(lang, 'Explore', 'खोज'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.map_outlined),
-                selectedIcon: const Icon(Icons.map_outlined),
+                icon: const BottomNavIcon(NavGlyph.map),
                 label: tr(lang, 'Map', 'नक्सा'),
               ),
               NavigationDestination(
-                icon: Icon(Icons.favorite_border),
-                selectedIcon: const Icon(Icons.favorite_border),
+                icon: const BottomNavIcon(NavGlyph.saved),
                 label: tr(lang, 'Saved', 'सुरक्षित'),
               ),
               NavigationDestination(
-                icon: const Icon(Icons.menu_rounded),
-                selectedIcon: const Icon(Icons.menu_rounded),
+                icon: const BottomNavIcon(NavGlyph.more),
                 label: tr(lang, 'More', 'थप'),
               ),
             ],
@@ -954,7 +950,7 @@ class DestinationCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: SaveButton(destination: destination),
+                    child: SaveButton(destination: destination, compact: true),
                   ),
                 ],
               ),
