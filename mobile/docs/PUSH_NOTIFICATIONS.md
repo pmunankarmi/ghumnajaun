@@ -1,7 +1,6 @@
 # Android push notifications — setup and release plan
 
-Firebase Cloud Messaging (FCM) is the intended transport. This is a setup
-checklist, not an enabled notification service. The existing app continues
+Firebase Cloud Messaging (FCM) is the transport for the Android app. The existing app continues
 working normally while Firebase is not configured.
 
 ## 1. Register the existing Android app
@@ -34,12 +33,14 @@ working normally while Firebase is not configured.
 - Use the existing WordPress site as the trusted sender. Enable FCM HTTP v1;
   store a least-privilege sender credential in a protected server location
   outside the public web root. Never put a sender credential in Flutter.
-- Queue notifications only for first public publication or a scheduled
-  post becoming public, for the destination post type and regular blog posts.
-  Do not notify for edits, drafts, private posts, imports or republishing.
-- Respect linked English/Nepali versions and user preferences so each device
-  receives the appropriate language and no duplicate alerts. Record
-  publication and send state, with bounded retries on transient failures.
+- Queue notifications only for first public publication of **English**
+  destinations or blog posts, including scheduled English publications.
+  Nepali publications never trigger notifications. Edits, drafts, private
+  posts, imports and republishing do not send.
+- One English publication targets both language topics, each with its own
+  delivery state and bounded retries. Nepali-interface users receive the
+  published Nepali translation if available; otherwise the English content.
+  Each opted-in device normally belongs to only one language topic.
 - Test with a dedicated test topic/device first. Enable real broadcasts
   only after the owner approves test results; do not send old content.
 
@@ -90,18 +91,19 @@ Completed checks:
   article payloads in both languages. No notifications were delivered.
 - WP-Cron spawning works; the public homepage returned HTTP 200.
 
-### Remaining: Android device testing and enabling broadcasts
+### Android device test and English-only publication rule
 
-1. Install the newly built Android test APK using the same signing identity.
-2. Turn on More > Preferences > Push notifications, grant Android permission,
-   and verify test delivery/tap behavior in foreground, background, terminated
-   state, and after a language change and opt-out. Use an explicitly authorized
-   test recipient or test audience. Do not silently send to all subscribers.
-3. Review the site's privacy policy before production. Enable real broadcasts
-   only after a successful real-device test and owner approval by setting
-   `GJ_PUSH_ENABLED` to boolean true in the live server configuration.
+1. The owner installed Android v0.9.0, enabled push notifications and
+   confirmed receipt and tap navigation for an explicitly approved English
+   test notification linking to Nala Gadhi. Other app/device states remain
+   to be checked before Play Store release.
+2. Plugin v0.2.0 limits publication triggers to English and delivers to both
+   audiences, as requested. Locally tested with 15 mocked WordPress checks.
+   Enable real broadcasts only after deploying and validating the change.
+3. Review the site privacy policy before Play Store production release.
 4. Publication states are stored as non-autoloaded options
-   `gj_push_publication_<post_id>`. Errors are recorded without secrets;
+   `gj_push_publication_<post_id>`, with `_en` and `_ne` delivery state
+   suffixes. Errors are recorded without secrets;
    inspect them from trusted server tooling. The activation date prevents
    a backlog send, and edits of already published items do not send. If an
    old draft is republished with a reset publication date and no historical

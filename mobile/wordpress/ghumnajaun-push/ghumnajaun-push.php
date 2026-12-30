@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Ghumna Jaun App Notifications
- * Description: Queues Firebase Cloud Messaging updates for newly published destinations and blog posts.
- * Version: 0.1.0
+ * Description: Sends Firebase updates to both language audiences only when new English destinations and blog posts are published.
+ * Version: 0.2.0
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
@@ -23,6 +23,27 @@ function gj_push_enabled() {
 
 function gj_push_state_key( $id ) {
 	return 'gj_push_publication_' . (int) $id;
+}
+
+function gj_push_source_language( $post ) {
+	// This is a bilingual site. If Polylang cannot identify the language,
+	// fail closed rather than accidentally notifying for a Nepali publication.
+	return function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post->ID, 'slug' ) : false;
+}
+
+function gj_push_audience_key( $id, $audience ) {
+	return gj_push_state_key( $id ) . '_' . $audience;
+}
+
+function gj_push_finish( $id, $audience, $state ) {
+	update_option( gj_push_audience_key( $id, $audience ), $state, false );
+	$en = get_option( gj_push_audience_key( $id, 'en' ) );
+	$ne = get_option( gj_push_audience_key( $id, 'ne' ) );
+	if ( 'sent' === $en && 'sent' === $ne ) {
+		update_option( gj_push_state_key( $id ), 'sent', false );
+	} elseif ( $en && $ne && 'queued' !== $en && 'queued' !== $ne ) {
+		update_option( gj_push_state_key( $id ), 'completed_with_errors', false );
+	}
 }
 
 /**
@@ -47,12 +68,24 @@ add_action( 'wp_after_insert_post', function ( $id, $post, $update, $before ) {
 		add_option( $key, 'skipped', '', false );
 		return;
 	}
+	// Only the first publication of an English item triggers either audience.
+	if ( 'en' !== gj_push_source_language( $post ) ) {
+		add_option( $key, 'skipped_language', '', false );
+		return;
+	}
 	// add_option uses the unique option_name index to avoid duplicate enqueue.
 	if ( ! add_option( $key, 'queued', '', false ) ) {
 		return;
 	}
-	if ( ! wp_schedule_single_event( time() + 20, GJ_PUSH_JOB, array( (int) $id, 1 ) ) ) {
-		update_option( $key, 'schedule_failed', false );
+	// Each language has its own delivery state and retries so a failed Nepali
+	// send cannot cause a second English notification (or the reverse).
+	foreach ( array( 'en', 'ne' ) as $audience ) {
+		add_option( gj_push_audience_key( $id, $audience ), 'queued', '', false );
+	}
+	foreach ( array( 'en', 'ne' ) as $audience ) {
+		if ( ! wp_schedule_single_event( time() + 20, GJ_PUSH_JOB, array( (int) $id, 1, $audience ) ) ) {
+			gj_push_finish( $id, $audience, 'schedule_failed' );
+		}
 	}
 }, 20, 4 );
 
@@ -115,27 +148,41 @@ function gj_push_access_token() {
 	return $body['access_token'];
 }
 
-function gj_push_payload( $post ) {
-	$lang = function_exists( 'pll_get_post_language' ) ? pll_get_post_language( $post->ID, 'slug' ) : 'en';
-	if ( ! in_array( $lang, array( 'en', 'ne' ), true ) ) {
+function gj_push_payload( $post, $audience = 'en' ) {
+	if ( 'en' !== gj_push_source_language( $post ) || ! in_array( $audience, array( 'en', 'ne' ), true ) ) {
 		return false;
 	}
 	$kind = 'destination' === $post->post_type ? 'destination' : 'article';
-	$title = html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' );
-	$heading = 'ne' === $lang
+	$target = $post;
+	if ( 'ne' === $audience && function_exists( 'pll_get_post' ) ) {
+		$translated_id = pll_get_post( $post->ID, 'ne' );
+		$translated = $translated_id ? get_post( $translated_id ) : null;
+		if ( $translated && 'publish' === $translated->post_status
+			&& $post->post_type === $translated->post_type && '' === $translated->post_password
+			&& 'ne' === gj_push_source_language( $translated ) ) {
+			$target = $translated;
+		}
+	}
+	$title = html_entity_decode( wp_strip_all_tags( get_the_title( $target ) ), ENT_QUOTES, 'UTF-8' );
+	$heading = 'ne' === $audience
 		? ( 'destination' === $kind ? 'नयाँ गन्तव्य' : 'नयाँ यात्रा लेख' )
 		: ( 'destination' === $kind ? 'New destination' : 'New travel article' );
 	return array( 'message' => array(
-		'topic' => 'gj_updates_' . $lang,
+		'topic' => 'gj_updates_' . $audience,
 		'notification' => array( 'title' => $heading, 'body' => $title ),
-		'data' => array( 'kind' => $kind, 'id' => (string) $post->ID, 'lang' => $lang ),
+		// The language describes the subscribing audience. When no published
+		// Nepali translation exists yet, its users can still open the English ID.
+		'data' => array( 'kind' => $kind, 'id' => (string) $target->ID, 'lang' => $audience ),
 		'android' => array( 'priority' => 'high', 'ttl' => '86400s',
 			'notification' => array( 'tag' => 'gj_' . $post->ID, 'sound' => 'default' ) ),
 	) );
 }
 
-add_action( GJ_PUSH_JOB, function ( $id, $attempt ) {
-	$key = gj_push_state_key( $id );
+add_action( GJ_PUSH_JOB, function ( $id, $attempt, $audience = 'en' ) {
+	if ( ! in_array( $audience, array( 'en', 'ne' ), true ) ) {
+		return;
+	}
+	$key = gj_push_audience_key( $id, $audience );
 	if ( 'queued' !== get_option( $key ) ) {
 		return;
 	}
@@ -147,17 +194,17 @@ add_action( GJ_PUSH_JOB, function ( $id, $attempt ) {
 		$post = get_post( $id );
 		if ( ! gj_push_enabled() || ! $post || 'publish' !== $post->post_status
 			|| '' !== $post->post_password || ! in_array( $post->post_type, array( 'destination', 'post' ), true ) ) {
-			update_option( $key, 'skipped', false );
+			gj_push_finish( $id, $audience, 'skipped' );
 			return;
 		}
-		$payload = gj_push_payload( $post );
+		$payload = gj_push_payload( $post, $audience );
 		if ( ! $payload ) {
-			update_option( $key, 'unsupported_language', false );
+			gj_push_finish( $id, $audience, 'unsupported_language' );
 			return;
 		}
 		$token = gj_push_access_token();
 		if ( is_wp_error( $token ) ) {
-			update_option( $key, 'authentication_failed', false );
+			gj_push_finish( $id, $audience, 'authentication_failed' );
 			return;
 		}
 		$response = wp_remote_post( 'https://fcm.googleapis.com/v1/projects/' . GJ_PUSH_PROJECT . '/messages:send', array(
@@ -167,24 +214,24 @@ add_action( GJ_PUSH_JOB, function ( $id, $attempt ) {
 		// An ambiguous network timeout might have delivered the alert. Do not
 		// blindly retry it and risk a duplicate broadcast.
 		if ( is_wp_error( $response ) ) {
-			update_option( $key, 'unknown_delivery', false );
+			gj_push_finish( $id, $audience, 'unknown_delivery' );
 			return;
 		}
 		$code = wp_remote_retrieve_response_code( $response );
 		if ( 200 === $code ) {
-			update_option( $key, 'sent', false );
+			gj_push_finish( $id, $audience, 'sent' );
 		} elseif ( in_array( $code, array( 429, 500, 503 ), true ) && $attempt < 4 ) {
 			$delay = max( 60 * pow( 3, $attempt ), (int) wp_remote_retrieve_header( $response, 'retry-after' ) );
-			if ( ! wp_schedule_single_event( time() + $delay, GJ_PUSH_JOB, array( (int) $id, $attempt + 1 ) ) ) {
-				update_option( $key, 'schedule_failed', false );
+			if ( ! wp_schedule_single_event( time() + $delay, GJ_PUSH_JOB, array( (int) $id, $attempt + 1, $audience ) ) ) {
+				gj_push_finish( $id, $audience, 'schedule_failed' );
 			}
 		} else {
 			if ( 401 === $code ) {
 				delete_transient( 'gj_push_oauth_token' );
 			}
-			update_option( $key, 'failed_http_' . (int) $code, false );
+			gj_push_finish( $id, $audience, 'failed_http_' . (int) $code );
 		}
 	} finally {
 		delete_option( $lock );
 	}
-}, 10, 2 );
+}, 10, 3 );
