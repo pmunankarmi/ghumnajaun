@@ -201,10 +201,45 @@ class DestinationApi {
       'wp/v2/posts/$id',
       queryParameters: {
         '_embed': _blogEmbed,
-        '_fields': '$_blogFields,content',
+        '_fields': '$_blogFields,content,acf',
       },
     );
     return BlogArticle.fromJson(jsonMap(response.data));
+  }
+
+  /// Map pins use an explicitly restricted public projection (no full guide
+  /// bodies and no user location in the request). Fetch every published page.
+  Future<List<Destination>> mapDirectory(String language) async {
+    final records = <int, Destination>{};
+    var page = 1;
+    while (true) {
+      final response = await _dio.get<dynamic>(
+        'ghumnajaun/v1/destinations',
+        queryParameters: {
+          'lang': language,
+          'page': page,
+          'per_page': 50,
+          '_fields':
+              'id,title,language,translations,url,image,guide.latitude,guide.longitude,guide.address,guide.card_label,guide.guide_location',
+        },
+      );
+      if (response.data is! List) {
+        throw const FormatException('Expected a map directory');
+      }
+      final rows = (response.data as List)
+          .map((row) => Destination.fromJson(jsonMap(row)))
+          .toList();
+      for (final item in rows) {
+        records[item.id] = item;
+      }
+      final pages =
+          int.tryParse(response.headers.value('x-wp-totalpages') ?? '');
+      if (rows.isEmpty || (pages != null ? page >= pages : rows.length < 50)) {
+        break;
+      }
+      page++;
+    }
+    return records.values.toList();
   }
 
   Future<DestinationPage> destinations({

@@ -288,3 +288,18 @@ expire after 30 days). Neither method silently installs updates on Android.
 
 The automated store upload and production signing flow are intentionally
 not configured until Google Play Console internal testing is ready.
+
+### 0.8.0 Android test update
+- Increased card padding, heading size, image-to-heading and heading-to-copy
+  spacing; improved line height, section margins, article cards and More groups.
+- Interactive OpenStreetMap map with actual published coordinates, search,
+  directions, optional foreground Nearby sorting and local distance calculation.
+  Places without coordinates remain in the list with a maps search fallback.
+- Native sharing of canonical guide/article links; explicit guide downloads
+  store the latest guide snapshot and available first-party photos locally.
+  Downloaded photo storage is capped at 250 MiB; text remains available if
+  photos fail. Offline maps and automatic bulk downloads are not supported.
+- Blog details include published FAQ rows, tags, and related destination links
+  when the website article actually links to a matching guide.
+- Production signing no longer defaults to the debug key. See
+  [Play Store preparation](docs/PLAY_STORE_CHECKLIST.md) for release steps.

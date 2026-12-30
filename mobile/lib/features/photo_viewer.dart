@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/preferences.dart';
 import '../core/widgets.dart';
 import '../models/destination.dart';
 
@@ -210,7 +209,7 @@ class _PhotoPageState extends ConsumerState<_PhotoPage> {
     super.initState();
     _future = widget.photo != null
         ? Future.value(widget.photo)
-        : ref.read(apiProvider).mediaPhoto(widget.attachmentId!);
+        : attachmentPhoto(ref, widget.attachmentId!);
     _transform.addListener(_zoomChanged);
   }
 

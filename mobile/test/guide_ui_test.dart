@@ -103,4 +103,50 @@ void main() {
     expect(find.text('2 / 2'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('stop cards have visible image and heading gaps at narrow width',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    final guide = Destination.fromJson({
+      'id': 1,
+      'title': 'Temple guide',
+      'language': 'en',
+      'guide': {
+        'stops': [
+          {
+            'stop_title': 'Surya Binayak Temple, Bhaktapur',
+            'stop_description':
+                '<p>A comfortable description with space to read.</p>',
+            'stop_image': 100
+          }
+        ]
+      }
+    });
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 750);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+        overrides: [
+          preferencesProvider.overrideWith((_) => prefs),
+          apiProvider.overrideWithValue(_GuideApi(guide)),
+          localPreviewProvider.overrideWithValue(true),
+        ],
+        child:
+            MaterialApp(theme: appTheme(), home: GuideScreen(initial: guide))));
+    await tester.pumpAndSettle();
+    final title = find.text('Surya Binayak Temple, Bhaktapur');
+    await tester.ensureVisible(title);
+    await tester.pumpAndSettle();
+    final heading = tester.widget<Text>(title);
+    expect(heading.style!.fontSize, greaterThanOrEqualTo(21));
+    final photo = find.byType(AttachmentImage);
+    expect(tester.getTopLeft(title).dy - tester.getBottomLeft(photo).dy,
+        greaterThanOrEqualTo(18));
+    final body = find.byWidgetPredicate(
+        (w) => w is GuideHtml && w.data.contains('comfortable description'));
+    expect(tester.getTopLeft(body).dy - tester.getBottomLeft(title).dy,
+        greaterThanOrEqualTo(12));
+    expect(tester.takeException(), isNull);
+  });
 }

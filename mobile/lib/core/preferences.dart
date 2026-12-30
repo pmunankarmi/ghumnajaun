@@ -31,6 +31,19 @@ class AppPreferences extends ChangeNotifier {
         // A damaged individual cache entry should not prevent app startup.
       }
     }
+    for (final id in _prefs.getStringList('${namespace}offline_guides') ?? []) {
+      final value = int.tryParse(id);
+      if (value != null) _offlineIds.add(value);
+    }
+    try {
+      final stored = jsonMap(
+          jsonDecode(_prefs.getString('${namespace}offline_media') ?? '{}'));
+      for (final entry in stored.entries) {
+        final id = int.tryParse(entry.key);
+        final photo = PhotoRecord.fromOfflineJson(jsonMap(entry.value));
+        if (id != null && photo != null) _offlinePhotos[id] = photo;
+      }
+    } catch (_) {/* Ignore a corrupt optional download cache. */}
   }
 
   final SharedPreferences _prefs;
@@ -38,6 +51,39 @@ class AppPreferences extends ChangeNotifier {
   late String language;
   late AppAppearance appearance;
   final Map<int, Destination> _saved = {};
+  final Set<int> _offlineIds = {};
+  final Map<int, PhotoRecord> _offlinePhotos = {};
+  bool isOffline(Destination d) => _offlineIds.contains(d.id);
+  PhotoRecord? offlinePhoto(int id) => _offlinePhotos[id];
+  Future<void> saveOffline(Destination d, Map<int, PhotoRecord> photos) async {
+    final previous = _saved[d.canonicalId];
+    if (previous != null && previous.id != d.id)
+      _offlineIds.remove(previous.id);
+    _saved[d.canonicalId] = d;
+    _offlineIds.add(d.id);
+    _offlinePhotos.addAll(photos);
+    await _prefs.setStringList(
+        '${namespace}offline_guides', _offlineIds.map((id) => '$id').toList());
+    await _prefs.setString(
+        '${namespace}offline_media',
+        jsonEncode(_offlinePhotos
+            .map((id, photo) => MapEntry('$id', photo.toOfflineJson()))));
+    await _storeSaved();
+    notifyListeners();
+  }
+
+  Future<void> refreshSaved(Destination d) async {
+    // Do not overwrite the downloaded language/guide with a partial snapshot.
+    if (!isSaved(d) || isOffline(_saved[d.canonicalId]!)) return;
+    _saved[d.canonicalId] = d;
+    await _storeSaved();
+  }
+
+  Future<void> _storeSaved() async {
+    await _prefs.setStringList('${namespace}saved_destinations',
+        _saved.values.map((item) => jsonEncode(item.raw)).toList());
+  }
+
   bool isSaved(Destination destination) =>
       _saved.containsKey(destination.canonicalId);
   List<Destination> get saved => _saved.values.toList().reversed.toList();
@@ -58,14 +104,18 @@ class AppPreferences extends ChangeNotifier {
 
   Future<void> toggleSaved(Destination destination) async {
     if (isSaved(destination)) {
-      _saved.remove(destination.canonicalId);
+      final removed = _saved.remove(destination.canonicalId);
+      _offlineIds.remove(destination.id);
+      if (removed != null) _offlineIds.remove(removed.id);
+      for (final id in destination.translations.values.map(intValue)) {
+        _offlineIds.remove(id);
+      }
+      await _prefs.setStringList('${namespace}offline_guides',
+          _offlineIds.map((id) => '$id').toList());
     } else {
       _saved[destination.canonicalId] = destination;
     }
     notifyListeners();
-    await _prefs.setStringList(
-      '${namespace}saved_destinations',
-      _saved.values.map((item) => jsonEncode(item.raw)).toList(),
-    );
+    await _storeSaved();
   }
 }

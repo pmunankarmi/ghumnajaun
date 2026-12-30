@@ -801,7 +801,7 @@ class _SmallDestinationCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 13),
+                padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -817,7 +817,7 @@ class _SmallDestinationCard extends StatelessWidget {
                       ),
                     ),
                     if (destination.subtitle.isNotEmpty) ...[
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 9),
                       Row(
                         children: [
                           Icon(Icons.location_on_outlined,

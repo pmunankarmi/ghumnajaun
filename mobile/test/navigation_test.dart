@@ -7,6 +7,8 @@ import 'package:ghumnajaun/core/preferences.dart';
 import 'package:ghumnajaun/core/theme.dart';
 import 'package:ghumnajaun/features/catalog.dart';
 import 'package:ghumnajaun/features/home.dart';
+import 'package:ghumnajaun/features/map_screen.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:ghumnajaun/features/guide.dart';
 import 'package:ghumnajaun/main.dart';
 import 'package:ghumnajaun/models/destination.dart';
@@ -15,6 +17,9 @@ import 'package:ghumnajaun/services/destination_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _SampleApi extends DestinationApi {
+  @override
+  Future<List<Destination>> mapDirectory(String language) async =>
+      (await destinations(language: language)).items;
   @override
   Future<BlogPage> blogArticles({
     required String language,
@@ -44,7 +49,11 @@ class _SampleApi extends DestinationApi {
         'title': language == 'ne' ? 'उदाहरण' : 'Example place',
         'language': language,
         'image': {'author': 'Example photographer'},
-        'guide': {'card_label': 'Lalitpur · Temple'},
+        'guide': {
+          'card_label': 'Lalitpur · Temple',
+          'latitude': 27.67,
+          'longitude': 85.32
+        },
       }),
       Destination.fromJson({
         'id': 2,
@@ -88,7 +97,18 @@ class _RankedSampleApi extends _SampleApi {
   }
 }
 
+class _FakeLocation extends NearbyLocation {
+  @override
+  Future<LatLng> locate() async => const LatLng(27.67, 85.32);
+}
+
 void main() {
+  test('map distances are local and use correct units', () {
+    expect(distanceKm(const LatLng(27.7, 85.3), const LatLng(27.7, 85.3)), 0);
+    expect(distanceKm(const LatLng(27.7, 85.3), const LatLng(28.7, 85.3)),
+        closeTo(111.2, 1));
+  });
+
   testWidgets('Home ranks verified places first and aligns interest cards',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
@@ -139,6 +159,8 @@ void main() {
       overrides: [
         preferencesProvider.overrideWith((_) => prefs),
         apiProvider.overrideWithValue(_SampleApi()),
+        mapTilesProvider.overrideWithValue(false),
+        nearbyLocationProvider.overrideWithValue(_FakeLocation()),
       ],
       child: const GhumnaJaunApp(),
     ));
@@ -193,6 +215,8 @@ void main() {
       overrides: [
         preferencesProvider.overrideWith((_) => prefs),
         apiProvider.overrideWithValue(_SampleApi()),
+        mapTilesProvider.overrideWithValue(false),
+        nearbyLocationProvider.overrideWithValue(_FakeLocation()),
       ],
       child: const GhumnaJaunApp(),
     ));
@@ -216,8 +240,16 @@ void main() {
 
     await tapTab('Map');
     expect(find.text('Find places on the map'), findsOneWidget);
-    expect(find.text('Search on Google Maps'), findsWidgets);
-    expect(find.byType(MapDestinationCard), findsWidgets);
+    expect(find.textContaining('Search on Google Maps'), findsWidgets);
+    expect(find.byType(DestinationMapScreen), findsOneWidget);
+    await tester.tap(find.text('Nearby'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('straight-line distance'), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 380);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await tapTab('Saved');
     expect(find.text('Saved places'), findsOneWidget);
     await tester.tap(find.descendant(of: nav, matching: find.text('More')));
@@ -262,6 +294,8 @@ void main() {
       overrides: [
         preferencesProvider.overrideWith((_) => prefs),
         apiProvider.overrideWithValue(_SampleApi()),
+        mapTilesProvider.overrideWithValue(false),
+        nearbyLocationProvider.overrideWithValue(_FakeLocation()),
       ],
       child: const GhumnaJaunApp(),
     ));

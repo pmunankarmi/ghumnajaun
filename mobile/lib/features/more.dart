@@ -23,7 +23,7 @@ class MoreScreen extends ConsumerWidget {
       );
 
   Widget _heading(BuildContext context, String label) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+        padding: const EdgeInsets.fromLTRB(4, 26, 4, 12),
         child: Text(label,
             style: TextStyle(
               fontSize: 14,
@@ -56,7 +56,7 @@ class MoreScreen extends ConsumerWidget {
       ListTile(
         leading: Icon(icon, color: context.palette.accent),
         title: Text(title, style: TextStyle(fontWeight: FontWeight.w600)),
-        minTileHeight: 58,
+        minTileHeight: 64,
         trailing: Icon(external ? Icons.open_in_new : Icons.chevron_right,
             size: 19, color: context.palette.secondary),
         onTap: action,
@@ -71,7 +71,7 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(preferencesProvider);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
         Text(
           tr(lang, 'More', 'थप'),
@@ -161,8 +161,49 @@ class MoreScreen extends ConsumerWidget {
               '/faq/'),
           _link(context, Icons.mail_outline,
               tr(lang, 'Contact us', 'सम्पर्क गर्नुहोस्'), '/contact/'),
-          _link(context, Icons.privacy_tip_outlined,
-              tr(lang, 'Privacy policy', 'गोपनीयता नीति'), '/privacy-policy/'),
+          _item(context, Icons.privacy_tip_outlined,
+              tr(lang, 'Privacy & location', 'गोपनीयता र स्थान'), () {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                      appBar: AppBar(
+                          title: Text(tr(
+                              lang, 'Privacy & location', 'गोपनीयता र स्थान'))),
+                      body: ListView(
+                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                          children: [
+                            Text(tr(lang, 'Your location', 'तपाईंको स्थान'),
+                                style: const TextStyle(
+                                    fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 12),
+                            Text(
+                                tr(
+                                    lang,
+                                    'Nearby uses your location only when you request it. Distances are calculated on your device. Map tiles are fetched from a map provider and may reveal the area displayed. You can deny location access and still browse destinations.',
+                                    'नजिकका ठाउँ खोज्दा मात्र स्थान प्रयोग हुन्छ। दूरी तपाईंको उपकरणमै गणना हुन्छ। नक्सा सेवामा देखाइएको क्षेत्रको जानकारी जान सक्छ। स्थान अनुमति नदिई पनि गन्तव्य हेर्न सकिन्छ।'),
+                                style:
+                                    const TextStyle(fontSize: 16, height: 1.6)),
+                            const SizedBox(height: 28),
+                            Text(tr(lang, 'Saved guides', 'सुरक्षित गाइडहरू'),
+                                style: const TextStyle(
+                                    fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 12),
+                            Text(
+                                tr(
+                                    lang,
+                                    'Favorites, preferences and downloaded guides are stored on this device. Downloaded photos use up to 250 MB. Removing a favorite removes its saved guide; photos may remain locally until you clear app storage.',
+                                    'मनपर्ने ठाउँ, सेटिङ र डाउनलोड गरिएका गाइड यसै उपकरणमा सुरक्षित हुन्छन्। डाउनलोड भएका फोटोले २५० एमबीसम्म ठाउँ लिन सक्छन्। एपको भण्डारण हटाएपछि फोटोहरू हट्छन्।'),
+                                style:
+                                    const TextStyle(fontSize: 16, height: 1.6)),
+                            const SizedBox(height: 28),
+                            OutlinedButton.icon(
+                                onPressed: () =>
+                                    openWeb(context, _url('/privacy-policy/')),
+                                icon: const Icon(Icons.open_in_new),
+                                label: Text(tr(lang, 'Website privacy policy',
+                                    'वेबसाइटको गोपनीयता नीति'))),
+                          ]),
+                    )));
+          }),
           _link(context, Icons.description_outlined,
               tr(lang, 'Terms of use', 'प्रयोगका सर्तहरू'), '/terms-of-use/'),
           _item(context, Icons.copy,

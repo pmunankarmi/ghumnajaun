@@ -1,4 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,6 +11,7 @@ import 'preferences.dart';
 import 'theme.dart';
 import '../services/local_preview_api.dart';
 import '../services/network_identity.dart';
+import '../services/offline_photos.dart';
 
 String tr(String lang, String english, String nepali) =>
     lang == 'ne' ? nepali : english;
@@ -25,9 +30,49 @@ Future<void> openWeb(BuildContext context, Uri url) async {
   }
 }
 
+Future<PhotoRecord?> attachmentPhoto(WidgetRef ref, int id) async {
+  final offline = ref.read(preferencesProvider).offlinePhoto(id);
+  return offline ?? await ref.read(apiProvider).mediaPhoto(id);
+}
+
+final _offlineBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List?, Uri>((ref, url) => readOfflinePhoto(url));
+
+class ShareLinkButton extends StatelessWidget {
+  const ShareLinkButton(
+      {super.key, required this.url, required this.title, required this.lang});
+  final Uri url;
+  final String title, lang;
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tr(lang, 'Share', 'साझा गर्नुहोस्'),
+        icon: const Icon(Icons.share_outlined),
+        onPressed: () async {
+          final box = context.findRenderObject();
+          try {
+            await SharePlus.instance.share(ShareParams(
+                text: '$title\n$url',
+                subject: title,
+                sharePositionOrigin: box is RenderBox
+                    ? box.localToGlobal(Offset.zero) & box.size
+                    : null));
+          } catch (_) {
+            await Clipboard.setData(ClipboardData(text: url.toString()));
+            if (context.mounted)
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                  content:
+                      Text(tr(lang, 'Link copied', 'लिङ्क प्रतिलिपि भयो'))));
+          }
+        },
+      );
+}
+
 final _attachmentPhotoProvider =
     FutureProvider.autoDispose.family<PhotoRecord?, int>((ref, id) {
-  return ref.watch(apiProvider).mediaPhoto(id);
+  final photo = ref.read(preferencesProvider).offlinePhoto(id);
+  return photo == null
+      ? ref.watch(apiProvider).mediaPhoto(id)
+      : Future.value(photo);
 });
 
 class DestinationPhoto extends ConsumerWidget {
@@ -71,6 +116,25 @@ class DestinationPhoto extends ConsumerWidget {
               semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
               errorBuilder: (_, __, ___) => placeholder(context),
             );
+    }
+    if (!kIsWeb) {
+      final offline = ref.watch(_offlineBytesProvider(resolvedUrl));
+      if (offline.isLoading) return placeholder(context);
+      final bytes = offline.valueOrNull;
+      if (bytes != null)
+        return Image.memory(bytes,
+            fit: fit,
+            semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
+            errorBuilder: (_, __, ___) => placeholder(context));
+      return Semantics(
+          image: true,
+          label: resolvedAlt.isEmpty ? null : resolvedAlt,
+          child: CachedNetworkImage(
+              imageUrl: resolvedUrl.toString(),
+              httpHeaders: nativeImageHeaders,
+              fit: fit,
+              placeholder: (_, __) => placeholder(context),
+              errorWidget: (_, __, ___) => placeholder(context)));
     }
     return Image.network(
       resolvedUrl.toString(),

@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:html/parser.dart' as html;
+import '../models/destination.dart';
 
 import '../core/preferences.dart';
 import '../core/theme.dart';
@@ -248,7 +250,7 @@ class _ArticleCard extends StatelessWidget {
       child: InkWell(
         onTap: () => openArticle(context, lang, article),
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(14),
           child: Row(
             children: [
               ClipRRect(
@@ -273,22 +275,22 @@ class _ArticleCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: 12, color: context.palette.secondary)),
-                    const SizedBox(height: 5),
+                    const SizedBox(height: 8),
                     Text(article.title,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                            fontSize: 15,
-                            height: 1.3,
+                            fontSize: 17,
+                            height: 1.35,
                             fontWeight: FontWeight.w700)),
                     if (article.summary.isNotEmpty) ...[
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 8),
                       Text(article.summary,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 12,
-                              height: 1.35,
+                              fontSize: 13,
+                              height: 1.45,
                               color: context.palette.secondary)),
                     ],
                   ],
@@ -333,6 +335,11 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
       appBar: AppBar(
         title: Text(tr(lang, 'Travel article', 'यात्रा लेख')),
         actions: [
+          if (widget.initialArticle.url != null)
+            ShareLinkButton(
+                url: widget.initialArticle.url!,
+                title: widget.initialArticle.title,
+                lang: lang),
           if (widget.initialArticle.url != null)
             IconButton(
               tooltip: tr(lang, 'Read on website', 'वेबसाइटमा पढ्नुहोस्'),
@@ -380,7 +387,7 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
                   ),
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 24),
               if (article.contentHtml.isNotEmpty)
                 GuideHtml(
                     data: article.contentHtml,
@@ -402,6 +409,52 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
                   label: tr(lang, 'Try again', 'फेरि प्रयास गर्नुहोस्'),
                   action: () => setState(() => _request = _load()),
                 ),
+              if (article.faqs.isNotEmpty) ...[
+                const SizedBox(height: 32),
+                Text(
+                    article.faqHeading.isEmpty
+                        ? tr(lang, 'Frequently asked questions',
+                            'प्रायः सोधिने प्रश्नहरू')
+                        : article.faqHeading,
+                    style: const TextStyle(
+                        fontSize: 23, fontWeight: FontWeight.w800)),
+                const SizedBox(height: 14),
+                for (final faq in article.faqs)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Material(
+                      color: context.palette.card,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(color: context.palette.outline)),
+                      child: ExpansionTile(
+                        tilePadding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 6),
+                        childrenPadding:
+                            const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        title: Text(faq.$1,
+                            style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                height: 1.4)),
+                        children: [GuideHtml(data: faq.$2, base: article.url)],
+                      ),
+                    ),
+                  ),
+              ],
+              if (article.tags.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text(tr(lang, 'Tags', 'ट्यागहरू'),
+                    style: const TextStyle(
+                        fontSize: 20, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                Wrap(spacing: 8, runSpacing: 8, children: [
+                  for (final tag in article.tags) Chip(label: Text(tag))
+                ]),
+              ],
+              if (snapshot.hasData)
+                _RelatedGuides(
+                    key: ValueKey(article.id), article: article, lang: lang),
               if (article.url != null) ...[
                 const SizedBox(height: 20),
                 OutlinedButton.icon(
@@ -416,4 +469,80 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
       ),
     );
   }
+}
+
+class _RelatedGuides extends ConsumerStatefulWidget {
+  const _RelatedGuides({super.key, required this.article, required this.lang});
+  final BlogArticle article;
+  final String lang;
+  @override
+  ConsumerState<_RelatedGuides> createState() => _RelatedGuidesState();
+}
+
+class _RelatedGuidesState extends ConsumerState<_RelatedGuides> {
+  late final Future<List<Destination>> _request;
+  @override
+  void initState() {
+    super.initState();
+    _request = _load();
+  }
+
+  Future<List<Destination>> _load() async {
+    String path(Uri url) => url.path.replaceFirst(RegExp(r'/+$'), '');
+    final links = html
+        .parseFragment(widget.article.contentHtml)
+        .querySelectorAll('a')
+        .map((a) => webUri(a.attributes['href'], base: widget.article.url))
+        .whereType<Uri>()
+        .where((u) =>
+            const {'ghumnajaun.com', 'www.ghumnajaun.com'}.contains(u.host) &&
+            u.path.contains('/destination/'))
+        .map(path)
+        .toSet();
+    if (links.isEmpty) return [];
+    try {
+      return (await ref.read(apiProvider).mapDirectory(widget.lang))
+          .where((d) => d.url != null && links.contains(path(d.url!)))
+          .take(6)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Destination>>(
+      future: _request,
+      builder: (context, snapshot) {
+        final guides = snapshot.data ?? [];
+        if (guides.isEmpty) return const SizedBox.shrink();
+        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const SizedBox(height: 30),
+          Text(tr(widget.lang, 'Related destinations', 'सम्बन्धित गन्तव्यहरू'),
+              style:
+                  const TextStyle(fontSize: 23, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 14),
+          for (final guide in guides)
+            Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Material(
+                    color: context.palette.card,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: BorderSide(color: context.palette.outline)),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
+                      title: Text(guide.title,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, height: 1.35)),
+                      subtitle:
+                          guide.subtitle.isEmpty ? null : Text(guide.subtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                              builder: (_) => GuideScreen(initial: guide))),
+                    ))),
+        ]);
+      });
 }

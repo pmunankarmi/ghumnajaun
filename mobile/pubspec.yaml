@@ -1,10 +1,10 @@
 name: ghumnajaun
 description: Discover Nepal with Ghumna Jaun.
 publish_to: none
-version: 0.7.2+12
+version: 0.8.0+13
 environment:
-  sdk: '>=3.5.0 <4.0.0'
-  flutter: '>=3.24.0'
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: '>=3.41.0'
 dependencies:
   flutter:
     sdk: flutter
@@ -19,6 +19,14 @@ dependencies:
   html: ^0.15.5
   shared_preferences: ^2.3.3
   url_launcher: ^6.3.1
+  flutter_map: 8.4.0
+  latlong2: ^0.10.1
+  geolocator: 14.2.0
+  share_plus: ^13.3.1
+  cached_network_image: ^4.1.2
+  flutter_cache_manager: ^3.6.0
+  path_provider: ^2.1.7
+  crypto: ^3.0.8
 dev_dependencies:
   flutter_test:
     sdk: flutter

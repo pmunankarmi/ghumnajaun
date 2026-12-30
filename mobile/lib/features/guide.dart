@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../models/destination.dart';
 import 'photo_viewer.dart';
+import '../services/offline_guide.dart';
 
 class GuideScreen extends ConsumerStatefulWidget {
   const GuideScreen({super.key, required this.initial});
@@ -17,7 +19,7 @@ class GuideScreen extends ConsumerStatefulWidget {
 
 class _GuideScreenState extends ConsumerState<GuideScreen> {
   late Destination _destination;
-  bool _refreshing = true, _offline = false;
+  bool _refreshing = true, _offline = false, _downloading = false;
   final Map<String, GlobalKey> _sectionKeys = {};
 
   @override
@@ -39,10 +41,42 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
           .destination(widget.initial.translationId(lang));
       if (!mounted) return;
       setState(() => _destination = refreshed);
+      await ref.read(preferencesProvider).refreshSaved(refreshed);
     } catch (_) {
       if (mounted) setState(() => _offline = true);
     } finally {
       if (mounted) setState(() => _refreshing = false);
+    }
+  }
+
+  Future<void> _download() async {
+    setState(() => _downloading = true);
+    final prefs = ref.read(preferencesProvider);
+    final lang = prefs.language;
+    final api = ref.read(apiProvider);
+    try {
+      final d = await api.destination(_destination.translationId(lang));
+      // Store guide text immediately, even if some photos cannot download.
+      await prefs.saveOffline(d, {});
+      final result = await downloadGuidePhotos(d, api);
+      await prefs.saveOffline(d, result.photos);
+      if (!mounted) return;
+      setState(() => _destination = d);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(result.complete
+              ? tr(lang, 'Guide downloaded for offline reading.',
+                  'अफलाइन पढ्न गाइड डाउनलोड भयो।')
+              : tr(lang, 'Guide saved. Some photos could not be downloaded.',
+                  'गाइड सुरक्षित भयो। केही फोटो डाउनलोड भएनन्।'))));
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr(
+                lang,
+                'Unable to download the guide. Try again online.',
+                'गाइड डाउनलोड भएन। इन्टरनेटमा फेरि प्रयास गर्नुहोस्।'))));
+    } finally {
+      if (mounted) setState(() => _downloading = false);
     }
   }
 
@@ -150,7 +184,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
         if (intro.isNotEmpty) rich(intro),
         ...rows.map(
           (row) => Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.only(bottom: 18),
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: context.palette.card,
@@ -158,27 +192,31 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (imageKey != null && (intValue(row[imageKey]) ?? 0) > 0)
                       Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.only(bottom: 18),
                         child: AttachmentImage(
                           id: intValue(row[imageKey])!,
                           lang: lang,
                           creditsUrl: creditsUrl,
                         ),
                       ),
-                    if (plainText(row[titleKey]).isNotEmpty)
+                    if (plainText(row[titleKey]).isNotEmpty) ...[
                       Text(
                         plainText(row[titleKey]),
-                        style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w700,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          height: 1.32,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
+                      if (stringValue(row[descriptionKey]).isNotEmpty)
+                        const SizedBox(height: 12),
+                    ],
                     if (stringValue(row[descriptionKey]).isNotEmpty)
                       rich(stringValue(row[descriptionKey])),
                     if (linkKey != null &&
@@ -514,6 +552,8 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
       appBar: AppBar(
         title: Text(d.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
+          if (d.url != null)
+            ShareLinkButton(url: d.url!, title: d.title, lang: lang),
           SaveButton(destination: d),
           const SizedBox(width: 12),
         ],
@@ -629,6 +669,26 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                       style: TextStyle(color: context.palette.secondary),
                     ),
                   ],
+                  if (!kIsWeb && !preview) ...[
+                    const SizedBox(height: 18),
+                    OutlinedButton.icon(
+                      onPressed: _downloading || _refreshing ? null : _download,
+                      icon: _downloading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : Icon(ref.watch(preferencesProvider).isOffline(d)
+                              ? Icons.download_done
+                              : Icons.download_outlined),
+                      label: Text(_downloading
+                          ? t('Downloading guide…', 'गाइड डाउनलोड हुँदैछ…')
+                          : ref.watch(preferencesProvider).isOffline(d)
+                              ? t('Update offline guide', 'अफलाइन गाइड अपडेट')
+                              : t('Download for offline',
+                                  'अफलाइनका लागि डाउनलोड')),
+                    ),
+                  ],
                   if (facts.isNotEmpty) ...[
                     const SizedBox(height: 16),
                     Wrap(
@@ -718,7 +778,7 @@ class _GuideSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(top: 28),
+        padding: const EdgeInsets.only(top: 32),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -726,8 +786,8 @@ class _GuideSection extends StatelessWidget {
             const SizedBox(height: 7),
             Text(title,
                 style: TextStyle(
-                    fontSize: 22, fontWeight: FontWeight.w800, height: 1.25)),
-            const SizedBox(height: 12),
+                    fontSize: 24, fontWeight: FontWeight.w800, height: 1.3)),
+            const SizedBox(height: 16),
             ...children,
           ],
         ),
@@ -745,7 +805,7 @@ class _GuidePanel extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: context.palette.outline),
         ),
-        padding: const EdgeInsets.all(15),
+        padding: const EdgeInsets.all(17),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
       );
@@ -810,42 +870,41 @@ class GuideHtml extends StatelessWidget {
         builder: (context, constraints) => Html(
           data: data,
           extensions: [
-            if (responsiveImages)
-              ImageExtension(
-                handleAssetImages: false,
-                handleDataImages: false,
-                builder: (imageContext) {
-                  final attrs = imageContext.attributes;
-                  final width = double.tryParse(attrs['width'] ?? '');
-                  final height = double.tryParse(attrs['height'] ?? '');
-                  final ratio = width != null &&
-                          height != null &&
-                          width.isFinite &&
-                          height.isFinite &&
-                          width > 0 &&
-                          height > 0
-                      ? (width / height).clamp(0.35, 4.0).toDouble()
-                      : 1.5;
-                  final available = constraints.hasBoundedWidth
-                      ? constraints.maxWidth
-                      : MediaQuery.sizeOf(context).width - 40;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        width: available,
-                        height: available / ratio,
-                        child: DestinationPhoto(
-                          url: webUri(attrs['src'], base: base),
-                          alt: attrs['alt'] ?? '',
-                          fit: BoxFit.contain,
-                        ),
+            ImageExtension(
+              handleAssetImages: false,
+              handleDataImages: false,
+              builder: (imageContext) {
+                final attrs = imageContext.attributes;
+                final width = double.tryParse(attrs['width'] ?? '');
+                final height = double.tryParse(attrs['height'] ?? '');
+                final ratio = width != null &&
+                        height != null &&
+                        width.isFinite &&
+                        height.isFinite &&
+                        width > 0 &&
+                        height > 0
+                    ? (width / height).clamp(0.35, 4.0).toDouble()
+                    : 1.5;
+                final available = constraints.hasBoundedWidth
+                    ? constraints.maxWidth
+                    : MediaQuery.sizeOf(context).width - 40;
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8, bottom: 16),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: available,
+                      height: available / ratio,
+                      child: DestinationPhoto(
+                        url: webUri(attrs['src'], base: base),
+                        alt: attrs['alt'] ?? '',
+                        fit: BoxFit.contain,
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
+            ),
           ],
           onLinkTap: (url, _, __) {
             final uri = webUri(url, base: base);
@@ -853,10 +912,36 @@ class GuideHtml extends StatelessWidget {
           },
           style: {
             'a': Style(color: context.palette.accent),
+            'p': Style(
+                margin: Margins.only(top: 0, bottom: 12),
+                lineHeight: const LineHeight(1.58)),
+            'h2': Style(
+                fontSize: FontSize(23),
+                fontWeight: FontWeight.w800,
+                lineHeight: const LineHeight(1.3),
+                margin: Margins.only(top: 24, bottom: 12)),
+            'h3': Style(
+                fontSize: FontSize(20),
+                fontWeight: FontWeight.w800,
+                lineHeight: const LineHeight(1.35),
+                margin: Margins.only(top: 20, bottom: 10)),
+            'h4': Style(
+                fontSize: FontSize(18),
+                fontWeight: FontWeight.w700,
+                margin: Margins.only(top: 16, bottom: 8)),
+            'li': Style(
+                lineHeight: const LineHeight(1.55),
+                margin: Margins.only(bottom: 6)),
+            'figcaption': Style(
+                fontSize: FontSize(13),
+                fontStyle: FontStyle.italic,
+                color: context.palette.secondary,
+                margin: Margins.only(bottom: 16)),
             'body': Style(
               margin: Margins.zero,
               padding: HtmlPaddings.zero,
-              fontSize: FontSize(15),
+              fontSize: FontSize(16),
+              lineHeight: const LineHeight(1.58),
               color: context.palette.text,
             ),
           },
@@ -885,14 +970,14 @@ class _AttachmentImageState extends ConsumerState<AttachmentImage> {
   @override
   void initState() {
     super.initState();
-    _image = ref.read(apiProvider).mediaPhoto(widget.id);
+    _image = attachmentPhoto(ref, widget.id);
   }
 
   @override
   void didUpdateWidget(covariant AttachmentImage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.id != widget.id) {
-      _image = ref.read(apiProvider).mediaPhoto(widget.id);
+      _image = attachmentPhoto(ref, widget.id);
     }
   }
 

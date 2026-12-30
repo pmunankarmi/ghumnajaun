@@ -179,6 +179,29 @@ class PhotoRecord {
   final String alt, author, license, caption;
   final Uri? source;
 
+  Map<String, dynamic> toOfflineJson() => {
+        'url': url.toString(),
+        'fullUrl': fullUrl.toString(),
+        'alt': alt,
+        'author': author,
+        'license': license,
+        'caption': caption,
+        'source': source?.toString(),
+      };
+
+  static PhotoRecord? fromOfflineJson(Map<String, dynamic> data) {
+    final url = webUri(data['url']);
+    if (url == null) return null;
+    return PhotoRecord(
+        url: url,
+        fullUrl: webUri(data['fullUrl']) ?? url,
+        alt: plainText(data['alt']),
+        author: plainText(data['author']),
+        license: plainText(data['license']),
+        caption: plainText(data['caption']),
+        source: webUri(data['source']));
+  }
+
   static PhotoRecord? fromMedia(Map<String, dynamic> data) {
     final sizes = jsonMap(jsonMap(data['media_details'])['sizes']);
     final full = webUri(data['source_url']);

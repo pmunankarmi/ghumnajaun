@@ -15,12 +15,25 @@ Map<String, dynamic> articleJson(int id, {bool detail = false}) => {
       'date': '2026-12-25T12:00:00',
       'link': 'https://ghumnajaun.com/article-$id/',
       if (detail)
+        'acf': {
+          'blog_faq_heading': 'Travel FAQs',
+          'blog_faqs': [
+            {
+              'blog_faq_question': 'When to visit?',
+              'blog_faq_answer': '<p>On a clear day.</p>'
+            }
+          ]
+        },
+      if (detail)
         'content': {
           'rendered':
               '<p>Full travel article.</p><h2>What to see</h2><p>Visit the garden.</p>'
         },
       '_embedded': <String, dynamic>{
         'wp:term': [
+          [
+            {'taxonomy': 'post_tag', 'name': 'Weekend'}
+          ],
           [
             {'taxonomy': 'category', 'name': 'Travel'}
           ]
@@ -87,6 +100,8 @@ void main() {
     expect(page.items.single.summary, 'Short article summary.');
     final article = await api.blogArticle(3);
     expect(article.contentHtml, contains('Full travel article'));
+    expect(article.tags, ['Weekend']);
+    expect(article.faqs.single.$1, 'When to visit?');
   });
 
   testWidgets('native blog search, pagination and full reader in dark at 320px',

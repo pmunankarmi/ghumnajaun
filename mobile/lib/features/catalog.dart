@@ -12,6 +12,7 @@ import '../models/explore_selection.dart';
 import 'guide.dart';
 import 'home.dart';
 import 'more.dart';
+import 'map_screen.dart';
 
 class CatalogShell extends ConsumerStatefulWidget {
   const CatalogShell({super.key});
@@ -208,10 +209,9 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                             : const ExploreSelection(),
                       ),
                       if (_mapVisited)
-                        ExploreScreen(
+                        DestinationMapScreen(
                           key: ValueKey('map-$lang'),
                           lang: lang,
-                          mapMode: true,
                         )
                       else
                         const SizedBox.shrink(),
@@ -472,7 +472,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                       BoxConstraints(maxHeight: constraints.maxHeight * .78),
                   child: SingleChildScrollView(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -735,7 +735,7 @@ class _SavedScreenState extends ConsumerState<SavedScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 14),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 18),
           child: Text(
             tr(lang, 'Saved places', 'सुरक्षित गन्तव्यहरू'),
             style: TextStyle(fontSize: 27, fontWeight: FontWeight.w700),
@@ -883,7 +883,7 @@ class DestinationCollection extends StatelessWidget {
                 ? MapDestinationCard(destination: items[i], lang: lang)
                 : DestinationCard(destination: items[i], compact: columns == 2);
             return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 16),
               child: columns == 1
                   ? card(index)
                   : IntrinsicHeight(
@@ -956,7 +956,7 @@ class DestinationCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: EdgeInsets.all(compact ? 11 : 14),
+              padding: EdgeInsets.all(compact ? 13 : 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -974,7 +974,7 @@ class DestinationCard extends StatelessWidget {
                     ),
                   ),
                   if (destination.subtitle.isNotEmpty) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 9),
                     Row(
                       children: [
                         Icon(
