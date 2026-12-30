@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../core/preferences.dart';
 import '../core/theme.dart';
+import '../core/tab_swipe.dart';
 import '../core/widgets.dart';
 import '../models/destination.dart';
 import 'guide.dart';
@@ -54,8 +55,13 @@ double distanceKm(LatLng a, LatLng b) {
 }
 
 class DestinationMapScreen extends ConsumerStatefulWidget {
-  const DestinationMapScreen({super.key, required this.lang});
+  const DestinationMapScreen({
+    super.key,
+    required this.lang,
+    this.onTabSwipe,
+  });
   final String lang;
+  final ValueChanged<int>? onTabSwipe;
   @override
   ConsumerState<DestinationMapScreen> createState() =>
       _DestinationMapScreenState();
@@ -353,82 +359,89 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                             fontSize: 13))),
                 Expanded(
                     flex: 4,
-                    child: items.isEmpty
-                        ? StateMessage(
-                            message:
-                                t('No matching places.', 'मिल्ने ठाउँ भेटिएन।'))
-                        : ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                            itemCount: items.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(height: AppSpacing.related),
-                            itemBuilder: (context, index) {
-                              final ordered = selected == null
-                                  ? items
-                                  : [
-                                      selected,
-                                      ...items.where((d) => d.id != selected.id)
-                                    ];
-                              final d = ordered[index],
-                                  point = destinationPoint(d);
-                              final distance =
-                                  _location != null && point != null
-                                      ? distanceKm(_location!, point)
-                                          .toStringAsFixed(1)
-                                      : null;
-                              return Material(
-                                color: d.id == _selected
-                                    ? context.palette.selected
-                                    : context.palette.card,
-                                shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                    side: BorderSide(
-                                        color: context.palette.outline)),
-                                child: ListTile(
-                                  minVerticalPadding: 12,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 14, vertical: 2),
-                                  leading: Icon(
-                                      point == null
-                                          ? Icons.search
-                                          : Icons.location_on_outlined,
-                                      color: context.palette.accent),
-                                  title: Text(d.title,
-                                      style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w700,
-                                          height: 1.3)),
-                                  subtitle: d.subtitle.isEmpty &&
-                                          distance == null &&
-                                          point != null
-                                      ? null
-                                      : Padding(
-                                          padding:
-                                              const EdgeInsets.only(top: 4),
-                                          child: Text(
-                                              [
-                                                if (d.subtitle.isNotEmpty)
-                                                  d.subtitle,
-                                                if (distance != null)
-                                                  '$distance km',
-                                                if (point == null)
-                                                  t('Search on Google Maps',
-                                                      'Google Maps मा खोज्नुहोस्')
-                                              ].join(' · '),
-                                              style: const TextStyle(
-                                                  height: 1.35)),
-                                        ),
-                                  onTap: () => _open(d),
-                                  trailing: IconButton(
-                                      tooltip: t(
-                                          'Get directions', 'बाटो हेर्नुहोस्'),
-                                      icon:
-                                          const Icon(Icons.directions_outlined),
-                                      onPressed: () => openWeb(context,
-                                          d.directionsUrl ?? d.mapSearchUrl)),
-                                ),
-                              );
-                            })),
+                    child: TabSwipeRegion(
+                        onSwipe: widget.onTabSwipe,
+                        child: items.isEmpty
+                            ? StateMessage(
+                                message: t('No matching places.',
+                                    'मिल्ने ठाउँ भेटिएन।'))
+                            : ListView.separated(
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                                itemCount: items.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: AppSpacing.related),
+                                itemBuilder: (context, index) {
+                                  final ordered = selected == null
+                                      ? items
+                                      : [
+                                          selected,
+                                          ...items
+                                              .where((d) => d.id != selected.id)
+                                        ];
+                                  final d = ordered[index],
+                                      point = destinationPoint(d);
+                                  final distance =
+                                      _location != null && point != null
+                                          ? distanceKm(_location!, point)
+                                              .toStringAsFixed(1)
+                                          : null;
+                                  return Material(
+                                    color: d.id == _selected
+                                        ? context.palette.selected
+                                        : context.palette.card,
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(15),
+                                        side: BorderSide(
+                                            color: context.palette.outline)),
+                                    child: ListTile(
+                                      minVerticalPadding: 12,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                              horizontal: 14, vertical: 2),
+                                      leading: Icon(
+                                          point == null
+                                              ? Icons.search
+                                              : Icons.location_on_outlined,
+                                          color: context.palette.accent),
+                                      title: Text(d.title,
+                                          style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.3)),
+                                      subtitle: d.subtitle.isEmpty &&
+                                              distance == null &&
+                                              point != null
+                                          ? null
+                                          : Padding(
+                                              padding:
+                                                  const EdgeInsets.only(top: 4),
+                                              child: Text(
+                                                  [
+                                                    if (d.subtitle.isNotEmpty)
+                                                      d.subtitle,
+                                                    if (distance != null)
+                                                      '$distance km',
+                                                    if (point == null)
+                                                      t('Search on Google Maps',
+                                                          'Google Maps मा खोज्नुहोस्')
+                                                  ].join(' · '),
+                                                  style: const TextStyle(
+                                                      height: 1.35)),
+                                            ),
+                                      onTap: () => _open(d),
+                                      trailing: IconButton(
+                                          tooltip: t('Get directions',
+                                              'बाटो हेर्नुहोस्'),
+                                          icon: const Icon(
+                                              Icons.directions_outlined),
+                                          onPressed: () => openWeb(
+                                              context,
+                                              d.directionsUrl ??
+                                                  d.mapSearchUrl)),
+                                    ),
+                                  );
+                                }))),
               ],
             );
           });
@@ -447,7 +460,7 @@ class _MapTilesState extends State<_MapTiles> {
       headers: kIsWeb
           ? {}
           : {
-              'User-Agent': 'GhumnaJaun/0.8.4 (https://ghumnajaun.com/contact/)'
+              'User-Agent': 'GhumnaJaun/0.8.5 (https://ghumnajaun.com/contact/)'
             },
       silenceExceptions: true);
   @override

@@ -660,6 +660,10 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                                   color: context.palette.secondary))),
                     ]),
                   ],
+                  if (d.url != null) ...[
+                    const SizedBox(height: AppSpacing.block),
+                    SocialShareActions(url: d.url!, title: d.title, lang: lang),
+                  ],
                   if (_offline) ...[
                     const SizedBox(height: 12),
                     Text(

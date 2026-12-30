@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghumnajaun/core/preferences.dart';
 import 'package:ghumnajaun/core/theme.dart';
+import 'package:ghumnajaun/core/widgets.dart';
 import 'package:ghumnajaun/features/blog.dart';
 import 'package:ghumnajaun/models/blog_article.dart';
 import 'package:ghumnajaun/services/destination_api.dart';
@@ -131,6 +132,9 @@ void main() {
     await tester.tap(find.text('Travel & tips 3'));
     await tester.pumpAndSettle();
     expect(find.text('Travel article'), findsOneWidget);
+    expect(find.byType(SocialShareActions), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsOneWidget);
     expect(
         find.text('Full travel article.', findRichText: true), findsOneWidget);
     expect(tester.takeException(), isNull);

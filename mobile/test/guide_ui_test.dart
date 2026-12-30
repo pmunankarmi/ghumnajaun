@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghumnajaun/core/preferences.dart';
 import 'package:ghumnajaun/core/theme.dart';
+import 'package:ghumnajaun/core/widgets.dart';
 import 'package:ghumnajaun/features/guide.dart';
 import 'package:ghumnajaun/features/photo_viewer.dart';
 import 'package:ghumnajaun/models/destination.dart';
@@ -34,6 +35,7 @@ void main() {
     final guide = Destination.fromJson({
       'id': 1,
       'title': 'Sample destination',
+      'url': 'https://ghumnajaun.com/destination/sample/',
       'language': 'en',
       'guide': {
         'card_label': 'Lalitpur · Temple',
@@ -63,6 +65,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
     expect(find.text('Find on map'), findsOneWidget);
+    expect(find.byType(SocialShareActions), findsOneWidget);
+    expect(find.text('Facebook'), findsOneWidget);
+    expect(find.text('WhatsApp'), findsOneWidget);
     await tester.tap(find.text('Sections'));
     await tester.pumpAndSettle();
     final sheet = find.byType(BottomSheet);

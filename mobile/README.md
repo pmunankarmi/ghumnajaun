@@ -333,3 +333,12 @@ not configured until Google Play Console internal testing is ready.
 - Explore uses one lazy scrolling list with a compact pinned search and
   filter button. The title, filters and result count scroll away, with
   filter and view choices still available from the sticky row.
+
+### 0.8.5
+- Swipe horizontally across the bottom menu or Home, Explore, Saved and
+  More page content to switch tabs (right advances, left returns).
+- On Map, swipe the destination list or bottom menu; leave the interactive
+  map canvas free for panning and zooming. Vertical lists and horizontal
+  content carousels retain their own scrolling gestures.
+- Destination and blog detail pages expose Facebook, WhatsApp, Copy link
+  and the native share sheet using the published website URL.

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/preferences.dart';
 import '../core/navigation_icons.dart';
 import '../core/theme.dart';
+import '../core/tab_swipe.dart';
 import '../core/widgets.dart';
 import '../models/destination.dart';
 import '../models/explore_selection.dart';
@@ -37,7 +37,6 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
   double _tabDirection = 1;
   int _tab = 0;
   int _contentTab = 0;
-  double _navigationDrag = 0;
   bool _mapVisited = false;
   int _exploreLaunch = 0;
   String _exploreLanguage = '';
@@ -91,13 +90,8 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
     if (_tab == 4) _selectTab(_contentTab);
   }
 
-  void _finishNavigationSwipe(DragEndDetails _) {
-    final distance = _navigationDrag;
-    _navigationDrag = 0;
-    // A rightward swipe moves to the next tab and a leftward swipe to
-    // the previous one. Do not wrap at the ends or react to small taps.
-    if (distance.abs() < 36) return;
-    final next = _tab + (distance > 0 ? 1 : -1);
+  void _navigateBySwipe(int direction) {
+    final next = _tab + direction;
     if (next >= 0 && next <= 4) _selectTab(next);
   }
 
@@ -214,29 +208,40 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                   child: IndexedStack(
                     index: _contentTab,
                     children: [
-                      HomeScreen(
-                        key: ValueKey('home-$lang'),
-                        lang: lang,
-                        active: _tab == 0,
-                        onExplore: _openExplore,
+                      TabSwipeRegion(
+                        onSwipe: _navigateBySwipe,
+                        child: HomeScreen(
+                          key: ValueKey('home-$lang'),
+                          lang: lang,
+                          active: _tab == 0,
+                          onExplore: _openExplore,
+                        ),
                       ),
-                      ExploreScreen(
-                        key: ValueKey('explore-$lang-$_exploreLaunch'),
-                        lang: lang,
-                        initialSelection: _exploreLanguage == lang
-                            ? _selection
-                            : const ExploreSelection(),
+                      TabSwipeRegion(
+                        onSwipe: _navigateBySwipe,
+                        child: ExploreScreen(
+                          key: ValueKey('explore-$lang-$_exploreLaunch'),
+                          lang: lang,
+                          initialSelection: _exploreLanguage == lang
+                              ? _selection
+                              : const ExploreSelection(),
+                        ),
                       ),
                       if (_mapVisited)
                         DestinationMapScreen(
                           key: ValueKey('map-$lang'),
                           lang: lang,
+                          onTabSwipe: _navigateBySwipe,
                         )
                       else
                         const SizedBox.shrink(),
-                      SavedScreen(
-                        lang: lang,
-                        onExplore: () => _openExplore(const ExploreSelection()),
+                      TabSwipeRegion(
+                        onSwipe: _navigateBySwipe,
+                        child: SavedScreen(
+                          lang: lang,
+                          onExplore: () =>
+                              _openExplore(const ExploreSelection()),
+                        ),
                       ),
                     ],
                   ),
@@ -260,9 +265,12 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                   ),
                   child: ColoredBox(
                     color: context.palette.background,
-                    child: MoreScreen(
-                      lang: lang,
-                      onExplore: () => _openExplore(const ExploreSelection()),
+                    child: TabSwipeRegion(
+                      onSwipe: _navigateBySwipe,
+                      child: MoreScreen(
+                        lang: lang,
+                        onExplore: () => _openExplore(const ExploreSelection()),
+                      ),
                     ),
                   ),
                 ),
@@ -276,14 +284,8 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
             systemNavigationBarIconBrightness: Brightness.light,
             systemNavigationBarContrastEnforced: false,
           ),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            dragStartBehavior: DragStartBehavior.down,
-            onHorizontalDragStart: (_) => _navigationDrag = 0,
-            onHorizontalDragUpdate: (details) =>
-                _navigationDrag += details.primaryDelta ?? 0,
-            onHorizontalDragEnd: _finishNavigationSwipe,
-            onHorizontalDragCancel: () => _navigationDrag = 0,
+          child: TabSwipeRegion(
+            onSwipe: _navigateBySwipe,
             child: NavigationBar(
               height: 76,
               selectedIndex: _tab,

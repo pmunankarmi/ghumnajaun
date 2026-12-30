@@ -387,6 +387,11 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
                   ),
                 ),
               ],
+              if (article.url != null) ...[
+                const SizedBox(height: AppSpacing.block),
+                SocialShareActions(
+                    url: article.url!, title: article.title, lang: lang),
+              ],
               const SizedBox(height: 24),
               if (article.contentHtml.isNotEmpty)
                 GuideHtml(

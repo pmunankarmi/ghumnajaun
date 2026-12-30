@@ -1,6 +1,7 @@
 import "package:flutter/cupertino.dart" show CupertinoPageTransitionsBuilder;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghumnajaun/core/preferences.dart';
@@ -503,6 +504,57 @@ void main() {
     expect(find.text('Another'), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
     await swipe(-110, 0);
+  });
+
+  testWidgets(
+      'page swipes navigate while map gestures and scrolling stay local',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_SampleApi()),
+        mapTilesProvider.overrideWithValue(false),
+        nearbyLocationProvider.overrideWithValue(_FakeLocation()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    final nav = find.byType(NavigationBar);
+    int selected() => tester.widget<NavigationBar>(nav).selectedIndex;
+    Future<void> dragAt(Offset start, Offset delta, int expected) async {
+      await tester.dragFrom(start, delta);
+      await tester.pumpAndSettle();
+      expect(selected(), expected);
+      expect(tester.takeException(), isNull);
+    }
+
+    // Actual content rather than the navigation bar.
+    await dragAt(const Offset(100, 300), const Offset(130, 0), 1);
+    await dragAt(const Offset(100, 480), const Offset(130, 0), 2);
+    final map = find.byType(FlutterMap);
+    expect(map, findsOneWidget);
+    final controller = tester.widget<FlutterMap>(map).mapController!;
+    final before = controller.camera.center;
+    await dragAt(tester.getCenter(map), const Offset(100, 0), 2);
+    expect(controller.camera.center, isNot(before));
+
+    final mapList = find.descendant(
+        of: find.byType(DestinationMapScreen), matching: find.byType(ListView));
+    await dragAt(tester.getCenter(mapList) - const Offset(60, 0),
+        const Offset(125, 0), 3);
+    await dragAt(const Offset(100, 300), const Offset(130, 0), 4);
+    await dragAt(const Offset(260, 320), const Offset(-130, 0), 3);
+    await dragAt(const Offset(260, 300), const Offset(-130, 0), 2);
+    await dragAt(tester.getCenter(mapList) + const Offset(60, 0),
+        const Offset(-125, 0), 1);
+    await dragAt(const Offset(175, 480), const Offset(0, -200), 1);
+    await dragAt(const Offset(250, 480), const Offset(-130, 0), 0);
   });
 
   testWidgets(

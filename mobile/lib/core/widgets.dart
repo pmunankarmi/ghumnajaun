@@ -40,6 +40,35 @@ Future<PhotoRecord?> attachmentPhoto(WidgetRef ref, int id) async {
 final _offlineBytesProvider = FutureProvider.autoDispose
     .family<Uint8List?, Uri>((ref, url) => readOfflinePhoto(url));
 
+Uri facebookShareUrl(Uri url) =>
+    Uri.https('www.facebook.com', '/sharer/sharer.php', {'u': url.toString()});
+
+Uri whatsappShareUrl(Uri url, String title) =>
+    Uri.https('wa.me', '/', {'text': '$title\n$url'});
+
+Future<void> copyShareLink(BuildContext context, Uri url, String lang) async {
+  await Clipboard.setData(ClipboardData(text: url.toString()));
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(tr(lang, 'Link copied', 'लिङ्क प्रतिलिपि भयो'))));
+  }
+}
+
+Future<void> shareLink(
+    BuildContext context, Uri url, String title, String lang) async {
+  final box = context.findRenderObject();
+  try {
+    await SharePlus.instance.share(ShareParams(
+        text: '$title\n$url',
+        subject: title,
+        sharePositionOrigin: box is RenderBox
+            ? box.localToGlobal(Offset.zero) & box.size
+            : null));
+  } catch (_) {
+    if (context.mounted) await copyShareLink(context, url, lang);
+  }
+}
+
 class ShareLinkButton extends StatelessWidget {
   const ShareLinkButton(
       {super.key, required this.url, required this.title, required this.lang});
@@ -49,24 +78,46 @@ class ShareLinkButton extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
         tooltip: tr(lang, 'Share', 'साझा गर्नुहोस्'),
         icon: const Icon(Icons.share_outlined),
-        onPressed: () async {
-          final box = context.findRenderObject();
-          try {
-            await SharePlus.instance.share(ShareParams(
-                text: '$title\n$url',
-                subject: title,
-                sharePositionOrigin: box is RenderBox
-                    ? box.localToGlobal(Offset.zero) & box.size
-                    : null));
-          } catch (_) {
-            await Clipboard.setData(ClipboardData(text: url.toString()));
-            if (context.mounted)
-              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                  content:
-                      Text(tr(lang, 'Link copied', 'लिङ्क प्रतिलिपि भयो'))));
-          }
-        },
+        onPressed: () => shareLink(context, url, title, lang),
       );
+}
+
+/// Share the canonical public URL rather than an app-only or REST API link.
+/// External sharing opens a platform composer; it never posts automatically.
+class SocialShareActions extends StatelessWidget {
+  const SocialShareActions(
+      {super.key, required this.url, required this.title, required this.lang});
+  final Uri url;
+  final String title, lang;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget action(IconData icon, String label, VoidCallback onPressed) =>
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            minimumSize: const Size(0, 44),
+            tapTargetSize: MaterialTapTargetSize.padded,
+          ),
+          icon: Icon(icon, size: 18),
+          label: Text(label),
+          onPressed: onPressed,
+        );
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        action(Icons.facebook, 'Facebook',
+            () => openWeb(context, facebookShareUrl(url))),
+        action(Icons.chat_bubble_outline, 'WhatsApp',
+            () => openWeb(context, whatsappShareUrl(url, title))),
+        action(Icons.link, tr(lang, 'Copy link', 'लिङ्क कपी'),
+            () => copyShareLink(context, url, lang)),
+        action(Icons.share_outlined, tr(lang, 'Share', 'साझा गर्नुहोस्'),
+            () => shareLink(context, url, title, lang)),
+      ],
+    );
+  }
 }
 
 final _attachmentPhotoProvider =
