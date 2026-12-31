@@ -95,6 +95,26 @@ function gj_current_view() {
 
 	return 'page';
 }
+/** Include only the current, authorized unpublished destination in a private preview. */
+function gj_destination_runtime_posts() {
+	$posts = get_posts( array(
+		'post_type' => 'destination',
+		'post_status' => 'publish',
+		'posts_per_page' => -1,
+		'orderby' => 'menu_order title',
+		'order' => 'ASC'
+	) );
+	if ( is_preview() && is_singular( 'destination' ) ) {
+		$id = get_queried_object_id();
+		if ( $id && current_user_can( 'edit_post', $id ) && 'publish' !== get_post_status( $id ) ) {
+			$preview = get_post( $id );
+			if ( $preview && 'destination' === $preview->post_type ) {
+				$posts[] = $preview;
+			}
+		}
+	}
+	return $posts;
+}
 function gj_site_data() {
 	static $out;
 
@@ -158,23 +178,19 @@ function gj_site_data() {
 
 	$names = array();
 
-	foreach ( get_posts( array(
-		'post_type' => 'destination',
-		'post_status' => 'publish',
-		'posts_per_page' => -1,
-		'orderby' => 'menu_order title',
-		'order' => 'ASC'
-	) ) as $p ) {
+	foreach ( gj_destination_runtime_posts() as $p ) {
 		$id = $p->ID;
 		$name = gj_canonical_title( $id );
-		$names[$id] = $name;
-		$out['viewCounts'][$name] = gj_destination_view_count( $id );
+		$public = 'publish' === $p->post_status;
+		if ( $public ) {
+			$names[$id] = $name;
+			$out['viewCounts'][$name] = gj_destination_view_count( $id );
 
-		if ( function_exists( 'pll_get_post' ) ) {
-			$english = pll_get_post( $id, 'en' );
-
-			if ( $english ) {
-				$names[$english] = $name;
+			if ( function_exists( 'pll_get_post' ) ) {
+				$english = pll_get_post( $id, 'en' );
+				if ( $english ) {
+					$names[$english] = $name;
+				}
 			}
 		}
 		$f = function_exists( 'get_fields' ) ? ( get_fields( $id ) ?: array() ) : array();
@@ -189,25 +205,28 @@ function gj_site_data() {
 		$address = $f['address'] ?? '';
 		$type = ( get_field( 'card_label', $id ) ?: implode( ' · ', $types ) );
 
-		$out['places'][] = array( $name, $type, implode( '|', $tags ) );
-		$out['urls'][$name] = get_permalink( $id );
-		$cities = gj_canonical_terms( $id, 'place_city' );
-		// Match both linked titles so a search survives switching languages.
-		$search_labels = array_merge( array( $name, get_the_title( $id ), $type ), $tags, $cities );
+		// Keep drafts out of search, listing, ranking and featured-selection indexes.
+		if ( $public ) {
+			$out['places'][] = array( $name, $type, implode( '|', $tags ) );
+			$out['urls'][$name] = get_permalink( $id );
+			$cities = gj_canonical_terms( $id, 'place_city' );
+			// Match both linked titles so a search survives switching languages.
+			$search_labels = array_merge( array( $name, get_the_title( $id ), $type ), $tags, $cities );
 
-		if ( function_exists( 'pll_get_post' ) ) {
-			foreach ( array( 'en', 'ne' ) as $search_language ) {
-				$translated_id = pll_get_post( $id, $search_language );
+			if ( function_exists( 'pll_get_post' ) ) {
+				foreach ( array( 'en', 'ne' ) as $search_language ) {
+					$translated_id = pll_get_post( $id, $search_language );
 
-				if ( $translated_id ) {
-					$search_labels[] = get_the_title( $translated_id );
+					if ( $translated_id ) {
+						$search_labels[] = get_the_title( $translated_id );
+					}
 				}
 			}
-		}
-		$out['searchAliases'][$name] = array_values( array_unique( array_merge( $search_labels, array_map( 'gj_translate_label', $search_labels ) ) ) );
+			$out['searchAliases'][$name] = array_values( array_unique( array_merge( $search_labels, array_map( 'gj_translate_label', $search_labels ) ) ) );
 
-		foreach ( $cities as $city ) {
-			$out['citySightseeing'][$city][] = $name;
+			foreach ( $cities as $city ) {
+				$out['citySightseeing'][$city][] = $name;
+			}
 		}
 
 		if ( is_numeric( $f['latitude'] ?? null ) && is_numeric( $f['longitude'] ?? null ) ) {
@@ -573,8 +592,8 @@ function gj_runtime_data() {
 function gj_runtime_data_for_page( array $data, $photo_credits, $front_page ) {
 	$current = $data['currentPlace'] ?? '';
 	$post = $data['currentPost'] ?? '';
-	// A new destination preview is absent from the public discovery index. Read
-	// its details before the empty map is converted to a JSON object below.
+	// An incomplete destination may have no detail entry. Read it before
+	// the empty map is converted to a JSON object below.
 	$detail = $current && is_array( $data['tripDetails'] ) ? ( $data['tripDetails'][$current] ?? array() ) : array();
 
 	foreach ( array( 'tripDetails', 'destinationGalleries', 'dayPlans' ) as $key ) {
@@ -598,7 +617,7 @@ function gj_runtime_data_for_page( array $data, $photo_credits, $front_page ) {
 		$keys = array_merge( array_column( $data['places'], 0 ), array_column( $data['blogPosts'], 'photo' ), array( 'Dining', 'Kulekhani' ) );
 
 		if ( $current ) {
-			$keys = array_merge( $keys, $detail['photos'] ?? array(), $detail['heroPhotos'] ?? array(), array( $detail['featurePhoto'] ?? '', $detail['heroPhoto'] ?? '' ) );
+			$keys = array_merge( $keys, $detail['photos'] ?? array(), $detail['heroPhotos'] ?? array(), array( $current, $detail['featurePhoto'] ?? '', $detail['heroPhoto'] ?? '' ) );
 
 			foreach ( $detail['activities'] ?? array() as $activity ) {
 				$keys[] = $activity[3] ?? '';

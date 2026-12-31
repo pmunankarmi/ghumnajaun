@@ -679,28 +679,30 @@
 			params.set('waypoints', link.dataset.tripStop);
 			link.href = route.href;
 		});
-		if (point) {
-			slot('map').insertAdjacentHTML('afterbegin', destinationMap(name, point));
+		const mapSlot = slot('map');
+		if (point && mapSlot) {
+			mapSlot.insertAdjacentHTML('afterbegin', destinationMap(name, point));
 			const mapPin =
 				name === 'Four Binayak Ganesh Temples'
 					? 'Ashok Binayak Temple, Maru'
 					: destination;
 			slot('map-link').href =
 				destinationGuides[name]?.mapUrl || mapSearch(mapPin + ', Nepal');
-		} else {
-			slot('map').remove();
+		} else if (mapSlot) {
+			mapSlot.remove();
 		}
 		const transportPin = isGarden
 			? ['Godawari Bus Park, Lalitpur, Nepal', 'Godawari Bus Park']
 			: details.transportPin;
-		slot('travel-links').innerHTML = [
+		const travelLinks = slot('travel-links');
+		if (travelLinks) travelLinks.innerHTML = [
 			...(transportPin ? [transportPin] : []),
 			['Petrol pumps near ' + destination, 'Nearby petrol pumps'],
 			['EV charging near ' + destination, 'Nearby EV charging'],
 		]
 			.map(([query, label]) => externalLink(mapSearch(query), label))
 			.join('');
-		if (dining) slot('travel-links').remove();
+		if (dining) travelLinks?.remove();
 		const screen = trip;
 		const header = root.querySelector('header');
 		const jumpMenu = screen.querySelector('.trip-jumps');
@@ -897,7 +899,7 @@
 		}
 	}
 	function detail() {
-		const [name, type, , , dining] = place;
+		const [name, type, , , dining] = place || [window.GJ.currentPlace, ''];
 		const destination = window.GJ.currentAddress || name;
 		const route = new URLSearchParams({
 			api: '1',
@@ -909,7 +911,7 @@
 		if (name === 'Sankhu & Bajrayogini')
 			route.set('waypoints', 'Sankhu, Nepal');
 		if (name === 'Four Binayak Ganesh Temples') {
-			const temples = destinationGuides[name].stops;
+			const temples = destinationGuides[name]?.stops || [];
 			route.set(
 				'waypoints',
 				temples
@@ -1054,11 +1056,10 @@
 				if (contactForm.reportValidity()) sendContactMessage();
 			});
 		}
-	} else if (place) {
+	} else if (view === 'detail' && window.GJ.currentPlace && root.querySelector('[data-screen="detail"]')) {
+		// WordPress has already rendered the destination, including authorized
+		// unpublished previews. Never hide it just because search omits drafts.
 		detail();
-	} else if (view === 'detail') {
-		root.querySelector('[data-screen="detail"]').hidden = true;
-		find('destination-missing').hidden = false;
 	}
 	updateLinks();
 	function setPhoto(image, photo, width) {

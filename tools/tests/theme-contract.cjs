@@ -122,3 +122,16 @@ assert.match(styles, /#gj \.post-body table th\s*\{[^}]*font-weight:\s*700[^}]*b
 assert.match(styles, /#gj \.post-body \.blog-table-scroll\s*\{[^}]*max-width:\s*100%[^}]*overflow-x:\s*auto/, 'Wide tables scroll horizontally without widening the article');
 console.log('PASS responsive blog layout, featured and inline images, shared FAQs and sidebar discovery');
 console.log('PASS template completeness, homepage order/fallback, view-badge placement and classic WordPress defaults');
+
+// A draft is rendered by native WordPress templates but intentionally not
+// present in the public search index. Execute the detail dispatch and helper.
+const detailCode = runtime.slice(runtime.indexOf('\tfunction detail() {'), runtime.indexOf("\n\tif (view === 'home')"));
+const detailDispatch = runtime.slice(runtime.indexOf("\t} else if (view === 'detail' && window.GJ.currentPlace"), runtime.indexOf('\n\tupdateLinks();', runtime.indexOf("\t} else if (view === 'detail' && window.GJ.currentPlace")));
+assert.ok(detailCode.length > 0 && detailDispatch.length > 0, 'Native destination preview dispatch is present');
+let previewRendered;
+const draftCtx={view:'detail',window:{GJ:{currentPlace:'Draft',currentAddress:'Bhaktapur'}},place:undefined,startingFrom:'Kathmandu Valley',destinationGuides:{},URLSearchParams,root:{querySelector:()=>({hidden:false})},renderTrip:(...args)=>{previewRendered=args;}};
+vm.runInNewContext(detailCode+'\nif (false) {\n'+detailDispatch,draftCtx);
+assert.equal(previewRendered[0],'Draft','Unlisted draft still initializes the server-rendered destination');
+assert.match(previewRendered[2],/Bhaktapur/,'Draft retains its saved directions destination');
+assert.doesNotMatch(runtime,/destination-missing.*hidden|\[data-screen="detail"\]'\)\.hidden\s*=\s*true/,'Public discovery cannot hide native destination preview');
+console.log('PASS native guide and its directions remain visible outside the public discovery index');
