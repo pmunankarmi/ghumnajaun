@@ -153,8 +153,7 @@ Under Destination → Overview and hero, **Hero banner slides** pairs each Media
 ## Facebook Page sharing
 
 The integration is disabled until configured. In WordPress **Site settings**, enter
-the numeric Facebook Page ID, select a Graph API version supported by the Meta app,
-and enable **Automatically share new English posts and destinations**. Store the
+the numeric Facebook Page ID and select a Graph API version supported by the Meta app. Store the
 Page access token on the server in `wp-config.php` (before WordPress loads), or
 provide the constant from the hosting secret configuration:
 
@@ -168,16 +167,20 @@ Page access token the required Page permissions (`pages_manage_posts`,
 have Page content creation access. See
 https://developers.facebook.com/docs/graph-api/reference/page/feed/.
 
-A new publication queues a one-time WordPress Cron event about one minute later.
-The sender checks the saved Polylang language and current public status before
-posting. Ordinary edits, observed republishing, protected posts, drafts, and
-Nepali posts are not automatically sent. Existing published posts are not
-backfilled. Administrators may manually share an eligible saved post using the
-Facebook Page sharing editor box. A persistent claim prevents concurrent or
+No publication, update, republish, scheduled publication, or old sharing Cron
+event sends a Facebook post. After reviewing and saving a public English
+destination or blog article, an administrator can click **Publish on Facebook**
+in the Facebook Page sharing editor box. The action uses a separate nonce-backed
+POST form; it never submits unsaved changes in the post editor. Drafts, protected
+posts and Nepali posts are ineligible. A persistent claim prevents concurrent or
 ambiguous retries; check the Facebook Page if an attempt has an unconfirmed
 result. Explicit Graph rejections allow a manual retry after fixing configuration.
 Facebook uses the URL's Open Graph data for the link preview; its own crawler and
-cache determine the displayed image. WordPress Cron must be running.
+cache determine the displayed image.
+
+Public destination guides and blog articles also have four icon-only visitor
+share controls (Facebook, WhatsApp, X and copy link), using the current
+language's permalink. These do not publish to the website's Facebook Page.
 
 ## Destination feedback
 

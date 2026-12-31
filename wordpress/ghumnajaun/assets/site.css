@@ -3548,6 +3548,69 @@ html:lang(ne) #gj .about-lead {
 	}
 }
 
+/* Compact visitor-controlled sharing: no embeds or external script requests. */
+#gj .content-share {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 16px 0 0;
+	max-width: 100%;
+}
+#gj .content-share-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	flex: 0 0 44px;
+	padding: 0;
+	border: 1px solid var(--line);
+	border-radius: 50%;
+	background: var(--surface);
+	color: var(--action);
+	text-decoration: none;
+	cursor: pointer;
+}
+#gj .content-share-facebook {
+	color: light-dark(#1766c4, #91bfff);
+}
+#gj .content-share-whatsapp {
+	color: light-dark(#08794c, #81e5a5);
+}
+#gj .content-share-button:hover,
+#gj .content-share-button:focus-visible {
+	background: var(--action);
+	color: var(--action-text);
+	border-color: var(--action);
+}
+#gj .content-share-button:focus-visible {
+	outline: 2px solid var(--orange);
+	outline-offset: 3px;
+}
+#gj .content-share-button svg {
+	width: 20px;
+	height: 20px;
+	flex: 0 0 20px;
+}
+#gj .content-share [hidden] {
+	display: none !important;
+}
+#gj .content-share-status {
+	flex-basis: 100%;
+	font-size: 14px;
+	color: var(--muted);
+}
+#gj .content-share-link {
+	width: 100%;
+	max-width: 500px;
+	padding: 9px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	color: inherit;
+}
+
 /* Source: wordpress.css */
 body {
 	margin: 0;

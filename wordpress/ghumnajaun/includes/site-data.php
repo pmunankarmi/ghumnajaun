@@ -566,9 +566,16 @@ function gj_site_data() {
 }
 // Keep discovery data for search, but send full editorial detail only for this page.
 function gj_runtime_data() {
-	$data = gj_site_data();
+	return gj_runtime_data_for_page( gj_site_data(), is_page( 'photo-credits' ), is_front_page() );
+}
+
+/** Narrow the discovery payload while retaining empty JSON maps for the browser. */
+function gj_runtime_data_for_page( array $data, $photo_credits, $front_page ) {
 	$current = $data['currentPlace'] ?? '';
 	$post = $data['currentPost'] ?? '';
+	// A new destination preview is absent from the public discovery index. Read
+	// its details before the empty map is converted to a JSON object below.
+	$detail = $current && is_array( $data['tripDetails'] ) ? ( $data['tripDetails'][$current] ?? array() ) : array();
 
 	foreach ( array( 'tripDetails', 'destinationGalleries', 'dayPlans' ) as $key ) {
 		$data[$key] = $current && isset( $data[$key][$current] ) ? array( $current => $data[$key][$current] ) : (object) array();
@@ -587,11 +594,10 @@ function gj_runtime_data() {
 	}
 	unset( $entry );
 
-	if ( ! is_page( 'photo-credits' ) ) {
+	if ( ! $photo_credits ) {
 		$keys = array_merge( array_column( $data['places'], 0 ), array_column( $data['blogPosts'], 'photo' ), array( 'Dining', 'Kulekhani' ) );
 
 		if ( $current ) {
-			$detail = $data['tripDetails'][$current] ?? array();
 			$keys = array_merge( $keys, $detail['photos'] ?? array(), $detail['heroPhotos'] ?? array(), array( $detail['featurePhoto'] ?? '', $detail['heroPhoto'] ?? '' ) );
 
 			foreach ( $detail['activities'] ?? array() as $activity ) {
@@ -602,7 +608,7 @@ function gj_runtime_data() {
 		$data['photos'] = array_intersect_key( $data['photos'], array_fill_keys( $keys, true ) );
 	}
 
-	if ( ! is_front_page() && ! is_page( 'photo-credits' ) ) {
+	if ( ! $front_page && ! $photo_credits ) {
 		$data['bannerPhotos'] = (object) array();
 	}
 

@@ -83,6 +83,9 @@ add_action( 'wp_enqueue_scripts', function () {
 	if ( is_singular( 'post' ) ) {
 		wp_enqueue_script( 'gj-blog-views', $base . '/assets/blog-views.js', array(), hash_file( 'sha256', get_template_directory() . '/assets/blog-views.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 	}
+	if ( is_singular( array( 'post', 'destination' ) ) ) {
+		wp_enqueue_script( 'gj-content-share', $base . '/assets/content-share.js', array(), hash_file( 'sha256', get_template_directory() . '/assets/content-share.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+	}
 
 	// Match Site Kit's exclusion of all logged-in visitors. Bind before runtime actions.
 	if ( ! is_user_logged_in() ) {

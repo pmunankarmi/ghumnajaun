@@ -1,11 +1,11 @@
 <?php
-/** Mock Graph requests: English-only first publish, no retries after uncertain results. */
+/** Mock Graph requests: manual English-only publishing, no uncertain retries. */
 define( 'ABSPATH', __DIR__ );
 define( 'GJ_FACEBOOK_PAGE_TOKEN', 'test-token' );
 $fields = array( 'facebook_auto_share' => true, 'facebook_page_id' => '123', 'facebook_graph_version' => 'v24.0' );
-$posts = $meta = $options = $scheduled = $calls = array();
+$posts = $meta = $options = $calls = $hooks = array();
 $response = array( 'code' => 200, 'body' => '{"id":"123_456"}' );
-function add_action( ...$args ) {}
+function add_action( $hook, $callback, ...$args ) { $GLOBALS['hooks'][$hook] = $callback; }
 function get_field( $key, $where ) { return $GLOBALS['fields'][$key] ?? null; }
 function get_post( $id ) { return $GLOBALS['posts'][$id] ?? null; }
 function pll_get_post_language( $id, $field ) { return $GLOBALS['posts'][$id]->lang; }
@@ -20,7 +20,14 @@ function add_option( $name, $value, ...$args ) {
 	$GLOBALS['options'][$name] = $value; return true;
 }
 function delete_option( $name ) { unset( $GLOBALS['options'][$name] ); }
-function wp_schedule_single_event( $timestamp, $hook, $args, $error ) { $GLOBALS['scheduled'][] = $args[0]; return true; }
+function get_option( $name ) { return $GLOBALS['options'][$name] ?? false; }
+function current_user_can( ...$args ) { return true; }
+function esc_html( $text ) { return htmlspecialchars( $text, ENT_QUOTES, 'UTF-8' ); }
+function esc_attr( $text ) { return esc_html( $text ); }
+function esc_url( $text ) { return esc_html( $text ); }
+function admin_url( $path ) { return 'https://example.test/wp-admin/' . $path; }
+function wp_nonce_field( $action ) { echo '<input type="hidden" name="_wpnonce" value="' . esc_attr( $action ) . '">'; }
+function wp_die( $message, $title, $args ) { throw new RuntimeException( (string) $args['response'] ); }
 class WP_Error {}
 function is_wp_error( $value ) { return $value instanceof WP_Error; }
 function get_permalink( $post ) { return 'https://example.test/post/' . $post->ID; }
@@ -38,10 +45,13 @@ function fixture( $id, $lang = 'en', $type = 'destination', $status = 'publish',
 function check( $condition, $label ) { if ( ! $condition ) throw new RuntimeException( $label ); echo "PASS $label\n"; }
 require dirname( __DIR__, 2 ) . '/wordpress/ghumnajaun/includes/facebook-sharing.php';
 $p = fixture( 1 );
-gj_facebook_queue( 'publish', 'draft', $p );
-gj_facebook_queue( 'publish', 'publish', $p );
-gj_facebook_queue( 'publish', 'draft', $p );
-check( $scheduled === array( 1 ), 'First publication queues once; edits and republish do not' );
+check( ! isset( $hooks['transition_post_status'], $hooks['gj_facebook_publish'] ) && ! isset( $hooks['transition_post_status'] ) && ! isset( $hooks['gj_facebook_publish'] ) && $calls === array(), 'Publishing, editing and old scheduled events cannot trigger Facebook, even with legacy enable flag' );
+ob_start(); gj_facebook_meta_box( $p ); $button = ob_get_clean();
+$post = $p;
+ob_start(); gj_facebook_publish_form(); $form = ob_get_clean();
+check( str_contains( $button, 'Publish on Facebook' ) && str_contains( $button, 'form="gj-facebook-publish-form"' ) && str_contains( $form, 'method="post"' ) && str_contains( $form, 'gj_facebook_share_1' ), 'Manual button is linked to a separate nonce-protected POST form' );
+$_SERVER['REQUEST_METHOD'] = 'GET';
+try { gj_facebook_handle_manual(); throw new RuntimeException( 'GET must be refused' ); } catch ( RuntimeException $e ) { check( $e->getMessage() === '405', 'GET can never publish to Facebook' ); }
 gj_facebook_publish( 1 ); gj_facebook_publish( 1 );
 check( count( $calls ) === 1 && $meta[1]['_gj_facebook_post_id'] === '123_456', 'Accepted Graph post is recorded once' );
 check( $calls[0][0] === 'https://graph.facebook.com/v24.0/123/feed' && $calls[0][1]['headers']['Authorization'] === 'Bearer test-token' && $calls[0][1]['body']['link'] === 'https://example.test/post/1', 'Credential sent only to the configured Graph endpoint with canonical link' );
@@ -49,8 +59,7 @@ fixture( 2, 'ne' ); fixture( 3, 'en', 'post', 'draft' ); fixture( 4, 'en', 'post
 foreach ( range( 2, 6 ) as $id ) gj_facebook_publish( $id );
 check( count( $calls ) === 1, 'Reject Nepali, missing language, drafts, protected and unrelated post types' );
 $p = fixture( 7, 'en', 'post' );
-gj_facebook_queue( 'publish', 'future', $p );
-check( end( $scheduled ) === 7, 'Scheduled English blog publication supported' );
+check( gj_facebook_eligible( $p ), 'Saved public English blog posts support manual publishing' );
 $response = new WP_Error();
 gj_facebook_publish( 7 ); gj_facebook_publish( 7 );
 check( count( $calls ) === 2 && $meta[7]['_gj_facebook_status'] === 'uncertain', 'Network failures are not blindly retried' );
@@ -63,6 +72,8 @@ gj_facebook_publish( 8 );
 check( $meta[8]['_gj_facebook_post_id'] === '123_789', 'Manual retry after a definite rejection can succeed' );
 $fields['facebook_auto_share'] = false;
 $p = fixture( 9 );
-gj_facebook_queue( 'publish', 'draft', $p );
+$fields['facebook_page_id'] = '';
 gj_facebook_publish( 9 );
-check( end( $scheduled ) === 7 && $meta[9]['_gj_facebook_status'] === 'not_configured' && count( $calls ) === 4, 'Disabled by default or missing settings do not publish' );
+check( $meta[9]['_gj_facebook_status'] === 'not_configured' && count( $calls ) === 4, 'Missing Page settings do not publish' );
+$fields['facebook_page_id'] = '123';
+check( gj_facebook_configured( gj_facebook_settings() ), 'Manual publishing remains available regardless of retired auto-share option' );
