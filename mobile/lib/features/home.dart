@@ -602,16 +602,14 @@ class _InterestTiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          // Match a small sample catalog gracefully and allow horizontal
-          // scrolling once the real site's catalog has more categories.
+          if (terms.isEmpty) return const SizedBox.shrink();
+          const gap = 10.0;
           final scale = MediaQuery.textScalerOf(context).scale(1);
-          final visibleCount = math.min(scale > 1.3 ? 2 : 3, terms.length);
           final tileHeight = 88 + 40 * scale;
           final tileWidth =
-              ((constraints.maxWidth - 10 * (visibleCount - 1)) / visibleCount)
-                  .clamp(96.0, 230.0)
-                  .toDouble();
+              peekCardWidth(constraints.maxWidth, terms.length, scale, gap: gap);
           return SingleChildScrollView(
+            key: const ValueKey('interest-carousel'),
             scrollDirection: Axis.horizontal,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -619,7 +617,7 @@ class _InterestTiles extends StatelessWidget {
                 for (var i = 0; i < terms.length; i++)
                   Padding(
                     padding:
-                        EdgeInsets.only(right: i == terms.length - 1 ? 0 : 10),
+                        EdgeInsets.only(right: i == terms.length - 1 ? 0 : gap),
                     child: SizedBox(
                       width: tileWidth,
                       height: tileHeight,

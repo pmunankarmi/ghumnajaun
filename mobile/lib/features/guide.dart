@@ -741,52 +741,56 @@ class GuideFactsCarousel extends StatelessWidget {
   final Uri? base;
 
   @override
-  Widget build(BuildContext context) {
-    final cardWidth = ((MediaQuery.sizeOf(context).width - 40) * .45)
-        .clamp(148.0, 200.0).toDouble();
-    return SingleChildScrollView(
-      key: const ValueKey('guide-facts-carousel'),
-      scrollDirection: Axis.horizontal,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            for (final (index, row) in facts.indexed) ...[
-              if (index > 0) const SizedBox(width: 10),
-              Container(
-                key: ValueKey('guide-fact-$index'),
-                width: cardWidth,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: context.palette.card,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: context.palette.outline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: 4,
-                  children: [
-                    Text(plainText(row['fact_label']),
-                        style: TextStyle(fontSize: 12, color: context.palette.secondary)),
-                    Text(plainText(row['fact_value']),
-                        style: const TextStyle(fontWeight: FontWeight.w700)),
-                    if (plainText(row['fact_note']).isNotEmpty)
-                      InkWell(
-                        onTap: webUri(row['fact_note_url'], base: base) == null
-                            ? null : () => openWeb(context,
-                                webUri(row['fact_note_url'], base: base)!),
-                        child: Text(plainText(row['fact_note']),
+  Widget build(BuildContext context) => LayoutBuilder(
+      builder: (context, constraints) {
+        if (facts.isEmpty) return const SizedBox.shrink();
+        const gap = 10.0;
+        final cardWidth = peekCardWidth(constraints.maxWidth, facts.length,
+            MediaQuery.textScalerOf(context).scale(1), gap: gap);
+        return SingleChildScrollView(
+          key: const ValueKey('guide-facts-carousel'),
+          scrollDirection: Axis.horizontal,
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final (index, row) in facts.indexed) ...[
+                  if (index > 0) const SizedBox(width: gap),
+                  Container(
+                    key: ValueKey('guide-fact-$index'),
+                    width: cardWidth,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: context.palette.card,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: context.palette.outline),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 4,
+                      children: [
+                        Text(plainText(row['fact_label']),
                             style: TextStyle(fontSize: 12, color: context.palette.secondary)),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+                        Text(plainText(row['fact_value']),
+                            style: const TextStyle(fontWeight: FontWeight.w700)),
+                        if (plainText(row['fact_note']).isNotEmpty)
+                          InkWell(
+                            onTap: webUri(row['fact_note_url'], base: base) == null
+                                ? null : () => openWeb(context,
+                                    webUri(row['fact_note_url'], base: base)!),
+                            child: Text(plainText(row['fact_note']),
+                                style: TextStyle(fontSize: 12, color: context.palette.secondary)),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
-  }
 }
 
 class _GuideSection extends StatelessWidget {

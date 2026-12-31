@@ -293,6 +293,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  for (final width in [320.0, 390.0, 500.0, 768.0, 1024.0]) {
+    testWidgets('Interest carousel peeks a quarter card at ${width.toInt()}px',
+        (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = AppPreferences(await SharedPreferences.getInstance());
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          preferencesProvider.overrideWith((_) => prefs),
+          apiProvider.overrideWithValue(_RankedSampleApi()),
+        ],
+        child: const GhumnaJaunApp(),
+      ));
+      await tester.pumpAndSettle();
+      final carousel = find.byKey(const ValueKey('interest-carousel'));
+      await tester.scrollUntilVisible(carousel, 220,
+          scrollable: find.byType(Scrollable).first);
+      await tester.pumpAndSettle();
+      final viewport = tester.getRect(carousel);
+      final first = tester.getRect(find.byKey(const ValueKey('interest-temple')));
+      final second = tester.getRect(find.byKey(const ValueKey('interest-park')));
+      final third = tester.getRect(
+          find.byKey(const ValueKey('interest-forest-picnic-grounds')));
+      expect(first.left, closeTo(viewport.left, 0.01));
+      expect(second.right, lessThan(viewport.right));
+      expect((viewport.right - third.left) / third.width, closeTo(0.25, 0.01));
+      expect(first.height, third.height);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('interest icons use distinct semantic icons and Nepali slug variants',
       () {
     expect(interestIcon('forest-picnic-grounds'), Icons.forest_outlined);

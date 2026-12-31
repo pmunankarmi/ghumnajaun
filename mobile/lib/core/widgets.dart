@@ -19,6 +19,17 @@ import '../services/offline_photos.dart';
 String tr(String lang, String english, String nepali) =>
     lang == 'ne' ? nepali : english;
 
+/// A shared carousel width: two complete cards and one quarter of the next.
+/// Larger text gets wider cards without losing the horizontal scrolling cue.
+double peekCardWidth(double viewportWidth, int itemCount, double textScale,
+    {double gap = 10}) {
+  if (itemCount == 0 || viewportWidth <= 0) return 0;
+  final visibleCount =
+      math.min(textScale > 1.3 ? 1.25 : 2.25, itemCount.toDouble());
+  final width = (viewportWidth - gap * (visibleCount.ceil() - 1)) / visibleCount;
+  return math.min(viewportWidth, math.max(96.0, width));
+}
+
 Future<void> openWeb(BuildContext context, Uri url) async {
   if (url.scheme != 'http' && url.scheme != 'https') return;
   try {

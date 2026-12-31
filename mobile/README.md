@@ -383,3 +383,8 @@ not configured until Google Play Console internal testing is ready.
 - Solid circular share controls use the genuine Facebook and WhatsApp glyphs.
   Brand icon source: Font Awesome Free 6.7.2, CC BY 4.0 (see social_icons.dart).
 - Quick visit facts use a horizontal swipeable row with aligned card heights.
+
+### 0.9.4
+- Home interest and guide visit facts carousels show two full cards and a
+  quarter of the next card across phone and tablet widths. Larger accessibility
+  text uses wider cards while preserving a partial-card scroll cue.
