@@ -68,6 +68,7 @@ foreach ( $hero_slides as $index => $slide ) :
 				<span aria-hidden="true" class="link-arrow">↗</span>
 			</a>
 		</div>
+		<?php get_template_part( 'template-parts/content-share', null, array( 'post_id' => $destination_id ) ); ?>
 		<?php get_template_part( 'template-parts/destination/visitor-information' ); ?>
 		<dl class="trip-facts" data-trip-facts=""><?php
 // Facts keep the value and its unit together in fact_value.

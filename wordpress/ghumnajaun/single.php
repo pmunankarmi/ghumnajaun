@@ -17,6 +17,7 @@ while ( have_posts() ) :
 		<p class="eyebrow" id="gj-post-category"><?php echo gj_blog_category_links( $post_id ); ?></p>
 		<h1 id="gj-post-title"><?php the_title(); ?></h1>
 		<?php gj_publisher_byline(); ?>
+		<?php get_template_part( 'template-parts/content-share', null, array( 'post_id' => $post_id ) ); ?>
 	</header>
 	<?php the_post_thumbnail( 'large', array( 'class' => 'post-image', 'id' => 'gj-post-image' ) ); ?>
 	<div class="blog-layout<?php echo $protected ? ' blog-layout-protected' : ''; ?>">

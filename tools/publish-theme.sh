@@ -23,9 +23,11 @@ php tools/tests/blog-views.php
 php tools/tests/polylang-slug.php
 php tools/tests/facebook-sharing.php
 php tools/tests/destination-feedback.php
+php tools/tests/content-share.php
 node --check wordpress/ghumnajaun/assets/theme.js
 node --check wordpress/ghumnajaun/assets/blog-views.js
 node --check wordpress/ghumnajaun/assets/destination-feedback.js
+node --check wordpress/ghumnajaun/assets/content-share.js
 node tools/tests/blog-views.cjs
 node tools/tests/view-count-cache.cjs
 node tools/tests/homepage-ranking.cjs
@@ -33,6 +35,7 @@ node tools/tests/destination-visits.cjs
 node tools/tests/hero-captions.cjs
 node tools/tests/theme-contract.cjs
 node tools/tests/listing-scroll.cjs
+node tools/tests/content-share.cjs
 node tools/tests/publish-state.cjs
 # Reject generated files that differ from the reviewed commit.
 bash tools/check-publish-state.sh FETCH_HEAD

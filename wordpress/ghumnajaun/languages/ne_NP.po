@@ -819,6 +819,9 @@ msgstr "कुकी प्राथमिकताहरू"
 msgid "Cookies and browser storage"
 msgstr "कुकी र ब्राउजरमा सुरक्षित हुने विवरण"
 
+msgid "Copy link"
+msgstr "लिङ्क प्रतिलिपि गर्नुहोस्"
+
 msgid "Corrections and questions"
 msgstr "सुधार र प्रश्नहरू"
 
@@ -1695,6 +1698,9 @@ msgstr "फर्कने यात्राका लागि समय र�
 msgid "Lhuti Ajima, Kathmandu"
 msgstr "लुती अजिमा, काठमाडौं"
 
+msgid "Link copied!"
+msgstr "लिङ्क प्रतिलिपि भयो!"
+
 msgid "Linked sites, maps, video services, restaurants and travel operators have their own terms and privacy practices. Review these before sharing information or making an arrangement."
 msgstr "यहाँ लिङ्क गरिएका वेबसाइट, नक्सा, भिडियो सेवा, रेस्टुरेन्ट र यात्रा सेवा प्रदायकका आफ्नै सर्त तथा गोपनीयतासम्बन्धी अभ्यास हुन्छन्। विवरण पठाउन वा कुनै व्यवस्था गर्नुअघि तिनलाई पढ्नुहोस्।"
 
@@ -1826,6 +1832,9 @@ msgstr "गुम्बा"
 
 msgid "Monastery outing"
 msgstr "गुम्बा भ्रमण"
+
+msgid "More"
+msgstr "थप"
 
 msgid "More restaurants near the garden"
 msgstr "उद्याननजिकका थप रेस्टुरेन्ट"
@@ -2135,6 +2144,9 @@ msgstr "तोकिएको विश्रामस्थलमा खान�
 
 msgid "Pack prepared food for the rest shelters. Cooking and open fires are prohibited."
 msgstr "विश्रामस्थलमा खान मिल्ने गरी तयार खाना लैजानुहोस्। यहाँ खाना पकाउन र खुला आगो बाल्न पाइँदैन।"
+
+msgid "Page link"
+msgstr "पृष्ठको लिङ्क"
 
 msgid "Pages and features may change as the site develops, and access may be interrupted for maintenance or technical reasons. Information is provided for general travel planning."
 msgstr "वेबसाइट विकसित हुँदै जाँदा पृष्ठ र सुविधाहरू बदलिन सक्छन्। मर्मतसम्भार वा प्राविधिक समस्याका कारण सेवा रोकिन सक्छ। यहाँको जानकारी सामान्य यात्रा योजना बनाउनका लागि दिइएको हो।"
@@ -2586,6 +2598,9 @@ msgstr "मन्दिरका काठमा कुँदिएका बु
 msgid "See ticket details"
 msgstr "टिकट विवरण हेर्नुहोस्"
 
+msgid "Select and copy the link below."
+msgstr "तलको लिङ्क छानेर प्रतिलिपि गर्नुहोस्।"
+
 msgid "Send information that you have the right to share, and identify the destination or listing concerned. We may review factual suggestions when maintaining a guide."
 msgstr "आफूलाई साझा गर्ने अधिकार भएको जानकारी मात्र पठाउनुहोस् र सम्बन्धित गन्तव्य वा सूची स्पष्ट पार्नुहोस्। मार्गदर्शन अद्यावधिक गर्दा हामी तथ्यसम्बन्धी सुझावको समीक्षा गर्न सक्छौँ।"
 
@@ -2618,6 +2633,12 @@ msgstr "दरबार क्षेत्रतिर जाँदै हुन
 
 msgid "Share its name, location and what makes it worth a visit. A map link helps us find it."
 msgstr "ठाउँको नाम, स्थान र त्यहाँ घुम्न किन राम्रो लाग्छ भन्ने बताउनुहोस्। नक्साको लिङ्क पठाउँदा हामीलाई ठाउँ पहिचान गर्न सजिलो हुन्छ।"
+
+msgid "Share this page"
+msgstr "यो पृष्ठ साझा गर्नुहोस्"
+
+msgid "Share:"
+msgstr "साझा गर्नुहोस्:"
 
 msgid "Shikali Temple"
 msgstr "सिकाली मन्दिर"
@@ -3567,6 +3588,9 @@ msgstr "यहाँ समेटिएका ठाउँ आफैँ घु�
 msgid "We’re starting with Kathmandu Valley and the hills, towns and villages around it, from Bhaktapur’s old squares to the shores of Kulekhani."
 msgstr "अहिले काठमाडौं उपत्यका र वरपरका डाँडा, सहर तथा गाउँबाट सुरु गर्दै छौँ—भक्तपुरका पुराना चोकदेखि कुलेखानीको किनारसम्म।"
 
+msgid "WhatsApp"
+msgstr "ह्वाट्सएप"
+
 msgid "What’s it about?"
 msgstr "सन्देशको विषय"
 
@@ -3620,6 +3644,9 @@ msgstr "हामीलाई लेख्नुहोस्"
 
 msgid "Written content, design elements and other material are protected by their applicable ownership and licensing rights. Obtain permission for reuse where required by law or the relevant license."
 msgstr "लेख, डिजाइन र अन्य सामग्रीमा लागू स्वामित्व तथा इजाजतपत्रका अधिकार सुरक्षित छन्। कानुन वा सम्बन्धित इजाजतपत्रले मागेको अवस्थामा फेरि प्रयोग गर्न अनुमति लिनुहोस्।"
+
+msgid "X"
+msgstr "X"
 
 msgid "You can clear stored site data or adjust cookie controls in your browser. Blocking third-party resources may affect photos, fonts, maps or videos."
 msgstr "ब्राउजरमा सुरक्षित वेबसाइटका विवरण हटाउन वा कुकीका सेटिङ बदल्न सक्नुहुन्छ। बाह्य स्रोत बन्द गर्दा तस्बिर, फन्ट, नक्सा वा भिडियो नदेखिन सक्छन्।"

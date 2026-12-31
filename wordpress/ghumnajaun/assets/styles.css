@@ -3429,3 +3429,69 @@ html:lang(ne) #gj .about-lead {
 		grid-template-columns: minmax(0, 1fr);
 	}
 }
+
+/* Compact visitor-controlled sharing: no embeds or external script requests. */
+#gj .content-share {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin: 16px 0 0;
+	max-width: 100%;
+}
+#gj .content-share-label {
+	color: var(--muted);
+	font-size: 14px;
+	font-weight: 600;
+	margin-inline-end: 3px;
+}
+#gj .content-share-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 44px;
+	padding: 7px 13px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	color: var(--action);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-decoration: none;
+	cursor: pointer;
+}
+#gj .content-share-button:hover,
+#gj .content-share-button:focus-visible {
+	background: var(--action);
+	color: var(--action-text);
+	border-color: var(--action);
+}
+#gj .content-share-button:focus-visible {
+	outline: 2px solid var(--orange);
+	outline-offset: 3px;
+}
+#gj .content-share-button svg {
+	width: 16px;
+	height: 16px;
+	flex: 0 0 16px;
+}
+#gj .content-share [hidden] {
+	display: none !important;
+}
+#gj .content-share-status {
+	flex-basis: 100%;
+	font-size: 14px;
+	color: var(--muted);
+}
+#gj .content-share-link {
+	width: 100%;
+	max-width: 500px;
+	padding: 9px 12px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	color: inherit;
+}
