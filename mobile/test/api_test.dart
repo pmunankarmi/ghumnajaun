@@ -9,8 +9,43 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     expect(nativeRequestHeaders['User-Agent'],
-        'GhumnaJaun/0.9.2 (Android; travel guide)');
+        'GhumnaJaun/0.9.3 (Android; travel guide)');
     expect(nativeImageHeaders, nativeRequestHeaders);
+  });
+
+  test('compact catalogue projection preserves details on open', () async {
+    final dio = Dio(BaseOptions(baseUrl: 'https://ghumnajaun.com/wp-json/'));
+    dio.interceptors.add(InterceptorsWrapper(onRequest: (options, handler) {
+      final isList = options.uri.path.endsWith('/destinations');
+      if (isList) {
+        final fields = options.queryParameters['_fields'] as String;
+        expect(fields, contains('guide.destination_description'));
+        expect(fields, contains('guide.facts'));
+        expect(fields, isNot(contains('guide.gallery')));
+        expect(fields, isNot(contains('guide.activity_description')));
+      } else {
+        expect(options.queryParameters.containsKey('_fields'), false);
+      }
+      final record = {
+        'id': 8,
+        'title': 'Temple',
+        'guide': {
+          'destination_description': 'A temple',
+          if (!isList) 'gallery': [10, 11],
+        },
+      };
+      handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: isList ? [record] : record,
+      ));
+    }));
+    final api = DestinationApi(client: dio);
+    final list = await api.destinations(language: 'en', summaryOnly: true);
+    expect(list.items.single.id, 8);
+    expect(list.items.single.galleryIds, isEmpty);
+    final detail = await api.destination(8);
+    expect(detail.galleryIds, [10, 11]);
   });
 
   test('missing thumbnail is recovered from public WordPress attachment',

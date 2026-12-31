@@ -26,13 +26,13 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
     with TickerProviderStateMixin {
   late final AnimationController _tabAnimation = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 280),
+    duration: const Duration(milliseconds: 360),
     value: 1,
   );
   late final AnimationController _moreAnimation = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 340),
-    reverseDuration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 380),
+    reverseDuration: const Duration(milliseconds: 320),
   );
   double _tabDirection = 1;
   int _tab = 0;
@@ -85,6 +85,9 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
       _tabAnimation.forward(from: 0);
     }
   }
+
+  Widget _retainedTab(int index, Widget child) => TickerMode(
+      enabled: _tab == index, child: child);
 
   void _closeMore() {
     if (_tab == 4) _selectTab(_contentTab);
@@ -201,14 +204,14 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                   key: const ValueKey('tab-slide'),
                   position: _tabAnimation.drive(
                     Tween<Offset>(
-                      begin: Offset(_tabDirection * .30, 0),
+                      begin: Offset(_tabDirection * .40, 0),
                       end: Offset.zero,
                     ).chain(CurveTween(curve: Curves.easeOutCubic)),
                   ),
                   child: IndexedStack(
                     index: _contentTab,
                     children: [
-                      TabSwipeRegion(
+                      _retainedTab(0, TabSwipeRegion(
                         onSwipe: _navigateBySwipe,
                         child: HomeScreen(
                           key: ValueKey('home-$lang'),
@@ -216,8 +219,8 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                           active: _tab == 0,
                           onExplore: _openExplore,
                         ),
-                      ),
-                      TabSwipeRegion(
+                      )),
+                      _retainedTab(1, TabSwipeRegion(
                         onSwipe: _navigateBySwipe,
                         child: ExploreScreen(
                           key: ValueKey('explore-$lang-$_exploreLaunch'),
@@ -226,23 +229,23 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                               ? _selection
                               : const ExploreSelection(),
                         ),
-                      ),
+                      )),
                       if (_mapVisited)
-                        DestinationMapScreen(
+                        _retainedTab(2, DestinationMapScreen(
                           key: ValueKey('map-$lang'),
                           lang: lang,
                           onTabSwipe: _navigateBySwipe,
-                        )
+                        ))
                       else
                         const SizedBox.shrink(),
-                      TabSwipeRegion(
+                      _retainedTab(3, TabSwipeRegion(
                         onSwipe: _navigateBySwipe,
                         child: SavedScreen(
                           lang: lang,
                           onExplore: () =>
                               _openExplore(const ExploreSelection()),
                         ),
-                      ),
+                      )),
                     ],
                   ),
                 ),
@@ -265,13 +268,13 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                   ),
                   child: ColoredBox(
                     color: context.palette.background,
-                    child: TabSwipeRegion(
+                    child: _retainedTab(4, TabSwipeRegion(
                       onSwipe: _navigateBySwipe,
                       child: MoreScreen(
                         lang: lang,
                         onExplore: () => _openExplore(const ExploreSelection()),
                       ),
-                    ),
+                    )),
                   ),
                 ),
               ),
@@ -384,6 +387,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
       final result = await ref.read(apiProvider).destinations(
             language: widget.lang,
             page: next,
+            summaryOnly: true,
             query: _search.text.trim(),
             city: _city,
             type: _type,
@@ -809,6 +813,7 @@ class MapDestinationCard extends StatelessWidget {
                 child: DestinationPhoto(
                     url: destination.imageUrl,
                     mediaId: destination.imageId,
+                    decodeLogicalWidth: 100,
                     alt: destination.imageAlt),
               ),
             ),
@@ -1051,6 +1056,7 @@ class DestinationCard extends StatelessWidget {
       url: destination.imageUrl,
       mediaId: destination.imageId,
       alt: destination.imageAlt,
+      decodeLogicalWidth: compact ? MediaQuery.sizeOf(context).width * .63 : null,
     );
     return Material(
       color: context.palette.card,

@@ -45,6 +45,7 @@ class _SampleApi extends DestinationApi {
     String city = '',
     String type = '',
     String category = '',
+    bool summaryOnly = false,
   }) async {
     final all = [
       Destination.fromJson({
@@ -110,6 +111,7 @@ class _LongCatalogApi extends _SampleApi {
     String city = '',
     String type = '',
     String category = '',
+    bool summaryOnly = false,
   }) async =>
       DestinationPage(
         List.generate(

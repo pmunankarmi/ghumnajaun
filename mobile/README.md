@@ -372,3 +372,14 @@ not configured until Google Play Console internal testing is ready.
   This works on the page body and bottom bar. Map panning, horizontal
   carousels, vertical scrolling and the More slide-up panel keep their
   existing behavior.
+
+### 0.9.3
+- Reduce catalog loading and image decoding overhead on Android. Home and Explore
+  use compact destination summaries; full guides are fetched on opening, with
+  downloaded guides retained for offline reading. Photos decode to screen-size
+  buffers; the zoomable viewer keeps full resolution.
+- Pause animations in inactive tabs; use a 360ms horizontal transition and a
+  380ms More panel animation for a more visible, deliberate swipe.
+- Solid circular share controls use the genuine Facebook and WhatsApp glyphs.
+  Brand icon source: Font Awesome Free 6.7.2, CC BY 4.0 (see social_icons.dart).
+- Quick visit facts use a horizontal swipeable row with aligned card heights.

@@ -60,6 +60,11 @@ class AppPreferences extends ChangeNotifier {
   final Set<int> _offlineIds = {};
   final Map<int, PhotoRecord> _offlinePhotos = {};
   bool isOffline(Destination d) => _offlineIds.contains(d.id);
+  bool get hasDownloadedGuides => _offlineIds.isNotEmpty;
+  Destination? downloadedGuide(Destination d) {
+    final saved = _saved[d.canonicalId];
+    return saved != null && saved.id == d.id && isOffline(saved) ? saved : null;
+  }
   PhotoRecord? offlinePhoto(int id) => _offlinePhotos[id];
   Future<void> saveOffline(Destination d, Map<int, PhotoRecord> photos) async {
     final previous = _saved[d.canonicalId];

@@ -9,8 +9,13 @@ String stringValue(Object? value) => value is String
         ? value.toString()
         : '';
 
-String plainText(Object? value) =>
-    html.parseFragment(stringValue(value)).text?.trim() ?? '';
+String plainText(Object? value) {
+  final text = stringValue(value);
+  // Card titles, subtitles and image alt text are usually already plain.
+  return text.contains('<') || text.contains('&')
+      ? html.parseFragment(text).text?.trim() ?? ''
+      : text;
+}
 
 int? intValue(Object? value) => int.tryParse(stringValue(value));
 

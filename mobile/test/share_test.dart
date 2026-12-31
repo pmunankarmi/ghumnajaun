@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ghumnajaun/core/theme.dart';
+import 'package:ghumnajaun/core/social_icons.dart';
 import 'package:ghumnajaun/core/widgets.dart';
 
 void main() {
@@ -20,6 +21,9 @@ void main() {
       ),
     );
     expect(find.byType(IconButton), findsNWidgets(4));
+    expect(find.byType(SocialBrandIcon), findsNWidgets(2));
+    final brands = tester.widgetList<SocialBrandIcon>(find.byType(SocialBrandIcon));
+    expect(brands.map((icon) => icon.brand), [SocialBrand.facebook, SocialBrand.whatsapp]);
     for (final label in ['Facebook', 'WhatsApp', 'Copy link', 'Share']) {
       final button = find.byTooltip(label);
       expect(button, findsOneWidget);

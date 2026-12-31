@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/destination.dart';
 import 'preferences.dart';
 import 'theme.dart';
+import 'social_icons.dart';
 import '../services/local_preview_api.dart';
 import '../services/network_identity.dart';
 import '../services/offline_photos.dart';
@@ -92,30 +93,30 @@ class SocialShareActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget action(IconData icon, String label, VoidCallback onPressed) =>
-        IconButton.outlined(
+    Widget action(Widget icon, String label, VoidCallback onPressed) =>
+        IconButton.filled(
           tooltip: label,
           style: IconButton.styleFrom(
             fixedSize: const Size.square(48),
             padding: EdgeInsets.zero,
-            foregroundColor: context.palette.accent,
-            side: BorderSide(color: context.palette.outline),
+            backgroundColor: context.palette.accent,
+            foregroundColor: context.palette.onAccent,
             tapTargetSize: MaterialTapTargetSize.padded,
           ),
-          icon: Icon(icon, size: 21),
+          icon: icon,
           onPressed: onPressed,
         );
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       children: [
-        action(Icons.facebook, 'Facebook',
+        action(const SocialBrandIcon(SocialBrand.facebook), 'Facebook',
             () => openWeb(context, facebookShareUrl(url))),
-        action(Icons.chat_bubble_outline, 'WhatsApp',
+        action(const SocialBrandIcon(SocialBrand.whatsapp), 'WhatsApp',
             () => openWeb(context, whatsappShareUrl(url, title))),
-        action(Icons.link, tr(lang, 'Copy link', 'लिङ्क कपी'),
+        action(const Icon(Icons.link, size: 21), tr(lang, 'Copy link', 'लिङ्क कपी'),
             () => copyShareLink(context, url, lang)),
-        action(Icons.share_outlined, tr(lang, 'Share', 'साझा गर्नुहोस्'),
+        action(const Icon(Icons.share_outlined, size: 21), tr(lang, 'Share', 'साझा गर्नुहोस्'),
             () => shareLink(context, url, title, lang)),
       ],
     );
@@ -130,6 +131,14 @@ final _attachmentPhotoProvider =
       : Future.value(photo);
 });
 
+/// Reuse a small set of decode sizes at physical screen resolution so
+/// scrolling photos do not allocate full-resolution bitmaps unnecessarily.
+int photoDecodeWidth(double logicalWidth, double pixelRatio) {
+  final desired = logicalWidth * pixelRatio;
+  const sizes = [256, 384, 512, 768, 1024, 1280, 1536];
+  return sizes.firstWhere((size) => size >= desired, orElse: () => sizes.last);
+}
+
 class DestinationPhoto extends ConsumerWidget {
   const DestinationPhoto({
     super.key,
@@ -139,6 +148,8 @@ class DestinationPhoto extends ConsumerWidget {
     this.fit = BoxFit.cover,
     this.width,
     this.placeholderAspectRatio = 1.5,
+    this.decodeLogicalWidth,
+    this.fullResolution = false,
   });
   final Uri? url;
   final int? mediaId;
@@ -146,6 +157,8 @@ class DestinationPhoto extends ConsumerWidget {
   final BoxFit fit;
   final double? width;
   final double placeholderAspectRatio;
+  final double? decodeLogicalWidth;
+  final bool fullResolution;
 
   Widget placeholder(BuildContext context) {
     final child = ColoredBox(
@@ -189,11 +202,21 @@ class DestinationPhoto extends ConsumerWidget {
             );
     }
     if (!kIsWeb) {
-      final offline = ref.watch(_offlineBytesProvider(resolvedUrl));
-      if (offline.isLoading) return placeholder(context);
-      final bytes = offline.valueOrNull;
+      final logicalWidth = decodeLogicalWidth ?? width ??
+          MediaQuery.sizeOf(context).width;
+      final cacheWidth = fullResolution ? null : photoDecodeWidth(
+          logicalWidth, MediaQuery.devicePixelRatioOf(context));
+      // Most users have no offline downloads, so avoid a platform-channel
+      // and disk lookup for every photo during a scrolling list.
+      final hasDownloads = ref.watch(preferencesProvider.select(
+          (prefs) => prefs.hasDownloadedGuides));
+      final offline = hasDownloads
+          ? ref.watch(_offlineBytesProvider(resolvedUrl)) : null;
+      if (offline?.isLoading ?? false) return placeholder(context);
+      final bytes = offline?.valueOrNull;
       if (bytes != null)
         return Image.memory(bytes,
+            cacheWidth: cacheWidth,
             width: width,
             fit: fit,
             semanticLabel: resolvedAlt.isEmpty ? null : resolvedAlt,
@@ -204,6 +227,7 @@ class DestinationPhoto extends ConsumerWidget {
           child: CachedNetworkImage(
               imageUrl: resolvedUrl.toString(),
               httpHeaders: nativeImageHeaders,
+              memCacheWidth: cacheWidth,
               width: width,
               fit: fit,
               placeholder: (_, __) => placeholder(context),

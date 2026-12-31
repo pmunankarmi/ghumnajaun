@@ -267,6 +267,7 @@ class _PhotoPageState extends ConsumerState<_PhotoPage> {
                         child: DestinationPhoto(
                       url: photo.fullUrl,
                       alt: photo.alt,
+                      fullResolution: true,
                       fit: BoxFit.contain,
                     )),
                   ),

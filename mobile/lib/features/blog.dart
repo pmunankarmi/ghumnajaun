@@ -269,6 +269,7 @@ class _ArticleCard extends StatelessWidget {
                   child: DestinationPhoto(
                     url: article.photo?.url,
                     alt: article.photo?.alt ?? '',
+                    decodeLogicalWidth: 150,
                   ),
                 ),
               ),

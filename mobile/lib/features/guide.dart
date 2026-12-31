@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_html/flutter_html.dart';
 import 'package:html/parser.dart' as html;
+import 'package:html/dom.dart' as dom;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/preferences.dart';
@@ -26,27 +27,36 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
   @override
   void initState() {
     super.initState();
-    _destination = widget.initial;
+    _destination = ref.read(preferencesProvider).downloadedGuide(widget.initial)
+        ?? widget.initial;
     _refresh();
   }
 
   Future<void> _refresh() async {
-    setState(() {
-      _refreshing = true;
-      _offline = false;
-    });
+    if (!_refreshing || _offline) {
+      setState(() {
+        _refreshing = true;
+        _offline = false;
+      });
+    }
     final lang = ref.read(preferencesProvider).language;
     try {
       final refreshed = await ref
           .read(apiProvider)
           .destination(widget.initial.translationId(lang));
       if (!mounted) return;
-      setState(() => _destination = refreshed);
+      // Replace the summary and remove loading state in one rebuild.
+      setState(() {
+        _destination = refreshed;
+        _refreshing = false;
+        _offline = false;
+      });
       await ref.read(preferencesProvider).refreshSaved(refreshed);
     } catch (_) {
-      if (mounted) setState(() => _offline = true);
-    } finally {
-      if (mounted) setState(() => _refreshing = false);
+      if (mounted) setState(() {
+        _offline = true;
+        _refreshing = false;
+      });
     }
   }
 
@@ -697,62 +707,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                   ],
                   if (facts.isNotEmpty) ...[
                     const SizedBox(height: 16),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final row in facts)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: context.palette.card,
-                              borderRadius: BorderRadius.circular(10),
-                              border:
-                                  Border.all(color: context.palette.outline),
-                            ),
-                            constraints: BoxConstraints(
-                                maxWidth:
-                                    MediaQuery.sizeOf(context).width - 40),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              spacing: 4,
-                              children: [
-                                Text(
-                                  plainText(row['fact_label']),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: context.palette.secondary,
-                                  ),
-                                ),
-                                Text(
-                                  plainText(row['fact_value']),
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                if (plainText(row['fact_note']).isNotEmpty)
-                                  InkWell(
-                                    onTap: webUri(row['fact_note_url'],
-                                                base: d.url) ==
-                                            null
-                                        ? null
-                                        : () => openWeb(
-                                            context,
-                                            webUri(row['fact_note_url'],
-                                                base: d.url)!),
-                                    child: Text(plainText(row['fact_note']),
-                                        style: TextStyle(
-                                            fontSize: 12,
-                                            color: context.palette.secondary)),
-                                  ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    ),
+                    GuideFactsCarousel(facts: facts, base: d.url),
                   ],
                   ...sections,
                   if (d.url != null) ...[
@@ -771,6 +726,62 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Quick facts are one horizontally scrolling row, with a peek at the next
+/// card rather than stacking vertically and consuming the guide viewport.
+class GuideFactsCarousel extends StatelessWidget {
+  const GuideFactsCarousel({super.key, required this.facts, this.base});
+  final List<Map<String, dynamic>> facts;
+  final Uri? base;
+
+  @override
+  Widget build(BuildContext context) {
+    final cardWidth = ((MediaQuery.sizeOf(context).width - 40) * .45)
+        .clamp(148.0, 200.0).toDouble();
+    return SingleChildScrollView(
+      key: const ValueKey('guide-facts-carousel'),
+      scrollDirection: Axis.horizontal,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (index, row) in facts.indexed) ...[
+              if (index > 0) const SizedBox(width: 10),
+              Container(
+                key: ValueKey('guide-fact-$index'),
+                width: cardWidth,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: context.palette.card,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: context.palette.outline),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(plainText(row['fact_label']),
+                        style: TextStyle(fontSize: 12, color: context.palette.secondary)),
+                    Text(plainText(row['fact_value']),
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    if (plainText(row['fact_note']).isNotEmpty)
+                      InkWell(
+                        onTap: webUri(row['fact_note_url'], base: base) == null
+                            ? null : () => openWeb(context,
+                                webUri(row['fact_note_url'], base: base)!),
+                        child: Text(plainText(row['fact_note']),
+                            style: TextStyle(fontSize: 12, color: context.palette.secondary)),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -891,7 +902,7 @@ class _OpenablePhoto extends StatelessWidget {
       );
 }
 
-class GuideHtml extends StatelessWidget {
+class GuideHtml extends StatefulWidget {
   const GuideHtml({
     super.key,
     required this.data,
@@ -902,9 +913,28 @@ class GuideHtml extends StatelessWidget {
   final Uri? base;
   final bool responsiveImages;
 
+  @override
+  State<GuideHtml> createState() => _GuideHtmlState();
+}
+
+class _GuideHtmlState extends State<GuideHtml> {
+  late dom.Document _document;
+
+  @override
+  void initState() {
+    super.initState();
+    _document = _mobileHtml(widget.data);
+  }
+
+  @override
+  void didUpdateWidget(covariant GuideHtml oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.data != oldWidget.data) _document = _mobileHtml(widget.data);
+  }
+
   // Desktop WordPress floats and caption widths must not constrain photos
   // in the app. Keep text, links, captions and source URLs intact.
-  String _mobileHtml() {
+  dom.Document _mobileHtml(String data) {
     final document = html.parse(data);
     for (final image in document.querySelectorAll('img')) {
       image.attributes.remove('style');
@@ -931,13 +961,13 @@ class GuideHtml extends StatelessWidget {
         parent = parent.parent;
       }
     }
-    return document.body?.innerHtml ?? data;
+    return document;
   }
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => Html(
-      data: _mobileHtml(),
+    builder: (context, constraints) => Html.fromDom(
+      document: _document,
       extensions: [
         TagExtension(
           tagsToExtend: const {'img'},
@@ -964,7 +994,7 @@ class GuideHtml extends StatelessWidget {
                 child: SizedBox(
                   width: available,
                   child: DestinationPhoto(
-                    url: webUri(attrs['src'], base: base),
+                    url: webUri(attrs['src'], base: widget.base),
                     alt: attrs['alt'] ?? '',
                     width: available,
                     placeholderAspectRatio: ratio,
@@ -977,7 +1007,7 @@ class GuideHtml extends StatelessWidget {
         ),
       ],
       onLinkTap: (url, _, __) {
-        final uri = webUri(url, base: base);
+        final uri = webUri(url, base: widget.base);
         if (uri != null) openWeb(context, uri);
       },
       style: {

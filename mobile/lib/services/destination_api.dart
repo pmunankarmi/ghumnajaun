@@ -250,6 +250,7 @@ class DestinationApi {
     String city = '',
     String type = '',
     String category = '',
+    bool summaryOnly = false,
   }) async {
     final response = await _dio.get<dynamic>(
       'ghumnajaun/v1/destinations',
@@ -261,6 +262,12 @@ class DestinationApi {
         if (city.isNotEmpty) 'city': city,
         if (type.isNotEmpty) 'type': type,
         if (category.isNotEmpty) 'category': category,
+        if (summaryOnly) '_fields':
+            'id,title,slug,language,translations,url,summary,image,modified,'
+            'guide.card_label,guide.guide_location,guide.latitude,guide.longitude,guide.address,'
+            'guide.facts,guide.quick_info,guide.quick_info_heading,guide.quick_info_note,'
+            'guide.destination_description,guide.about_heading,'
+            'guide.important_notice_content,guide.important_notice_heading',
       },
     );
     if (response.data is! List) {

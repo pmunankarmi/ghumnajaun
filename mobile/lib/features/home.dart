@@ -40,6 +40,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   List<RankedDestination> _popular = [];
   Timer? _rankTimer;
   bool _rankLoading = false;
+  DateTime? _lastRankRefresh;
   bool _appVisible = true;
   int _articleRefresh = 0;
 
@@ -77,8 +78,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     super.dispose();
   }
 
-  Future<void> _refreshPopularity() async {
+  Future<void> _refreshPopularity({bool force = false}) async {
     if (_rankLoading || ref.read(localPreviewProvider)) return;
+    final last = _lastRankRefresh;
+    if (!force && last != null &&
+        DateTime.now().difference(last) < const Duration(seconds: 15)) return;
+    _lastRankRefresh = DateTime.now();
     _rankLoading = true;
     try {
       final ranked =
@@ -99,7 +104,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final filters = api.filters(widget.lang).catchError(
           (Object _) => <String, List<FilterTerm>>{},
         );
-    final page = await api.destinations(language: widget.lang, perPage: 8);
+    final page = await api.destinations(language: widget.lang, perPage: 8, summaryOnly: true);
     return _HomeData(page.items, await filters);
   }
 
@@ -108,7 +113,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       _request = _load();
       _articleRefresh++;
     });
-    unawaited(_refreshPopularity());
+    unawaited(_refreshPopularity(force: true));
     try {
       await _request;
     } catch (_) {
@@ -785,6 +790,7 @@ class _SmallDestinationCard extends StatelessWidget {
                       url: destination.imageUrl,
                       mediaId: destination.imageId,
                       alt: destination.imageAlt,
+                      decodeLogicalWidth: MediaQuery.sizeOf(context).width * .65,
                     ),
                     DestinationPhotoBadges(
                         destination: destination, views: views),
