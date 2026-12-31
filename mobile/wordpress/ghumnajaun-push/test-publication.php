@@ -17,7 +17,14 @@ function update_option( $key, $value, ...$args ) { $GLOBALS['options'][$key] = $
 function delete_option( $key ) { unset( $GLOBALS['options'][$key] ); }
 function wp_is_post_revision( $id ) { return false; }
 function wp_is_post_autosave( $id ) { return false; }
-function wp_schedule_single_event( $time, $name, $args ) { $GLOBALS['jobs'][] = $args; return true; }
+function wp_cache_delete( $key, $group ) {}
+class FakeWpdb {
+	public $options = 'wp_options';
+	function esc_like( $value ) { return $value; }
+	function prepare( ...$args ) { return $args; }
+	function get_col( $query ) { return array_values( array_filter( array_keys( $GLOBALS['options'] ), function ( $key ) { return preg_match( '/^gj_push_publication_[0-9]+_(en|ne)_job$/D', $key ); } ) ); }
+}
+$GLOBALS['wpdb'] = new FakeWpdb();
 function pll_get_post_language( $id, $field ) { return in_array( $id, array( 2, 8, 11 ), true ) ? 'ne' : ( 9 === $id ? false : 'en' ); }
 function pll_get_post( $id, $lang ) { return 1 === $id && 'ne' === $lang ? 11 : false; }
 function get_post( $id ) { return $GLOBALS['posts'][$id] ?? null; }
@@ -57,7 +64,8 @@ $hook( 7, fixture( 7 ), true, fixture( 7, 'destination', 'draft' ) );
 $hook( 8, fixture( 8 ), false, null );
 $hook( 9, fixture( 9 ), false, null );
 $hook( 11, $GLOBALS['posts'][11], false, null );
-verify( $GLOBALS['jobs'] === array( array( 1, 1, 'en' ), array( 1, 1, 'ne' ), array( 10, 1, 'en' ), array( 10, 1, 'ne' ) ), 'only first English destination and scheduled English blog publish; two distinct audiences' );
+$job_keys = $GLOBALS['wpdb']->get_col( null );
+verify( $job_keys === array( gj_push_job_key( 1, 'en' ), gj_push_job_key( 1, 'ne' ), gj_push_job_key( 10, 'en' ), gj_push_job_key( 10, 'ne' ) ), 'only first English destination and scheduled English blog publish; two distinct audiences' );
 verify( get_option( gj_push_state_key( 2 ) ) === 'skipped_language' && get_option( gj_push_state_key( 8 ) ) === 'skipped_language' && get_option( gj_push_state_key( 11 ) ) === 'skipped_language', 'Nepali publication, including a linked translation, never queues a notification' );
 verify( get_option( gj_push_state_key( 9 ) ) === 'skipped_language', 'unidentified language fails closed' );
 verify( gj_push_payload( $ne ) === false && gj_push_payload( $ne, 'ne' ) === false, 'no payload can originate from a Nepali publication' );
@@ -71,12 +79,31 @@ verify( gj_push_payload( $en, 'ne' )['message']['data']['id'] === '1', 'never li
 $GLOBALS['posts'][11]->post_status = 'publish';
 verify( gj_push_payload( $en )['message']['notification']['body'] === 'Nagarkot & hills', 'display-safe title' );
 $GLOBALS['responses'] = array( 200, 503, 200 );
+verify( gj_push_run_due_queue() === 0 && count( $GLOBALS['requests'] ) === 0, 'worker respects due timestamps and sends nothing early' );
+gj_push_store_job( 1, 'en', 1, time() - 1 );
+gj_push_store_job( 1, 'ne', 1, time() - 1 );
 $worker( 1, 1, 'en' );
 $worker( 1, 1, 'ne' );
-verify( end( $GLOBALS['jobs'] ) === array( 1, 2, 'ne' ), 'only failed audience is retried' );
+verify( ! get_option( gj_push_job_key( 1, 'en' ) ) && 2 === get_option( gj_push_job_key( 1, 'ne' ) )['attempt'], 'only failed audience is retried' );
+$worker( 1, 1, 'ne' );
+$worker( 1, 2, 'ne' );
+verify( count( $GLOBALS['requests'] ) === 2, 'stale attempts and early retries are ignored' );
+gj_push_store_job( 1, 'ne', 2, time() - 1 );
 $worker( 1, 1, 'en' );
 $worker( 1, 2, 'ne' );
 verify( count( $GLOBALS['requests'] ) === 3 && array_column( array_column( $GLOBALS['requests'], 'message' ), 'topic' ) === array( 'gj_updates_en', 'gj_updates_ne', 'gj_updates_ne' ), 'English delivery is never duplicated by Nepali retry' );
 verify( get_option( gj_push_state_key( 1 ) ) === 'sent', 'parent status sent only when both audience sends succeed' );
 $worker( 2, 1, 'ne' );
 verify( count( $GLOBALS['requests'] ) === 3, 'Nepali post cannot be sent by direct worker execution' );
+
+// Legacy queued entries have no durable job and must not be broadcast.
+$GLOBALS['posts'][12] = fixture( 12, 'post' );
+add_option( gj_push_state_key( 12 ), 'queued' );
+add_option( gj_push_audience_key( 12, 'en' ), 'queued' );
+$worker( 12, 1, 'en' );
+verify( count( $GLOBALS['requests'] ) === 3, 'legacy queued records are not automatically sent' );
+// Prove the server runner works without any WordPress cron event.
+gj_push_store_job( 10, 'en', 1, time() - 1 );
+gj_push_store_job( 10, 'ne', 1, time() - 1 );
+verify( gj_push_run_due_queue() === 2 && get_option( gj_push_state_key( 10 ) ) === 'sent', 'durable worker sends both new English blog audiences without WP-Cron' );
+verify( gj_push_run_due_queue() === 0 && count( $GLOBALS['requests'] ) === 5, 'worker rerun does not resend or send legacy posts' );

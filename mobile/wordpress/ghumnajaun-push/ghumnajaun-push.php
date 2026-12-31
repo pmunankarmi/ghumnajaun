@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Ghumna Jaun App Notifications
  * Description: Sends Firebase updates to both language audiences only when new English destinations and blog posts are published.
- * Version: 0.2.0
+ * Version: 0.3.0
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
@@ -35,8 +35,34 @@ function gj_push_audience_key( $id, $audience ) {
 	return gj_push_state_key( $id ) . '_' . $audience;
 }
 
+/**
+ * Persistent per-audience outbox. The cPanel runner reads this directly,
+ * independently of WP-Cron's transient one-off event list.
+ */
+function gj_push_job_key( $id, $audience ) {
+	return gj_push_audience_key( $id, $audience ) . '_job';
+}
+
+function gj_push_store_job( $id, $audience, $attempt, $due ) {
+	$job = array( 'attempt' => (int) $attempt, 'due' => (int) $due );
+	$key = gj_push_job_key( $id, $audience );
+	update_option( $key, $job, false );
+	return $job === get_option( $key );
+}
+
+function gj_push_due_job( $id, $audience, $attempt ) {
+	$job = get_option( gj_push_job_key( $id, $audience ) );
+	return is_array( $job ) && (int) $attempt >= 1 && (int) $attempt <= 4
+		&& (int) ( $job['attempt'] ?? 0 ) === (int) $attempt
+		&& (int) ( $job['due'] ?? 0 ) > 0 && (int) $job['due'] <= time();
+}
+
 function gj_push_finish( $id, $audience, $state ) {
 	update_option( gj_push_audience_key( $id, $audience ), $state, false );
+	// Delete only after a terminal state is durably written.
+	if ( $state === get_option( gj_push_audience_key( $id, $audience ) ) ) {
+		delete_option( gj_push_job_key( $id, $audience ) );
+	}
 	$en = get_option( gj_push_audience_key( $id, 'en' ) );
 	$ne = get_option( gj_push_audience_key( $id, 'ne' ) );
 	if ( 'sent' === $en && 'sent' === $ne ) {
@@ -83,7 +109,7 @@ add_action( 'wp_after_insert_post', function ( $id, $post, $update, $before ) {
 		add_option( gj_push_audience_key( $id, $audience ), 'queued', '', false );
 	}
 	foreach ( array( 'en', 'ne' ) as $audience ) {
-		if ( ! wp_schedule_single_event( time() + 20, GJ_PUSH_JOB, array( (int) $id, 1, $audience ) ) ) {
+		if ( ! gj_push_store_job( $id, $audience, 1, time() + 20 ) ) {
 			gj_push_finish( $id, $audience, 'schedule_failed' );
 		}
 	}
@@ -178,19 +204,27 @@ function gj_push_payload( $post, $audience = 'en' ) {
 	) );
 }
 
-add_action( GJ_PUSH_JOB, function ( $id, $attempt, $audience = 'en' ) {
+function gj_push_process_job( $id, $attempt, $audience = 'en' ) {
 	if ( ! in_array( $audience, array( 'en', 'ne' ), true ) ) {
 		return;
 	}
 	$key = gj_push_audience_key( $id, $audience );
-	if ( 'queued' !== get_option( $key ) ) {
+	if ( 'queued' !== get_option( $key ) || ! gj_push_due_job( $id, $audience, $attempt ) ) {
 		return;
 	}
 	$lock = $key . '_lock';
-	if ( ! add_option( $lock, time(), '', false ) ) {
+	// A fixed value prevents a concurrent duplicate INSERT from changing an
+	// existing option and claiming the lock. Never expire uncertain sends.
+	if ( ! add_option( $lock, '1', '', false ) ) {
 		return;
 	}
 	try {
+		// Another worker could have completed the job before we took the lock.
+		wp_cache_delete( $key, 'options' );
+		wp_cache_delete( gj_push_job_key( $id, $audience ), 'options' );
+		if ( 'queued' !== get_option( $key ) || ! gj_push_due_job( $id, $audience, $attempt ) ) {
+			return;
+		}
 		$post = get_post( $id );
 		if ( ! gj_push_enabled() || ! $post || 'publish' !== $post->post_status
 			|| '' !== $post->post_password || ! in_array( $post->post_type, array( 'destination', 'post' ), true ) ) {
@@ -222,7 +256,7 @@ add_action( GJ_PUSH_JOB, function ( $id, $attempt, $audience = 'en' ) {
 			gj_push_finish( $id, $audience, 'sent' );
 		} elseif ( in_array( $code, array( 429, 500, 503 ), true ) && $attempt < 4 ) {
 			$delay = max( 60 * pow( 3, $attempt ), (int) wp_remote_retrieve_header( $response, 'retry-after' ) );
-			if ( ! wp_schedule_single_event( time() + $delay, GJ_PUSH_JOB, array( (int) $id, $attempt + 1, $audience ) ) ) {
+			if ( ! gj_push_store_job( $id, $audience, $attempt + 1, time() + $delay ) ) {
 				gj_push_finish( $id, $audience, 'schedule_failed' );
 			}
 		} else {
@@ -231,7 +265,48 @@ add_action( GJ_PUSH_JOB, function ( $id, $attempt, $audience = 'en' ) {
 			}
 			gj_push_finish( $id, $audience, 'failed_http_' . (int) $code );
 		}
+	} catch ( Throwable $error ) {
+		// A failure during/after the request is ambiguous; never auto-resend.
+		gj_push_finish( $id, $audience, 'unknown_delivery' );
 	} finally {
 		delete_option( $lock );
 	}
-}, 10, 3 );
+}
+
+// The old hook can safely ignore legacy events without a persistent job.
+add_action( GJ_PUSH_JOB, 'gj_push_process_job', 10, 3 );
+
+/**
+ * Called by the dedicated server cron via WP-CLI, not from a public endpoint.
+ * Only explicit, durable job records are eligible. Legacy queued items are
+ * not swept into the worker (avoids accidentally broadcasting old content).
+ */
+function gj_push_run_due_queue( $limit = 30 ) {
+	global $wpdb;
+	if ( ! gj_push_enabled() ) {
+		return 0;
+	}
+	$pattern = $wpdb->esc_like( 'gj_push_publication_' ) . '%' . $wpdb->esc_like( '_job' );
+	$keys = $wpdb->get_col( $wpdb->prepare(
+		"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id ASC LIMIT %d",
+		$pattern,
+		max( 1, min( 100, (int) $limit ) )
+	) );
+	if ( ! is_array( $keys ) ) {
+		return 0;
+	}
+	update_option( 'gj_push_worker_heartbeat', time(), false );
+	$processed = 0;
+	foreach ( $keys as $key ) {
+		if ( ! preg_match( '/^gj_push_publication_([0-9]+)_(en|ne)_job$/D', $key, $match ) ) {
+			continue;
+		}
+		$job = get_option( $key );
+		if ( ! is_array( $job ) || ! gj_push_due_job( (int) $match[1], $match[2], (int) ( $job['attempt'] ?? 0 ) ) ) {
+			continue;
+		}
+		gj_push_process_job( (int) $match[1], (int) $job['attempt'], $match[2] );
+		++$processed;
+	}
+	return $processed;
+}

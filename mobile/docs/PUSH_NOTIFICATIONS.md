@@ -118,3 +118,26 @@ Completed checks:
 
 No analytics or Gemini feature was configured for this project. iOS and web
 push are not enabled.
+
+### Persistent publication outbox (plugin v0.3.0)
+
+The first real English blog published after activation (Lakure Bhanjyang
+day trip, ID 1126) was correctly marked queued for both audiences, but
+neither one-off WP-Cron event remained scheduled and both delivery states
+were still queued. The Nepali post (1134) was correctly skipped. Both
+Firebase HTTP v1 validation-only requests returned 200. This isolates the
+observed failure to dispatch; the exact reason WordPress lost the events
+is not proven.
+
+The plugin now stores each scheduled attempt as a durable non-autoloaded
+option `gj_push_publication_<id>_<audience>_job` (attempt and due timestamp).
+A dedicated hosting-account cron invokes WP-CLI's
+`gj_push_run_due_queue()` every minute; it does not depend on page traffic
+or the shared WP-Cron event list. A heartbeat option
+`gj_push_worker_heartbeat` records successful queue reads. The old event
+hook requires a valid durable job, so older queued records are not sent
+automatically. Recover an explicitly approved missed publication only
+after checking its existing per-audience states and locks. A terminal
+delivery state removes its outbox record; transient explicit FCM errors
+retain a bounded delayed retry, and ambiguous failures are not resent.
+The original first-English-publication policy is unchanged.
