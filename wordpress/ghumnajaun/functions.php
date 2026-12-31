@@ -29,3 +29,5 @@ require_once get_template_directory() . '/includes/contact.php';
 require_once get_template_directory() . '/includes/destination-update.php';
 require_once get_template_directory() . '/includes/updates.php';
 require_once get_template_directory() . '/includes/travel-tags.php';
+require_once get_template_directory() . '/includes/facebook-sharing.php';
+require_once get_template_directory() . '/includes/destination-feedback.php';

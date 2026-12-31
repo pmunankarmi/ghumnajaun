@@ -149,3 +149,42 @@ FAQ schema is generated at render time, not stored separately. Classic ACF saves
 ## Destination hero slides
 
 Under Destination → Overview and hero, **Hero banner slides** pairs each Media Library image with a short English/Nepali caption. Drag rows to choose the rotation order. The active caption follows the photo, with the existing six-second autoplay, dots and reduced-motion behavior. Empty captions stay hidden. New slides take priority; an empty or invalid repeater keeps the existing single hero image, then the gallery, then the featured image. Saved media selections and captions are never seeded or overwritten by theme updates. The first selected slide is also the responsive high-priority preload; subsequent images stay lazy.
+
+## Facebook Page sharing
+
+The integration is disabled until configured. In WordPress **Site settings**, enter
+the numeric Facebook Page ID, select a Graph API version supported by the Meta app,
+and enable **Automatically share new English posts and destinations**. Store the
+Page access token on the server in `wp-config.php` (before WordPress loads), or
+provide the constant from the hosting secret configuration:
+
+```php
+define( 'GJ_FACEBOOK_PAGE_TOKEN', 'REPLACE_ON_THE_SERVER_ONLY' );
+```
+
+Never commit the real token or paste it into a public form. Meta must grant the
+Page access token the required Page permissions (`pages_manage_posts`,
+`pages_read_engagement`, and `pages_show_list`) and the submitting account must
+have Page content creation access. See
+https://developers.facebook.com/docs/graph-api/reference/page/feed/.
+
+A new publication queues a one-time WordPress Cron event about one minute later.
+The sender checks the saved Polylang language and current public status before
+posting. Ordinary edits, observed republishing, protected posts, drafts, and
+Nepali posts are not automatically sent. Existing published posts are not
+backfilled. Administrators may manually share an eligible saved post using the
+Facebook Page sharing editor box. A persistent claim prevents concurrent or
+ambiguous retries; check the Facebook Page if an attempt has an unconfirmed
+result. Explicit Graph rejections allow a manual retry after fixing configuration.
+Facebook uses the URL's Open Graph data for the link preview; its own crawler and
+cache determine the displayed image. WordPress Cron must be running.
+
+## Destination feedback
+
+Every public destination guide has a **Suggest an update** disclosure in its
+current language. Suggestions (including optional name/email) are saved in the
+private **Contact submissions** inbox with the source destination ID, title,
+URL, language and review status. Administrators can mark them reviewed or
+resolved. The existing contact mail recipient and short rate limit are reused,
+and a failed email does not discard the saved suggestion. No published guide
+content is changed automatically.

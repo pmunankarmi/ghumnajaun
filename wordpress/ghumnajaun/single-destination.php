@@ -133,6 +133,7 @@ while ( have_posts() ) :
 		} ?>
 
 	</div>
+	<?php get_template_part( 'template-parts/destination/feedback' ); ?>
 	<?php get_template_part( 'template-parts/content-tags', null, array( 'post_id' => $destination_id, 'container' => true ) ); ?>
 	<?php if ( $related_names ) : ?>
 	<section aria-labelledby="gj-related-title" class="body trip-related container-xl">

@@ -3476,6 +3476,78 @@ html:lang(ne) #gj .about-lead {
 	border-color: var(--action);
 }
 
+/* Destination feedback: a compact disclosure, separate from editorial content. */
+#gj .trip-feedback {
+	margin-block: 0 36px;
+}
+#gj .trip-feedback-card {
+	padding: clamp(20px, 4vw, 36px);
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	background: var(--surface);
+}
+#gj .trip-feedback-card h2 {
+	font-size: clamp(25px, 3vw, 36px);
+	margin: 0 0 8px;
+}
+#gj .trip-feedback-card > p {
+	margin: 0 0 18px;
+	color: var(--muted);
+}
+#gj .trip-feedback-card summary.primary {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	list-style: none;
+	min-height: 44px;
+	padding: 10px 14px;
+	border-radius: 8px;
+	background: var(--action);
+	color: var(--action-text);
+}
+#gj .trip-feedback-card summary:focus-visible {
+	outline: 2px solid var(--orange);
+	outline-offset: 3px;
+}
+#gj .trip-feedback-card summary::-webkit-details-marker {
+	display: none;
+}
+#gj .trip-feedback-card summary::after {
+	content: '+';
+	font-size: 1.2em;
+}
+#gj .trip-feedback-card details[open] summary::after {
+	content: '−';
+}
+#gj .trip-feedback-form {
+	position: relative;
+	margin-top: 20px;
+	max-width: 720px;
+	display: grid;
+	gap: 16px;
+	padding: 0;
+	border: 0;
+}
+#gj .trip-feedback-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px;
+}
+#gj .trip-feedback-form .trip-feedback-note,
+#gj .trip-feedback-form .contact-send-status {
+	margin: 0;
+}
+#gj .trip-feedback-form button {
+	justify-self: start;
+	margin: 0;
+}
+@media (max-width: 600px) {
+	#gj .trip-feedback-fields {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
 /* Source: wordpress.css */
 body {
 	margin: 0;

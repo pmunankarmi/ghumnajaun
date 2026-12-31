@@ -1256,5 +1256,22 @@
   "Most viewed posts": "सबैभन्दा धेरै हेरिएका लेखहरू",
   "Categories": "वर्गहरू",
   "Posted on": "प्रकाशित मिति:",
-  "Scrollable table": "स्क्रोल गर्न मिल्ने तालिका"
+  "Scrollable table": "स्क्रोल गर्न मिल्ने तालिका",
+  "Help us improve this guide": "यो गाइड सुधार्न हामीलाई सहयोग गर्नुहोस्",
+  "Found incorrect information or know something we should add? Share your local knowledge with us.": "गलत जानकारी भेट्नुभयो वा थप्नुपर्ने कुरा थाहा छ? आफ्नो स्थानीय जानकारी हामीसँग साझा गर्नुहोस्।",
+  "Suggest an update": "सुधारको सुझाव दिनुहोस्",
+  "Sending your suggestion…": "तपाईंको सुझाव पठाउँदै…",
+  "Thank you! Your suggestion has been received.": "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।",
+  "Please check your feedback and try again.": "कृपया आफ्नो सुझाव जाँचेर फेरि प्रयास गर्नुहोस्।",
+  "Unable to confirm your submission. Please try again later or email hello@ghumnajaun.com.": "तपाईंको सुझाव प्राप्त भएको पुष्टि गर्न सकिएन। पछि फेरि प्रयास गर्नुहोस् वा hello@ghumnajaun.com मा इमेल गर्नुहोस्।",
+  "Feedback type": "सुझावको प्रकार",
+  "Incorrect information": "गलत जानकारी",
+  "Missing information": "छुटेको जानकारी",
+  "New attraction or activity": "नयाँ आकर्षण वा गतिविधि",
+  "Other feedback": "अन्य सुझाव",
+  "Your name (optional)": "तपाईंको नाम (ऐच्छिक)",
+  "Email (optional)": "इमेल (ऐच्छिक)",
+  "Your suggestion": "तपाईंको सुझाव",
+  "Your feedback is private and reviewed before any guide is updated. Email is optional and only used to follow up.": "तपाईंको सुझाव गोप्य राखिन्छ र गाइड अद्यावधिक गर्नुअघि समीक्षा गरिन्छ। इमेल ऐच्छिक हो र थप जानकारी लिन मात्र प्रयोग गरिन्छ।",
+  "Send suggestion": "सुझाव पठाउनुहोस्"
 }

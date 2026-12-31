@@ -335,6 +335,12 @@ add_action( 'acf/init', function () {
 
 			$field( 'social_facebook', 'Facebook URL', 'url' ),
 
+			$field( 'facebook_auto_share', 'Automatically share new English posts and destinations', 'true_false', array( 'default_value' => 0, 'ui' => 1, 'instructions' => 'Requires a Page ID and GJ_FACEBOOK_PAGE_TOKEN in wp-config.php. Existing posts, updates and Nepali translations are not auto-shared.' ) ),
+
+			$field( 'facebook_page_id', 'Facebook Page ID', 'text', array( 'instructions' => 'Numeric ID of the Ghumna Jaun Facebook Page (not the page URL).' ) ),
+
+			$field( 'facebook_graph_version', 'Facebook Graph API version', 'text', array( 'default_value' => 'v24.0', 'instructions' => 'Set to a supported API version for your Meta app, e.g. v24.0.' ) ),
+
 			$field( 'explore_seo_title', 'Explore SEO title' ),
 
 			$field( 'explore_seo_description', 'Explore meta description' ),

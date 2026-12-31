@@ -21,8 +21,11 @@ php tools/tests/view-count-api.php background
 php tools/tests/faq-updates.php
 php tools/tests/blog-views.php
 php tools/tests/polylang-slug.php
+php tools/tests/facebook-sharing.php
+php tools/tests/destination-feedback.php
 node --check wordpress/ghumnajaun/assets/theme.js
 node --check wordpress/ghumnajaun/assets/blog-views.js
+node --check wordpress/ghumnajaun/assets/destination-feedback.js
 node tools/tests/blog-views.cjs
 node tools/tests/view-count-cache.cjs
 node tools/tests/homepage-ranking.cjs

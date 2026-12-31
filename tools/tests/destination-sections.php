@@ -17,7 +17,7 @@ function acf_add_local_field_group( $group ) { $GLOBALS['groups'][] = $group; }
 function get_template_directory() { return $GLOBALS['theme']; }
 function get_field( $key, ...$args ) { return $GLOBALS['fields'][$key] ?? false; }
 function get_the_ID() { return 42; }
-function get_post_field( $key, $id ) { return 'Fixture destination'; }
+function get_post_field( $key, $id ) { return 'post_password' === $key ? ( ( $GLOBALS['fixture_protected'] ?? false ) ? 'secret' : '' ) : 'Fixture destination'; }
 function get_the_title() { return 'Fixture destination'; }
 function the_title() { echo get_the_title(); }
 function get_the_content() { return 'Destination introduction.'; }
@@ -33,6 +33,8 @@ function esc_url( $value ) { return esc_html( $value ); }
 function __( $value, ...$args ) { return $value; }
 function esc_html_e( $value, ...$args ) { echo esc_html( $value ); }
 function esc_attr_e( $value, ...$args ) { echo esc_attr( $value ); }
+function esc_attr__( $value, ...$args ) { return esc_attr( $value ); }
+function admin_url( $path ) { return 'https://example.test/wp-admin/' . $path; }
 function home_url( $path = '/' ) { return 'https://example.test' . $path; }
 function is_singular( $type = '' ) { return $type === '' || $type === ( $GLOBALS['fixture_type'] ?? 'destination' ); }
 function get_post_status( $id ) { return $GLOBALS['fixture_status'] ?? 'publish'; }
@@ -78,6 +80,7 @@ require $theme . '/includes/languages.php';
 require $theme . '/includes/fields.php';
 require $theme . '/includes/faqs.php';
 require $theme . '/includes/destination-sections.php';
+require $theme . '/includes/destination-feedback.php';
 foreach ( $hooks['acf/init'] as $callback ) { $callback(); }
 $schema = array();
 function collect_fields( $fields ) {
@@ -129,6 +132,7 @@ $html = ob_get_clean();
 foreach ( array( 'gj-experiences', 'Enjoy a Heritage Walk', 'gj-visitor-information-title', '45 minutes', 'gj-faq', 'What should I bring?', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'Second paragraph', 'destination-views' ) as $text ) {
 	check( str_contains( $html, $text ), 'Populated destination renders: ' . $text );
 }
+check( str_contains( $html, 'id="gj-feedback"' ) && str_contains( $html, 'name="destination_id" value="42"' ), 'Public destination displays feedback disclosure with the correct ID' );
 preg_match_all( '~<script type="application/ld\+json">(.*?)</script>~s', $html, $json_scripts );
 $faq_schemas = array_values( array_filter( array_map( fn ( $json ) => json_decode( $json, true, 512, JSON_THROW_ON_ERROR ), $json_scripts[1] ), fn ( $schema ) => ( $schema['@type'] ?? '' ) === 'FAQPage' ) );
 check( count( $faq_schemas ) === 1, 'Exactly one FAQPage accompanies the visible FAQs' );

@@ -44,6 +44,11 @@ function gj_send_contact() {
 		wp_send_json_error( array( 'message' => 'Unable to save your message. Please try again.' ), 503 );
 	}
 
+	gj_deliver_contact_submission( $submission_id, $name, $email, $subject, $body );
+	wp_send_json_success( array( 'message' => 'Your message has been received. Thank you.' ) );
+}
+
+function gj_deliver_contact_submission( $submission_id, $name, $email, $subject, $body ) {
 	// Use a domain sender and keep bounces at the existing monitored mailbox.
 	// The host's MailChannels relay and domain DKIM remain responsible for delivery.
 	$sender = 'noreply@ghumnajaun.com';
@@ -57,10 +62,10 @@ function gj_send_contact() {
 	add_action( 'phpmailer_init', $configure_sender, PHP_INT_MAX );
 	try {
 		$sent = wp_mail(
-			( get_field( 'contact_recipient', 'option' ) ?: get_option( 'admin_email' ) ),
+			( ( function_exists( 'get_field' ) ? get_field( 'contact_recipient', 'option' ) : '' ) ?: get_option( 'admin_email' ) ),
 			'Ghumna Jaun: ' . $subject,
 			$name . "\n" . $email . "\n\n" . $body,
-			array( 'From: Ghumna Jaun <' . $sender . '>', 'Reply-To: ' . $email )
+			array_merge( array( 'From: Ghumna Jaun <' . $sender . '>' ), $email ? array( 'Reply-To: ' . $email ) : array() )
 		);
 	} finally {
 		remove_action( 'phpmailer_init', $configure_sender, PHP_INT_MAX );
@@ -72,5 +77,5 @@ function gj_send_contact() {
 	}
 
 	update_post_meta( $submission_id, '_gj_mail_status', $sent ? 'sent' : 'failed' );
-	wp_send_json_success( array( 'message' => 'Your message has been received. Thank you.' ) );
+	return $sent;
 }

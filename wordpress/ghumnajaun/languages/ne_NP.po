@@ -942,6 +942,9 @@ msgstr "खाने र बस्ने ठाउँ"
 msgid "Eat and stay"
 msgstr "खाने र बस्ने ठाउँ"
 
+msgid "Email (optional)"
+msgstr "इमेल (ऐच्छिक)"
+
 msgid "Embedded OpenStreetMap maps and YouTube videos load after you choose Accept in the privacy banner or Cookie preferences. Choosing Reject keeps those embeds blocked. You can change this choice using Cookie preferences in the footer on any page."
 msgstr "गोपनीयता सूचनापट्टी वा “कुकी प्राथमिकताहरू” मा “स्वीकार गर्नुहोस्” रोजेपछि मात्र OpenStreetMap का नक्सा र YouTube का भिडियो लोड हुन्छन्। “अस्वीकार गर्नुहोस्” रोज्दा ती लोड हुँदैनन्। जुनसुकै पृष्ठको तल रहेको “कुकी प्राथमिकताहरू” बाट यो रोजाइ बदल्न सक्नुहुन्छ।"
 
@@ -1038,6 +1041,9 @@ msgstr "बालबालिकासँग पारिवारिक घु�
 msgid "Featured destinations"
 msgstr "विशेष गन्तव्यहरू"
 
+msgid "Feedback type"
+msgstr "सुझावको प्रकार"
+
 msgid "Ferris wheel at Kathmandu Fun Park in Bhrikutimandap"
 msgstr "भृकुटीमण्डपको काठमाडौं फन पार्कमा ठूलो गोलो झुला"
 
@@ -1127,6 +1133,9 @@ msgstr "जङ्गलको पिकनिक स्थल"
 
 msgid "Forest picnic grounds · Changunarayan"
 msgstr "वन क्षेत्रको पिकनिक स्थल · चाँगुनारायण"
+
+msgid "Found incorrect information or know something we should add? Share your local knowledge with us."
+msgstr "गलत जानकारी भेट्नुभयो वा थप्नुपर्ने कुरा थाहा छ? आफ्नो स्थानीय जानकारी हामीसँग साझा गर्नुहोस्।"
 
 msgid "Fountain Pond at Godawari Botanical Garden"
 msgstr "गोदावरी वनस्पति उद्यानको फोहोरा पोखरी"
@@ -1323,6 +1332,9 @@ msgstr "मार्खुको जलाशयतिर जानुहोस�
 msgid "Help us discover more places to go."
 msgstr "हामीलाई थप ठाउँहरू पत्ता लगाउन मद्दत गर्नुहोस्।"
 
+msgid "Help us improve this guide"
+msgstr "यो गाइड सुधार्न हामीलाई सहयोग गर्नुहोस्"
+
 msgid "Heritage & pilgrimage"
 msgstr "सम्पदा र तीर्थयात्रा"
 
@@ -1439,6 +1451,9 @@ msgstr "सन् 2009 मा केदारनाथका मुख्य प
 
 msgid "Include the destination page and the detail that has changed, such as opening hours, fees or access."
 msgstr "गन्तव्यको पृष्ठसँगै खुल्ने समय, शुल्क वा पुग्ने बाटोजस्ता बदलिएका विवरण पठाउनुहोस्।"
+
+msgid "Incorrect information"
+msgstr "गलत जानकारी"
 
 msgid "Indoor museum"
 msgstr "भित्री सङ्ग्रहालय"
@@ -1803,6 +1818,9 @@ msgstr "म्हेपी अजिमा मन्दिर, काठमा�
 msgid "Midday"
 msgstr "मध्याह्न"
 
+msgid "Missing information"
+msgstr "छुटेको जानकारी"
+
 msgid "Monastery"
 msgstr "गुम्बा"
 
@@ -1974,6 +1992,9 @@ msgstr "काठमाडौंमा खिचिएको नेपाली 
 msgid "Nepali entry"
 msgstr "नेपाली नागरिकको प्रवेश शुल्क"
 
+msgid "New attraction or activity"
+msgstr "नयाँ आकर्षण वा गतिविधि"
+
 msgid "Next stop photo"
 msgstr "घुम्ने ठाउँको अर्को तस्बिर"
 
@@ -2066,6 +2087,9 @@ msgstr "वैकल्पिक नक्सा र भिडियो लो�
 
 msgid "Other SAARC"
 msgstr "अन्य सार्क मुलुकका नागरिक"
+
+msgid "Other feedback"
+msgstr "अन्य सुझाव"
 
 msgid "Other international visitors · NPR"
 msgstr "अन्य विदेशी पर्यटक · रु."
@@ -2276,6 +2300,9 @@ msgstr "भ्रमणको तयारी"
 
 msgid "Plan your visit to %s"
 msgstr "%s भ्रमणको योजना"
+
+msgid "Please check your feedback and try again."
+msgstr "कृपया आफ्नो सुझाव जाँचेर फेरि प्रयास गर्नुहोस्।"
 
 msgid "Please check your name, email, topic and message."
 msgstr "कृपया आफ्नो नाम, इमेल, विषय र सन्देश जाँच गर्नुहोस्।"
@@ -2565,8 +2592,14 @@ msgstr "आफूलाई साझा गर्ने अधिकार भ�
 msgid "Send message"
 msgstr "सन्देश पठाउनुहोस्"
 
+msgid "Send suggestion"
+msgstr "सुझाव पठाउनुहोस्"
+
 msgid "Send us a message and we’ll reply by email."
 msgstr "हामीलाई सन्देश पठाउनुहोस्। हामी इमेलबाट जवाफ दिनेछौँ।"
+
+msgid "Sending your suggestion…"
+msgstr "तपाईंको सुझाव पठाउँदै…"
 
 msgid "Set directions to the main entrance. Paid parking is available outside the gate."
 msgstr "नक्सामा मुख्य प्रवेशद्वारलाई गन्तव्य बनाउनुहोस्। बाहिर शुल्क तिरेर गाडी राख्ने ठाउँ छ।"
@@ -2774,6 +2807,9 @@ msgstr "आफूलाई मन परेको ठाउँ सुझाउ�
 
 msgid "Suggest a place"
 msgstr "घुम्ने ठाउँ सुझाउनुहोस्"
+
+msgid "Suggest an update"
+msgstr "सुधारको सुझाव दिनुहोस्"
 
 msgid "Suggested visit"
 msgstr "घुम्न छुट्याउने समय"
@@ -2984,6 +3020,9 @@ msgstr "मन्दिर · सूर्यविनायक, भक्तप
 
 msgid "Terms of Use"
 msgstr "प्रयोगका सर्तहरू"
+
+msgid "Thank you! Your suggestion has been received."
+msgstr "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।"
 
 msgid "The 55-Window Palace and royal square in Bhaktapur"
 msgstr "भक्तपुरको पचपन्नझ्याले दरबार र दरबार क्षेत्र"
@@ -3218,6 +3257,9 @@ msgstr "युनेस्कोले स्वयम्भू स्तूप�
 
 msgid "Uma Maheshwar Temple, Kirtipur"
 msgstr "उमामहेश्वर मन्दिर, कीर्तिपुर"
+
+msgid "Unable to confirm your submission. Please try again later or email hello@ghumnajaun.com."
+msgstr "तपाईंको सुझाव प्राप्त भएको पुष्टि गर्न सकिएन। पछि फेरि प्रयास गर्नुहोस् वा hello@ghumnajaun.com मा इमेल गर्नुहोस्।"
 
 msgid "Unable to send. Please try again."
 msgstr "पठाउन सकिएन। कृपया पुन: प्रयास गर्नुहोस्।"
@@ -3597,6 +3639,9 @@ msgstr "तपाईंको हालको खोज र छनोट यथ�
 msgid "Your email"
 msgstr "तपाईंको इमेल"
 
+msgid "Your feedback is private and reviewed before any guide is updated. Email is optional and only used to follow up."
+msgstr "तपाईंको सुझाव गोप्य राखिन्छ र गाइड अद्यावधिक गर्नुअघि समीक्षा गरिन्छ। इमेल ऐच्छिक हो र थप जानकारी लिन मात्र प्रयोग गरिन्छ।"
+
 msgid "Your message"
 msgstr "तपाईंको सन्देश"
 
@@ -3609,8 +3654,14 @@ msgstr "तपाईंको सन्देश पठाउन स्वीक
 msgid "Your name"
 msgstr "तपाईंको नाम"
 
+msgid "Your name (optional)"
+msgstr "तपाईंको नाम (ऐच्छिक)"
+
 msgid "Your privacy choices"
 msgstr "गोपनीयतासम्बन्धी तपाईंको रोजाइ"
+
+msgid "Your suggestion"
+msgstr "तपाईंको सुझाव"
 
 msgid "Your theme preference is stored separately. Photos, fonts and site files also load from their providers."
 msgstr "तपाईंले रोजेको उज्यालो वा गाढा रूप छुट्टै सुरक्षित हुन्छ। तस्बिर, फन्ट र वेबसाइटका फाइल पनि सम्बन्धित स्रोतबाट लोड हुन्छन्।"
