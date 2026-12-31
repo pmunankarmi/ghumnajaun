@@ -157,4 +157,11 @@ is no retrospective scanning or resending of previously shared content.
 
 No Android update is required. The existing cPanel cron and Firebase topics
 remain unchanged. With the sender enabled, the next successful English Facebook
-publication queues the two language audiences for the minute-based worker.
+publication durably queues the two language audiences. Plugin v0.4.1 attempts
+both sends immediately in the WordPress shutdown hook after the Facebook admin
+handler completes. The hosting provider changed the cron schedule to
+15-minute intervals; the existing cron worker remains the fallback for
+pending/retry jobs, with the same per-audience deduplication and locks.
+The live v0.4.0 upgrade passed its source hash and PHP lint, both metadata
+hooks and the manual Facebook handler were active, the website returned HTTP
+200, and the queue was empty. No live test alert was issued.

@@ -9,7 +9,10 @@ $GLOBALS['meta'] = array();
 $GLOBALS['facebook_action'] = false;
 $GLOBALS['hooks'] = $GLOBALS['jobs'] = $GLOBALS['posts'] = $GLOBALS['requests'] = $GLOBALS['responses'] = array();
 function register_activation_hook( $file, $cb ) {}
-function add_action( $name, $cb, $priority = 10, $args = 1 ) { $GLOBALS['hooks'][ $name ] = $cb; }
+function add_action( $name, $cb, $priority = 10, $args = 1 ) {
+	if ( 'shutdown' === $name ) { $GLOBALS['shutdown'][] = $cb; return; }
+	$GLOBALS['hooks'][ $name ] = $cb;
+}
 function get_option( $key, $default = false ) { return $GLOBALS['options'][$key] ?? $default; }
 function add_option( $key, $value, ...$args ) {
 	if ( array_key_exists( $key, $GLOBALS['options'] ) ) { return false; }
@@ -105,12 +108,17 @@ verify( gj_push_payload( $en, 'ne' )['message']['data']['id'] === '1', 'never li
 $GLOBALS['posts'][11]->post_status = 'publish';
 verify( gj_push_payload( $en )['message']['notification']['body'] === 'Nagarkot & hills', 'display-safe title' );
 $GLOBALS['responses'] = array( 200, 503, 200 );
+verify( count( $GLOBALS['shutdown'] ) === 2 && gj_push_due_job( 1, 'en', 1 ) && ! $GLOBALS['requests'], 'first attempts are due immediately, but wait until the Facebook admin handler finishes' );
+foreach ( array( 1, 10 ) as $id ) {
+	foreach ( array( 'en', 'ne' ) as $audience ) {
+		gj_push_store_job( $id, $audience, 1, time() + 20 );
+	}
+}
 verify( gj_push_run_due_queue() === 0 && count( $GLOBALS['requests'] ) === 0, 'worker respects due timestamps and sends nothing early' );
 gj_push_store_job( 1, 'en', 1, time() - 1 );
 gj_push_store_job( 1, 'ne', 1, time() - 1 );
-$worker( 1, 1, 'en' );
-$worker( 1, 1, 'ne' );
-verify( ! get_option( gj_push_job_key( 1, 'en' ) ) && 2 === get_option( gj_push_job_key( 1, 'ne' ) )['attempt'], 'only failed audience is retried' );
+$GLOBALS['shutdown'][0]();
+verify( ! get_option( gj_push_job_key( 1, 'en' ) ) && 2 === get_option( gj_push_job_key( 1, 'ne' ) )['attempt'], 'shutdown dispatches immediately; only failed audience is retried' );
 $worker( 1, 1, 'ne' );
 $worker( 1, 2, 'ne' );
 verify( count( $GLOBALS['requests'] ) === 2, 'stale attempts and early retries are ignored' );

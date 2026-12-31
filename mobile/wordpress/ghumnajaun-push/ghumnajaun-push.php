@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Ghumna Jaun App Notifications
  * Description: Sends Firebase updates to both language audiences only after a successful manual Facebook Page publication of an English destination or blog post.
- * Version: 0.4.0
+ * Version: 0.4.1
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
@@ -115,10 +115,18 @@ function gj_push_after_facebook_share( $meta_id, $id, $meta_key, $value ) {
 			continue;
 		}
 		update_option( $audience_key, 'queued', false );
-		if ( ! gj_push_store_job( $id, $audience, 1, time() + 20 ) ) {
+		if ( ! gj_push_store_job( $id, $audience, 1, time() ) ) {
 			gj_push_finish( $id, $audience, 'schedule_failed' );
 		}
 	}
+	// The hosting provider may throttle scheduled jobs. Attempt the durable
+	// first deliveries after the Facebook admin handler has finished (and
+	// issued its redirect); leave failed/delayed jobs for the hosting worker.
+	add_action( 'shutdown', function () use ( $id ) {
+		foreach ( array( 'en', 'ne' ) as $audience ) {
+			gj_push_process_job( $id, 1, $audience );
+		}
+	}, 20 );
 }
 add_action( 'added_post_meta', 'gj_push_after_facebook_share', 10, 4 );
 add_action( 'updated_post_meta', 'gj_push_after_facebook_share', 10, 4 );
