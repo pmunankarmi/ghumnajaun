@@ -9,7 +9,7 @@ void main() {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     expect(nativeRequestHeaders['User-Agent'],
-        'GhumnaJaun/0.9.4 (Android; travel guide)');
+        'GhumnaJaun/0.9.5 (Android; travel guide)');
     expect(nativeImageHeaders, nativeRequestHeaders);
   });
 

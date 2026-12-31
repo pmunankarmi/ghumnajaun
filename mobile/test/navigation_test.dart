@@ -596,6 +596,65 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Map header hides on list scroll and returns on reverse scroll',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_LongCatalogApi()),
+        mapTilesProvider.overrideWithValue(false),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    final nav = find.byType(NavigationBar);
+    await tester.tap(find.descendant(of: nav, matching: find.text('Map')));
+    await tester.pumpAndSettle();
+    final scroll = find.byKey(const ValueKey('map-scroll-view'));
+    final header = find.byKey(const ValueKey('map-header-content'));
+    final map = find.byType(FlutterMap);
+    final mapState = tester.state(map);
+    final scrollController = tester.widget<CustomScrollView>(scroll).controller!;
+    final mapController = tester.widget<FlutterMap>(map).mapController!;
+    final viewport = tester.getRect(scroll);
+    final initialHeader = tester.getRect(header);
+    expect(initialHeader.top, closeTo(viewport.top, 1));
+    // Dragging the map pans it instead of collapsing the page header.
+    final cameraBefore = mapController.camera.center;
+    await tester.drag(map, const Offset(0, -65));
+    await tester.pumpAndSettle();
+    expect(mapController.camera.center, isNot(cameraBefore));
+    expect(scrollController.offset, closeTo(0, 1));
+    final cameraAfter = mapController.camera.center;
+    // The result list and header are one scroll view; scrolling into the
+    // directory frees the entire screen under the fixed app bar.
+    await tester.dragFrom(
+        tester.getCenter(find.byKey(const ValueKey('map-result-1'))),
+        const Offset(0, -650));
+    await tester.pumpAndSettle();
+    expect(scrollController.offset, greaterThan(initialHeader.height));
+    expect(header, findsNothing); // The sliver is not in the paint viewport.
+    expect(find.byKey(const ValueKey('map-header-content'), skipOffstage: false),
+        findsOneWidget); // It remains mounted and keeps the map camera.
+    expect(tester.widget<NavigationBar>(nav).selectedIndex, 2);
+    // A reversal reveals the header without returning all the way to the
+    // top of the list or resetting the map camera.
+    await tester.dragFrom(Offset(viewport.center.dx, viewport.bottom - 50),
+        const Offset(0, 120));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(header).top, closeTo(viewport.top, 2));
+    expect(scrollController.offset, greaterThan(0));
+    expect(tester.state(map), same(mapState));
+    expect(mapController.camera.center, cameraAfter);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'page swipes navigate while map gestures and scrolling stay local',
       (tester) async {
@@ -638,15 +697,14 @@ void main() {
     await dragAt(tester.getCenter(map), const Offset(100, 0), 2);
     expect(controller.camera.center, isNot(before));
 
-    final mapList = find.descendant(
-        of: find.byType(DestinationMapScreen), matching: find.byType(ListView));
-    await dragAt(tester.getCenter(mapList) + const Offset(60, 0),
+    final mapResult = find.byKey(const ValueKey('map-result-1'));
+    await dragAt(tester.getCenter(mapResult) + const Offset(60, 0),
         const Offset(-125, 0), 3);
     await dragAt(const Offset(260, 300), const Offset(-130, 0), 4);
     await dragAt(const Offset(260, 320), const Offset(-130, 0), 4);
     await dragAt(const Offset(100, 320), const Offset(130, 0), 3);
     await dragAt(const Offset(100, 300), const Offset(130, 0), 2);
-    await dragAt(tester.getCenter(mapList) - const Offset(60, 0),
+    await dragAt(tester.getCenter(mapResult) - const Offset(60, 0),
         const Offset(125, 0), 1);
     await dragAt(const Offset(175, 480), const Offset(0, -200), 1);
     await dragAt(const Offset(100, 480), const Offset(130, 0), 0);

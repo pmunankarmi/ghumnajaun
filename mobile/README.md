@@ -388,3 +388,8 @@ not configured until Google Play Console internal testing is ready.
 - Home interest and guide visit facts carousels show two full cards and a
   quarter of the next card across phone and tablet widths. Larger accessibility
   text uses wider cards while preserving a partial-card scroll cue.
+
+### 0.9.5
+- Map controls, search and map float as one scroll-aware header. The result
+  list uses the full viewport when scrolling into the list, and the header
+  reappears on the reverse gesture. Map pan/zoom and search focus are retained.
