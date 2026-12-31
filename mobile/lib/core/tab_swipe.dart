@@ -30,9 +30,9 @@ class _TabSwipeRegionState extends State<TabSwipeRegion> {
             : (_) {
                 final distance = _distance;
                 _distance = 0;
-                // The user's navigation convention is right = next.
+                // Follow the physical swipe: left advances, right returns.
                 if (distance.abs() >= 36) {
-                  widget.onSwipe?.call(distance > 0 ? 1 : -1);
+                  widget.onSwipe?.call(distance < 0 ? 1 : -1);
                 }
               },
         onHorizontalDragCancel:

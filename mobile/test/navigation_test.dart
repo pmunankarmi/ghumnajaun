@@ -472,27 +472,27 @@ void main() {
 
     expect(selected(), 0);
     expect(find.byType(BackButton), findsNothing);
-    await swipe(-110, 0); // No wrap at Home.
-    await swipe(22, 0); // Avoid accidental small swipes.
-    await swipe(110, 1);
+    await swipe(110, 0); // No wrap at Home.
+    await swipe(-22, 0); // Avoid accidental small swipes.
+    await swipe(-110, 1);
     expect(find.text('Explore destinations'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Another');
     await tester.pump(const Duration(milliseconds: 450));
     await tester.pumpAndSettle();
     expect(find.text('Another place'), findsOneWidget);
-    await swipe(110, 2);
+    await swipe(-110, 2);
     expect(find.byType(DestinationMapScreen), findsOneWidget);
-    await swipe(110, 3);
-    await swipe(110, 4);
+    await swipe(-110, 3);
+    await swipe(-110, 4);
     expect(find.text('Travel guides & tips'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
-    await swipe(110, 4); // No wrap at More.
+    await swipe(-110, 4); // No wrap at More.
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(selected(), 3);
     expect(find.text('Saved places'), findsOneWidget);
-    await swipe(-110, 2);
-    await swipe(-110, 1);
+    await swipe(110, 2);
+    await swipe(110, 1);
     expect(find.text('Another'), findsOneWidget);
     // Tapping More from a nonadjacent tab restores that actual tab.
     await tester.tap(find.descendant(of: nav, matching: find.text('More')));
@@ -503,7 +503,7 @@ void main() {
     expect(selected(), 1);
     expect(find.text('Another'), findsOneWidget);
     expect(find.byType(BackButton), findsNothing);
-    await swipe(-110, 0);
+    await swipe(110, 0);
   });
 
   testWidgets('Map search keeps its input connection when keyboard opens',
@@ -588,9 +588,13 @@ void main() {
       expect(tester.takeException(), isNull);
     }
 
-    // Actual content rather than the navigation bar.
-    await dragAt(const Offset(100, 300), const Offset(130, 0), 1);
-    await dragAt(const Offset(100, 480), const Offset(130, 0), 2);
+    // Actual content rather than the navigation bar. A finger moving
+    // left advances one tab; a finger moving right goes back one tab.
+    await dragAt(const Offset(100, 300), const Offset(130, 0), 0);
+    await dragAt(const Offset(260, 300), const Offset(-130, 0), 1);
+    await dragAt(const Offset(100, 480), const Offset(130, 0), 0);
+    await dragAt(const Offset(260, 300), const Offset(-130, 0), 1);
+    await dragAt(const Offset(260, 480), const Offset(-130, 0), 2);
     final map = find.byType(FlutterMap);
     expect(map, findsOneWidget);
     final controller = tester.widget<FlutterMap>(map).mapController!;
@@ -600,15 +604,16 @@ void main() {
 
     final mapList = find.descendant(
         of: find.byType(DestinationMapScreen), matching: find.byType(ListView));
-    await dragAt(tester.getCenter(mapList) - const Offset(60, 0),
-        const Offset(125, 0), 3);
-    await dragAt(const Offset(100, 300), const Offset(130, 0), 4);
-    await dragAt(const Offset(260, 320), const Offset(-130, 0), 3);
-    await dragAt(const Offset(260, 300), const Offset(-130, 0), 2);
     await dragAt(tester.getCenter(mapList) + const Offset(60, 0),
-        const Offset(-125, 0), 1);
+        const Offset(-125, 0), 3);
+    await dragAt(const Offset(260, 300), const Offset(-130, 0), 4);
+    await dragAt(const Offset(260, 320), const Offset(-130, 0), 4);
+    await dragAt(const Offset(100, 320), const Offset(130, 0), 3);
+    await dragAt(const Offset(100, 300), const Offset(130, 0), 2);
+    await dragAt(tester.getCenter(mapList) - const Offset(60, 0),
+        const Offset(125, 0), 1);
     await dragAt(const Offset(175, 480), const Offset(0, -200), 1);
-    await dragAt(const Offset(250, 480), const Offset(-130, 0), 0);
+    await dragAt(const Offset(100, 480), const Offset(130, 0), 0);
   });
 
   testWidgets(

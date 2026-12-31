@@ -365,3 +365,10 @@ not configured until Google Play Console internal testing is ready.
 - Server notifications enabled: only first English publication triggers a
   notification to opted-in users, in either app language. No separate alert
   for the Nepali publication.
+
+### 0.9.2
+- Reverse the tab-swipe direction to match natural paging: swipe left for
+  the next tab (Home → Explore), right for the previous tab (Explore → Home).
+  This works on the page body and bottom bar. Map panning, horizontal
+  carousels, vertical scrolling and the More slide-up panel keep their
+  existing behavior.
