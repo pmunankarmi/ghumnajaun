@@ -15,7 +15,7 @@ function get_permalink( $id ) { return $GLOBALS['url']; }
 function get_the_title( $id ) { return $GLOBALS['title']; }
 function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
 function esc_attr( $value ) { return htmlspecialchars( $value, ENT_QUOTES, 'UTF-8' ); }
-function esc_url( $value ) { return esc_attr( $value ); }
+function esc_url( $value ) { return esc_attr( str_ireplace( array( '%0d', '%0a' ), '', $value ) ); }
 function esc_html( $value ) { return esc_attr( $value ); }
 function __( $value, $domain ) { return $value; }
 function esc_html_e( $value, $domain ) { echo esc_html( $value ); }
@@ -37,7 +37,7 @@ parse_str( parse_url( $links[0], PHP_URL_QUERY ), $facebook );
 parse_str( parse_url( $links[1], PHP_URL_QUERY ), $whatsapp );
 parse_str( parse_url( $links[2], PHP_URL_QUERY ), $x );
 check( count( $links ) === 3 && $facebook['u'] === $url && $x['url'] === $url, 'Facebook and X share the exact translated permalink' );
-check( $whatsapp['text'] === "पाटन & यात्रा\n" . $url && $x['text'] === 'पाटन & यात्रा', 'Titles and URLs are decoded and encoded exactly once' );
+check( $whatsapp['text'] === 'पाटन & यात्रा ' . $url && $x['text'] === 'पाटन & यात्रा', 'Titles and URLs retain a separator after WordPress URL sanitization' );
 check( substr_count( $html, 'rel="noopener noreferrer"' ) === 3 && ! str_contains( $html, '<script' ), 'External destinations use safe links rather than tracking embeds' );
 check( str_contains( $html, 'data-share-copy hidden' ), 'Copy action remains hidden without JavaScript' );
 check( substr_count( $html, 'class="content-share-button ' ) === 4 && substr_count( $html, '<svg aria-hidden="true"' ) === 4 && ! str_contains( $html, 'data-share-native' ) && ! str_contains( $html, 'content-share-label' ), 'Exactly four icon-only share controls, without visible labels or native share' );

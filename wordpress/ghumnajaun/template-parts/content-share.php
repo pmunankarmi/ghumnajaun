@@ -15,7 +15,7 @@ $encoded_url = rawurlencode( $share_url );
 $encoded_title = rawurlencode( $share_title );
 $links = array(
 	array( 'facebook', __( 'Facebook', 'ghumnajaun' ), 'https://www.facebook.com/sharer/sharer.php?u=' . $encoded_url ),
-	array( 'whatsapp', __( 'WhatsApp', 'ghumnajaun' ), 'https://wa.me/?text=' . rawurlencode( $share_title . "\n" . $share_url ) ),
+	array( 'whatsapp', __( 'WhatsApp', 'ghumnajaun' ), 'https://wa.me/?text=' . rawurlencode( $share_title . ' ' . $share_url ) ),
 	array( 'x', __( 'X', 'ghumnajaun' ), 'https://twitter.com/intent/tweet?text=' . $encoded_title . '&url=' . $encoded_url ),
 );
 ?>
