@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name: Ghumna Jaun App Notifications
- * Description: Sends Firebase updates to both language audiences only when new English destinations and blog posts are published.
- * Version: 0.3.0
+ * Description: Sends Firebase updates to both language audiences only after a successful manual Facebook Page publication of an English destination or blog post.
+ * Version: 0.4.0
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
@@ -44,7 +44,7 @@ function gj_push_job_key( $id, $audience ) {
 }
 
 function gj_push_store_job( $id, $audience, $attempt, $due ) {
-	$job = array( 'attempt' => (int) $attempt, 'due' => (int) $due );
+	$job = array( 'attempt' => (int) $attempt, 'due' => (int) $due, 'source' => 'facebook' );
 	$key = gj_push_job_key( $id, $audience );
 	update_option( $key, $job, false );
 	return $job === get_option( $key );
@@ -52,7 +52,9 @@ function gj_push_store_job( $id, $audience, $attempt, $due ) {
 
 function gj_push_due_job( $id, $audience, $attempt ) {
 	$job = get_option( gj_push_job_key( $id, $audience ) );
-	return is_array( $job ) && (int) $attempt >= 1 && (int) $attempt <= 4
+	return is_array( $job ) && 'facebook' === ( $job['source'] ?? '' )
+		&& (bool) get_option( gj_push_state_key( $id ) . '_facebook_confirmed' )
+		&& (int) $attempt >= 1 && (int) $attempt <= 4
 		&& (int) ( $job['attempt'] ?? 0 ) === (int) $attempt
 		&& (int) ( $job['due'] ?? 0 ) > 0 && (int) $job['due'] <= time();
 }
@@ -73,47 +75,53 @@ function gj_push_finish( $id, $audience, $state ) {
 }
 
 /**
- * WP posts and translations each have distinct IDs. Do not send on editing,
- * drafts, private posts, password-protected posts or old publication dates.
+ * The theme's manual Facebook admin action records the Graph post ID first,
+ * then writes _gj_facebook_status=shared only after a confirmed success.
+ * Observe that final write, not WordPress publication or a share-button click.
+ * The action-context check excludes imports, direct metadata edits and legacy
+ * automatic sharing. Do not scan historic Facebook shares on installation.
  */
-add_action( 'wp_after_insert_post', function ( $id, $post, $update, $before ) {
-	if ( 'publish' !== $post->post_status || ! in_array( $post->post_type, array( 'destination', 'post' ), true )
-		|| wp_is_post_revision( $id ) || wp_is_post_autosave( $id ) || '' !== $post->post_password ) {
+function gj_push_facebook_confirmed( $id ) {
+	return 'shared' === get_post_meta( $id, '_gj_facebook_status', true )
+		&& (bool) get_post_meta( $id, '_gj_facebook_post_id', true );
+}
+
+function gj_push_after_facebook_share( $meta_id, $id, $meta_key, $value ) {
+	if ( '_gj_facebook_status' !== $meta_key || 'shared' !== $value
+		|| ! doing_action( 'admin_post_gj_facebook_share' )
+		|| ! gj_push_facebook_confirmed( $id ) || ! gj_push_enabled()
+		|| ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) ) {
+		return;
+	}
+	$post = get_post( $id );
+	if ( ! $post || 'publish' !== $post->post_status || ! empty( $post->post_password )
+		|| ! in_array( $post->post_type, array( 'destination', 'post' ), true )
+		|| 'en' !== gj_push_source_language( $post ) ) {
 		return;
 	}
 	$key = gj_push_state_key( $id );
-	// A previously published item remains marked, including edits while disabled.
-	if ( $before && 'publish' === $before->post_status ) {
-		add_option( $key, 'previously_published', '', false );
+	// A previous successful send (or uncertain/terminal delivery) must never
+	// be repeated. Historical skipped markers alone do not imply delivery.
+	if ( in_array( get_option( $key ), array( 'sent', 'completed_with_errors' ), true )
+		|| ! add_option( $key . '_facebook_confirmed', '1', '', false ) ) {
 		return;
 	}
-	$published = strtotime( $post->post_date_gmt . ' UTC' );
-	$cutoff = (int) get_option( 'gj_push_activation_time', PHP_INT_MAX );
-	if ( ! $published || $published < $cutoff || ! gj_push_enabled()
-		|| ( defined( 'WP_IMPORTING' ) && WP_IMPORTING ) ) {
-		add_option( $key, 'skipped', '', false );
-		return;
-	}
-	// Only the first publication of an English item triggers either audience.
-	if ( 'en' !== gj_push_source_language( $post ) ) {
-		add_option( $key, 'skipped_language', '', false );
-		return;
-	}
-	// add_option uses the unique option_name index to avoid duplicate enqueue.
-	if ( ! add_option( $key, 'queued', '', false ) ) {
-		return;
-	}
-	// Each language has its own delivery state and retries so a failed Nepali
-	// send cannot cause a second English notification (or the reverse).
+	update_option( $key, 'queued', false );
 	foreach ( array( 'en', 'ne' ) as $audience ) {
-		add_option( gj_push_audience_key( $id, $audience ), 'queued', '', false );
-	}
-	foreach ( array( 'en', 'ne' ) as $audience ) {
+		$audience_key = gj_push_audience_key( $id, $audience );
+		$state = get_option( $audience_key );
+		// Preserve all terminal results and any uncertain in-progress send.
+		if ( ( $state && 'queued' !== $state ) || get_option( $audience_key . '_lock' ) ) {
+			continue;
+		}
+		update_option( $audience_key, 'queued', false );
 		if ( ! gj_push_store_job( $id, $audience, 1, time() + 20 ) ) {
 			gj_push_finish( $id, $audience, 'schedule_failed' );
 		}
 	}
-}, 20, 4 );
+}
+add_action( 'added_post_meta', 'gj_push_after_facebook_share', 10, 4 );
+add_action( 'updated_post_meta', 'gj_push_after_facebook_share', 10, 4 );
 
 function gj_push_base64url( $str ) {
 	return rtrim( strtr( base64_encode( $str ), '+/', '-_' ), '=' );
@@ -226,7 +234,7 @@ function gj_push_process_job( $id, $attempt, $audience = 'en' ) {
 			return;
 		}
 		$post = get_post( $id );
-		if ( ! gj_push_enabled() || ! $post || 'publish' !== $post->post_status
+		if ( ! gj_push_enabled() || ! gj_push_facebook_confirmed( $id ) || ! $post || 'publish' !== $post->post_status
 			|| '' !== $post->post_password || ! in_array( $post->post_type, array( 'destination', 'post' ), true ) ) {
 			gj_push_finish( $id, $audience, 'skipped' );
 			return;
@@ -273,7 +281,7 @@ function gj_push_process_job( $id, $attempt, $audience = 'en' ) {
 	}
 }
 
-// The old hook can safely ignore legacy events without a persistent job.
+// The old hook can safely ignore legacy events without a Facebook-confirmed job.
 add_action( GJ_PUSH_JOB, 'gj_push_process_job', 10, 3 );
 
 /**
@@ -302,6 +310,23 @@ function gj_push_run_due_queue( $limit = 30 ) {
 			continue;
 		}
 		$job = get_option( $key );
+		// Retire the obsolete WordPress-only jobs. Preserve delivery states
+		// and locking information, and never turn them into Facebook jobs.
+		if ( is_array( $job ) && 'facebook' !== ( $job['source'] ?? '' ) ) {
+			$lock = gj_push_audience_key( (int) $match[1], $match[2] ) . '_lock';
+			if ( add_option( $lock, '1', '', false ) ) {
+				try {
+					wp_cache_delete( $key, 'options' );
+					$current = get_option( $key );
+					if ( is_array( $current ) && 'facebook' !== ( $current['source'] ?? '' ) ) {
+						delete_option( $key );
+					}
+				} finally {
+					delete_option( $lock );
+				}
+			}
+			continue;
+		}
 		if ( ! is_array( $job ) || ! gj_push_due_job( (int) $match[1], $match[2], (int) ( $job['attempt'] ?? 0 ) ) ) {
 			continue;
 		}

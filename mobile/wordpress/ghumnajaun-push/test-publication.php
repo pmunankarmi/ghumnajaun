@@ -5,6 +5,8 @@ define( 'ABSPATH', __DIR__ );
 define( 'GJ_PUSH_ENABLED', true );
 define( 'GJ_FCM_CREDENTIALS_FILE', '/private/not-a-real-credential.json' );
 $GLOBALS['options'] = array( 'gj_push_activation_time' => time() - 60 );
+$GLOBALS['meta'] = array();
+$GLOBALS['facebook_action'] = false;
 $GLOBALS['hooks'] = $GLOBALS['jobs'] = $GLOBALS['posts'] = $GLOBALS['requests'] = $GLOBALS['responses'] = array();
 function register_activation_hook( $file, $cb ) {}
 function add_action( $name, $cb, $priority = 10, $args = 1 ) { $GLOBALS['hooks'][ $name ] = $cb; }
@@ -27,6 +29,14 @@ class FakeWpdb {
 $GLOBALS['wpdb'] = new FakeWpdb();
 function pll_get_post_language( $id, $field ) { return in_array( $id, array( 2, 8, 11 ), true ) ? 'ne' : ( 9 === $id ? false : 'en' ); }
 function pll_get_post( $id, $lang ) { return 1 === $id && 'ne' === $lang ? 11 : false; }
+function get_post_meta( $id, $key, $single ) { return $GLOBALS['meta'][$id][$key] ?? ''; }
+function doing_action( $name ) { return 'admin_post_gj_facebook_share' === $name && $GLOBALS['facebook_action']; }
+function facebook_status( $id, $status, $fbid = '', $manual = true, $hook = 'updated_post_meta' ) {
+	$GLOBALS['meta'][$id] = array( '_gj_facebook_status' => $status, '_gj_facebook_post_id' => $fbid );
+	$GLOBALS['facebook_action'] = $manual;
+	$GLOBALS['hooks'][$hook]( 1, $id, '_gj_facebook_status', $status );
+	$GLOBALS['facebook_action'] = false;
+}
 function get_post( $id ) { return $GLOBALS['posts'][$id] ?? null; }
 function get_the_title( $post ) { return $post->post_title; }
 function wp_strip_all_tags( $value ) { return strip_tags( $value ); }
@@ -47,27 +57,43 @@ function fixture( $id, $type = 'destination', $status = 'publish', $password = '
 		'post_title' => $title );
 }
 require __DIR__ . '/ghumnajaun-push.php';
-$hook = $GLOBALS['hooks']['wp_after_insert_post'];
 $worker = $GLOBALS['hooks'][GJ_PUSH_JOB];
 $en = fixture( 1 ); $ne = fixture( 2, 'post' ); $english_blog = fixture( 10, 'post' );
-$GLOBALS['posts'][1] = $en; $GLOBALS['posts'][10] = $english_blog;
+$GLOBALS['posts'][1] = $en; $GLOBALS['posts'][2] = $ne; $GLOBALS['posts'][10] = $english_blog;
+$GLOBALS['posts'][3] = fixture( 3, 'post', 'draft' );
+$GLOBALS['posts'][4] = fixture( 4, 'page' );
+$GLOBALS['posts'][5] = fixture( 5, 'post', 'publish', 'password' );
+$GLOBALS['posts'][6] = fixture( 6, 'post', 'publish', '', 3600 );
+$GLOBALS['posts'][7] = fixture( 7 );
+$GLOBALS['posts'][9] = fixture( 9 );
 $GLOBALS['posts'][11] = fixture( 11, 'destination', 'publish', '', 0, 'नगरकोट' );
-$hook( 1, $en, false, null ); $hook( 1, $en, true, null );
-$hook( 2, $ne, true, fixture( 2, 'post', 'future' ) );
-$hook( 10, $english_blog, true, fixture( 10, 'post', 'future' ) );
-$hook( 3, fixture( 3, 'post', 'draft' ), false, null );
-$hook( 4, fixture( 4, 'page' ), false, null );
-$hook( 5, fixture( 5, 'post', 'publish', 'password' ), false, null );
-$hook( 6, fixture( 6, 'post', 'publish', '', 3600 ), false, null );
-$hook( 7, fixture( 7 ), true, fixture( 7 ) );
-$hook( 7, fixture( 7 ), true, fixture( 7, 'destination', 'draft' ) );
-$hook( 8, fixture( 8 ), false, null );
-$hook( 9, fixture( 9 ), false, null );
-$hook( 11, $GLOBALS['posts'][11], false, null );
+verify( ! isset( $GLOBALS['hooks']['wp_after_insert_post'], $GLOBALS['hooks']['transition_post_status'] )
+	&& ! isset( $GLOBALS['hooks']['wp_after_insert_post'] ) && ! isset( $GLOBALS['hooks']['transition_post_status'] )
+	&& ! $GLOBALS['wpdb']->get_col( null ), 'WordPress publishing and editing never queue notifications' );
+facebook_status( 1, 'sending' );
+facebook_status( 1, 'rejected' );
+facebook_status( 1, 'uncertain' );
+facebook_status( 1, 'shared' ); // No Facebook ID.
+facebook_status( 1, 'shared', '123_456', false ); // No manual action.
+verify( ! $GLOBALS['wpdb']->get_col( null ), 'click, failure, uncertain response, missing ID and metadata-only edits never queue' );
+facebook_status( 2, 'shared', '123_2' );
+facebook_status( 3, 'shared', '123_3' );
+facebook_status( 4, 'shared', '123_4' );
+facebook_status( 5, 'shared', '123_5' );
+facebook_status( 9, 'shared', '123_9' );
+facebook_status( 11, 'shared', '123_11' );
+verify( ! $GLOBALS['wpdb']->get_col( null ), 'Nepali, drafts, pages, password-protected and unidentified-language content cannot queue' );
+// A previously sent English item cannot be re-notified when posted to Facebook.
+add_option( gj_push_state_key( 7 ), 'sent' );
+facebook_status( 7, 'shared', '123_7' );
+verify( ! $GLOBALS['wpdb']->get_col( null ), 'already notified content cannot be notified again' );
+add_option( gj_push_state_key( 10 ), 'previously_published' );
+facebook_status( 1, 'shared', '123_1', true, 'added_post_meta' );
+facebook_status( 1, 'shared', '123_1' );
+facebook_status( 10, 'shared', '123_10' );
 $job_keys = $GLOBALS['wpdb']->get_col( null );
-verify( $job_keys === array( gj_push_job_key( 1, 'en' ), gj_push_job_key( 1, 'ne' ), gj_push_job_key( 10, 'en' ), gj_push_job_key( 10, 'ne' ) ), 'only first English destination and scheduled English blog publish; two distinct audiences' );
-verify( get_option( gj_push_state_key( 2 ) ) === 'skipped_language' && get_option( gj_push_state_key( 8 ) ) === 'skipped_language' && get_option( gj_push_state_key( 11 ) ) === 'skipped_language', 'Nepali publication, including a linked translation, never queues a notification' );
-verify( get_option( gj_push_state_key( 9 ) ) === 'skipped_language', 'unidentified language fails closed' );
+verify( $job_keys === array( gj_push_job_key( 1, 'en' ), gj_push_job_key( 1, 'ne' ), gj_push_job_key( 10, 'en' ), gj_push_job_key( 10, 'ne' ) ), 'confirmed English destination and blog shares each queue both audiences exactly once' );
+verify( 'facebook' === get_option( gj_push_job_key( 1, 'en' ) )['source'], 'job records the new trigger' );
 verify( gj_push_payload( $ne ) === false && gj_push_payload( $ne, 'ne' ) === false, 'no payload can originate from a Nepali publication' );
 verify( gj_push_payload( $en )['message']['topic'] === 'gj_updates_en', 'English audience topic' );
 verify( gj_push_payload( $en, 'ne' )['message']['topic'] === 'gj_updates_ne', 'Nepali audience topic from English publication' );
@@ -102,8 +128,29 @@ add_option( gj_push_state_key( 12 ), 'queued' );
 add_option( gj_push_audience_key( 12, 'en' ), 'queued' );
 $worker( 12, 1, 'en' );
 verify( count( $GLOBALS['requests'] ) === 3, 'legacy queued records are not automatically sent' );
+// Legacy durable jobs must be ignored even for items with an old Facebook share.
+$GLOBALS['posts'][13] = fixture( 13, 'post' );
+facebook_status( 13, 'shared', '123_13', false );
+add_option( gj_push_audience_key( 13, 'en' ), 'queued' );
+add_option( gj_push_job_key( 13, 'en' ), array( 'attempt' => 1, 'due' => time() - 1 ) );
+$worker( 13, 1, 'en' );
+verify( count( $GLOBALS['requests'] ) === 3, 'legacy WordPress-only persistent job cannot send' );
+verify( gj_push_run_due_queue() === 0 && ! get_option( gj_push_job_key( 13, 'en' ) ), 'worker retires legacy job without broadcasting' );
 // Prove the server runner works without any WordPress cron event.
 gj_push_store_job( 10, 'en', 1, time() - 1 );
 gj_push_store_job( 10, 'ne', 1, time() - 1 );
 verify( gj_push_run_due_queue() === 2 && get_option( gj_push_state_key( 10 ) ) === 'sent', 'durable worker sends both new English blog audiences without WP-Cron' );
 verify( gj_push_run_due_queue() === 0 && count( $GLOBALS['requests'] ) === 5, 'worker rerun does not resend or send legacy posts' );
+
+facebook_status( 10, 'shared', '123_10' );
+verify( gj_push_run_due_queue() === 0 && count( $GLOBALS['requests'] ) === 5, 'repeat Facebook confirmation after delivery cannot resend' );
+// Preserve one previous delivery while queuing the other, if it never sent.
+$GLOBALS['posts'][14] = fixture( 14, 'post' );
+add_option( gj_push_state_key( 14 ), 'queued' );
+add_option( gj_push_audience_key( 14, 'en' ), 'sent' );
+add_option( gj_push_audience_key( 14, 'ne' ), 'queued' );
+facebook_status( 14, 'shared', '123_14' );
+verify( ! get_option( gj_push_job_key( 14, 'en' ) ) && get_option( gj_push_job_key( 14, 'ne' ) ), 'previous language delivery is preserved, unfinished audience waits for Facebook' );
+gj_push_store_job( 14, 'ne', 1, time() - 1 );
+$GLOBALS['meta'][14]['_gj_facebook_status'] = 'uncertain';
+verify( gj_push_run_due_queue() === 1 && get_option( gj_push_audience_key( 14, 'ne' ) ) === 'skipped' && count( $GLOBALS['requests'] ) === 5, 'worker rechecks Facebook confirmation before delivery' );

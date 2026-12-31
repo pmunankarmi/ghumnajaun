@@ -33,11 +33,12 @@ working normally while Firebase is not configured.
 - Use the existing WordPress site as the trusted sender. Enable FCM HTTP v1;
   store a least-privilege sender credential in a protected server location
   outside the public web root. Never put a sender credential in Flutter.
-- Queue notifications only for first public publication of **English**
-  destinations or blog posts, including scheduled English publications.
-  Nepali publications never trigger notifications. Edits, drafts, private
-  posts, imports and republishing do not send.
-- One English publication targets both language topics, each with its own
+- Queue notifications only after the WordPress **Publish on Facebook** button
+  successfully publishes a public English destination or blog to the configured
+  Facebook Page. Website publication (including scheduled content), Nepali
+  publications, failed or uncertain Facebook requests, edits, drafts, private
+  posts and imports do not send.
+- One confirmed English Facebook publication targets both language topics, each with its own
   delivery state and bounded retries. Nepali-interface users receive the
   published Nepali translation if available; otherwise the English content.
   Each opted-in device normally belongs to only one language topic.
@@ -60,7 +61,7 @@ Official setup:
   configured. Foreground updates show an in-app banner; Android handles
   background alerts. Payloads route by type and ID, never an arbitrary URL.
 - `wordpress/ghumnajaun-push/ghumnajaun-push.php` is the standalone,
-  **deployed and enabled for new English publications** publishing plugin. The PHP smoke test can be
+  publishing plugin. The PHP smoke test can be
   run with `php wordpress/ghumnajaun-push/test-publication.php`.
 
 ### Production server status (31 December 2026)
@@ -140,4 +141,20 @@ automatically. Recover an explicitly approved missed publication only
 after checking its existing per-audience states and locks. A terminal
 delivery state removes its outbox record; transient explicit FCM errors
 retain a bounded delayed retry, and ambiguous failures are not resent.
-The original first-English-publication policy is unchanged.
+This was the policy in v0.3.0; the Facebook confirmation policy below supersedes it.
+
+### Facebook-confirmed notification policy (plugin v0.4.0)
+
+The plugin observes the theme's manual Facebook admin action and the final
+`_gj_facebook_status=shared` metadata write, requiring a recorded Facebook post
+ID. WordPress saves, scheduled publication, and Facebook shares made outside
+the WordPress button are not triggers. Both added and updated metadata hooks
+are supported; language eligibility and Facebook success are checked again by
+the worker. New jobs carry a Facebook source marker; legacy WordPress-only jobs
+are retired without sending. Existing delivery results and uncertain locks are
+preserved, so previously delivered notifications cannot be duplicated. There
+is no retrospective scanning or resending of previously shared content.
+
+No Android update is required. The existing cPanel cron and Firebase topics
+remain unchanged. With the sender enabled, the next successful English Facebook
+publication queues the two language audiences for the minute-based worker.
