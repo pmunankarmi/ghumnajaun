@@ -16,10 +16,15 @@ import 'package:ghumnajaun/features/guide.dart';
 import 'package:ghumnajaun/main.dart';
 import 'package:ghumnajaun/models/destination.dart';
 import 'package:ghumnajaun/models/blog_article.dart';
+import 'package:ghumnajaun/models/app_notification.dart';
+import 'package:ghumnajaun/features/notifications.dart';
 import 'package:ghumnajaun/services/destination_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _SampleApi extends DestinationApi {
+  @override
+  Future<List<AppNotification>> notifications(String language) async => [];
+
   @override
   Future<List<Destination>> mapDirectory(String language) async =>
       (await destinations(language: language)).items;
@@ -93,6 +98,21 @@ class _SampleApi extends DestinationApi {
       (await destinations(language: 'en')).items.firstWhere((d) => d.id == id);
 }
 
+class _NotificationApi extends _SampleApi {
+  @override
+  Future<List<AppNotification>> notifications(String language) async => [
+    AppNotification.fromJson({
+      'notification_id': 1, 'id': 1, 'kind': 'destination',
+      'lang': language, 'title': language == 'ne' ? 'उदाहरण' : 'New mountain guide',
+      'published_at': 1798765200,
+    }),
+    AppNotification.fromJson({
+      'notification_id': 2, 'id': 2, 'kind': 'destination',
+      'lang': language, 'title': 'New park guide', 'published_at': null,
+    }),
+  ];
+}
+
 class _RankedSampleApi extends _SampleApi {
   @override
   Future<List<RankedDestination>> popularDestinations(String language) async {
@@ -136,6 +156,51 @@ class _FakeLocation extends NearbyLocation {
 }
 
 void main() {
+  testWidgets('notification bell replaces header language switch and opens unread inbox',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = AppPreferences(await SharedPreferences.getInstance());
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(340, 720);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        preferencesProvider.overrideWith((_) => prefs),
+        apiProvider.overrideWithValue(_NotificationApi()),
+      ],
+      child: const GhumnaJaunApp(),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Language'), findsNothing);
+    expect(find.byKey(const ValueKey('notification-bell')), findsOneWidget);
+    expect(find.byTooltip('Notifications · 2'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('notification-bell')));
+    await tester.pumpAndSettle();
+    expect(find.byType(NotificationsScreen), findsOneWidget);
+    expect(find.text('New mountain guide'), findsOneWidget);
+    expect(find.text('Earlier update'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('notification-1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(GuideScreen), findsOneWidget);
+    expect(prefs.readNotificationIds, contains(1));
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('mark-all-notifications-read')));
+    await tester.pumpAndSettle();
+    expect(prefs.readNotificationIds, {1, 2});
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Notifications'), findsOneWidget);
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('English'), 150,
+      scrollable: find.byType(Scrollable).first);
+    expect(find.text('English'), findsOneWidget);
+    expect(find.text('नेपाली'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('compact photo save circle preserves an accessible touch area',
       (tester) async {
     SharedPreferences.setMockInitialValues({});

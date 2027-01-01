@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../models/destination.dart';
+import '../models/app_notification.dart';
 import '../models/blog_article.dart';
 import 'network_identity.dart';
 
@@ -158,6 +159,29 @@ class DestinationApi {
       page++;
     }
     return result;
+  }
+
+  /// Public inbox of confirmed Facebook publications, never an arbitrary URL.
+  Future<List<AppNotification>> notifications(String language) async {
+    final response = await _dio.get<dynamic>(
+      'ghumnajaun/v1/notifications',
+      queryParameters: {'lang': language},
+    );
+    if (response.data is! List) {
+      throw const FormatException('Expected a notification list');
+    }
+    final unique = <int, AppNotification>{};
+    for (final row in response.data as List) {
+      try {
+        final item = AppNotification.fromJson(jsonMap(row));
+        if (item.language == language) {
+          unique.putIfAbsent(item.notificationId, () => item);
+        }
+      } on FormatException {
+        // A malformed item should not prevent access to other updates.
+      }
+    }
+    return unique.values.toList();
   }
 
   static const _blogFields =

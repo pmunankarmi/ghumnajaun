@@ -6,8 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/preferences.dart';
 import '../core/widgets.dart';
 import '../services/push_notifications.dart';
-import 'blog.dart';
-import 'guide.dart';
+import '../services/notification_inbox.dart';
+import 'notifications.dart';
 
 class NotificationShell extends ConsumerStatefulWidget {
   const NotificationShell({super.key, required this.child});
@@ -27,12 +27,13 @@ class _NotificationShellState extends ConsumerState<NotificationShell>
   void initState() {
     super.initState();
     _push = ref.read(pushNotificationsProvider);
-    if (_push == null) return;
     WidgetsBinding.instance.addObserver(this);
-    _foreground = _push!.transport.foreground.listen(_show);
-    _opened = _push!.transport.opened.listen(_open);
+    _foreground = _push?.transport.foreground.listen(_show);
+    _opened = _push?.transport.opened.listen(_open);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      unawaited(ref.read(notificationInboxProvider).refresh());
+      if (_push == null) return;
       unawaited(_push!.reconcile());
       try {
         final message = await _push!.transport.initial();
@@ -51,43 +52,42 @@ class _NotificationShellState extends ConsumerState<NotificationShell>
 
   void _show(ContentNotification message) {
     if (!_accept(message)) return;
+    unawaited(ref.read(notificationInboxProvider).refresh());
     final lang = message.language;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message.title.isNotEmpty
-          ? message.title
-          : tr(lang, 'New travel update', 'नयाँ यात्रा जानकारी')),
-      action: SnackBarAction(
-        label: tr(lang, 'View', 'हेर्नुहोस्'),
-        onPressed: () => unawaited(_open(message)),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message.title.isNotEmpty
+              ? message.title
+              : tr(lang, 'New travel update', 'नयाँ यात्रा जानकारी'),
+        ),
+        action: SnackBarAction(
+          label: tr(lang, 'View', 'हेर्नुहोस्'),
+          onPressed: () => unawaited(_open(message)),
+        ),
       ),
-    ));
+    );
   }
 
   Future<void> _open(ContentNotification message) async {
     if (!_accept(message) || _opening) return;
     _opening = true;
-    final api = ref.read(apiProvider);
+    final inbox = ref.read(notificationInboxProvider);
     try {
-      final Widget screen;
-      if (message.kind == 'destination') {
-        screen = GuideScreen(initial: await api.destination(message.id));
-      } else {
-        screen = ArticleScreen(
-            lang: message.language,
-            initialArticle: await api.blogArticle(message.id));
-      }
-      if (!mounted || !_accept(message)) return;
-      unawaited(Navigator.of(context).push(MaterialPageRoute<void>(
-        builder: (_) => screen,
-      )));
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(tr(
-              message.language,
-              'Could not open the update. Please try again.',
-              'जानकारी खोल्न सकिएन। फेरि प्रयास गर्नुहोस्।')),
-        ));
+      final opened = await openNotificationContent(
+        context,
+        ref.read(apiProvider),
+        kind: message.kind,
+        id: message.id,
+        language: message.language,
+        canOpen: () => _accept(message),
+      );
+      if (mounted && opened) {
+        await inbox.markOpened(
+          message.kind,
+          message.id,
+          notificationId: message.notificationId,
+        );
       }
     } finally {
       _opening = false;
@@ -96,14 +96,15 @@ class _NotificationShellState extends ConsumerState<NotificationShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _push != null) {
-      unawaited(_push!.reconcile());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(ref.read(notificationInboxProvider).refresh());
+      if (_push != null) unawaited(_push!.reconcile());
     }
   }
 
   @override
   void dispose() {
-    if (_push != null) WidgetsBinding.instance.removeObserver(this);
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(_foreground?.cancel());
     unawaited(_opened?.cancel());
     super.dispose();

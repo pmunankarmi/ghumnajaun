@@ -60,6 +60,11 @@ Dio createLocalPreviewClient(Map<String, dynamic> fixtures) {
         final language = lang.isEmpty ? 'en' : lang;
         final languageRecords =
             records.where((row) => row['language'] == language).toList();
+        if (path == '/wp-json/ghumnajaun/v1/notifications') {
+          // The sample dataset has no actual Facebook publication events.
+          respond([]);
+          return;
+        }
         if (path == '/wp-json/ghumnajaun/v1/destinations' ||
             path == '/wp-json/ghumnajaun/v1/search') {
           final needle = stringValue(query['q']).toLowerCase();

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Ghumna Jaun App Notifications
  * Description: Sends Firebase updates to both language audiences only after a successful manual Facebook Page publication of an English destination or blog post.
- * Version: 0.4.1
+ * Version: 0.5.0
  * Requires PHP: 7.4
  */
 defined( 'ABSPATH' ) || exit;
@@ -103,7 +103,7 @@ function gj_push_after_facebook_share( $meta_id, $id, $meta_key, $value ) {
 	// A previous successful send (or uncertain/terminal delivery) must never
 	// be repeated. Historical skipped markers alone do not imply delivery.
 	if ( in_array( get_option( $key ), array( 'sent', 'completed_with_errors' ), true )
-		|| ! add_option( $key . '_facebook_confirmed', '1', '', false ) ) {
+		|| ! add_option( $key . '_facebook_confirmed', (string) time(), '', false ) ) {
 		return;
 	}
 	update_option( $key, 'queued', false );
@@ -214,11 +214,76 @@ function gj_push_payload( $post, $audience = 'en' ) {
 		'notification' => array( 'title' => $heading, 'body' => $title ),
 		// The language describes the subscribing audience. When no published
 		// Nepali translation exists yet, its users can still open the English ID.
-		'data' => array( 'kind' => $kind, 'id' => (string) $target->ID, 'lang' => $audience ),
+		'data' => array( 'kind' => $kind, 'id' => (string) $target->ID, 'lang' => $audience, 'notification_id' => (string) $post->ID ),
 		'android' => array( 'priority' => 'high', 'ttl' => '86400s',
 			'notification' => array( 'tag' => 'gj_' . $post->ID, 'sound' => 'default' ) ),
 	) );
 }
+
+/**
+ * Public update inbox: only confirmed English Facebook publication events.
+ * The unique durable event marker is shared with the push outbox, not a
+ * device's delivery receipt. Do not expose credentials, options or FCM
+ * delivery details. Earlier v0.4 markers have no exact timestamp.
+ */
+function gj_push_notification_feed( $language ) {
+	global $wpdb;
+	if ( ! in_array( $language, array( 'en', 'ne' ), true ) ) {
+		return array();
+	}
+	$pattern = $wpdb->esc_like( 'gj_push_publication_' ) . '%' . $wpdb->esc_like( '_facebook_confirmed' );
+	$keys = $wpdb->get_col( $wpdb->prepare(
+		"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id DESC LIMIT %d",
+		$pattern, 100
+	) );
+	$items = array();
+	foreach ( (array) $keys as $key ) {
+		if ( ! preg_match( '/^gj_push_publication_([0-9]+)_facebook_confirmed$/D', $key, $match ) ) {
+			continue;
+		}
+		$id = (int) $match[1];
+		$post = get_post( $id );
+		if ( ! $post || 'publish' !== $post->post_status || ! empty( $post->post_password )
+			|| ! in_array( $post->post_type, array( 'destination', 'post' ), true )
+			|| ! gj_push_facebook_confirmed( $id ) ) {
+			continue;
+		}
+		$payload = gj_push_payload( $post, $language );
+		if ( ! $payload ) {
+			continue;
+		}
+		$message = $payload['message'];
+		$at = (int) get_option( $key );
+		$items[] = array(
+			'notification_id' => $id,
+			'id' => (int) $message['data']['id'],
+			'kind' => $message['data']['kind'],
+			'lang' => $language,
+			'title' => $message['notification']['body'],
+			'published_at' => $at > 1 ? $at : null,
+		);
+		if ( count( $items ) >= 50 ) {
+			break;
+		}
+	}
+	return $items;
+}
+
+add_action( 'rest_api_init', function () {
+	register_rest_route( 'ghumnajaun/v1', '/notifications', array(
+		'methods' => 'GET',
+		'permission_callback' => '__return_true',
+		'args' => array( 'lang' => array(
+			'default' => 'en',
+			'validate_callback' => function ( $value ) { return in_array( $value, array( 'en', 'ne' ), true ); },
+		) ),
+		'callback' => function ( $request ) {
+			$response = rest_ensure_response( gj_push_notification_feed( $request->get_param( 'lang' ) ) );
+			$response->header( 'Cache-Control', 'no-store, max-age=0' );
+			return $response;
+		},
+	) );
+} );
 
 function gj_push_process_job( $id, $attempt, $audience = 'en' ) {
 	if ( ! in_array( $audience, array( 'en', 'ne' ), true ) ) {

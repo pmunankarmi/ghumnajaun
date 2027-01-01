@@ -15,6 +15,7 @@ import 'guide.dart';
 import 'home.dart';
 import 'more.dart';
 import 'map_screen.dart';
+import 'notifications.dart';
 
 class CatalogShell extends ConsumerStatefulWidget {
   const CatalogShell({super.key});
@@ -149,41 +150,7 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
                       : Icons.dark_mode_outlined,
                   color: context.palette.accent),
             ),
-            PopupMenuButton<String>(
-              tooltip: tr(lang, 'Language', 'भाषा'),
-              initialValue: lang,
-              onSelected: prefs.setLanguage,
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'en', child: Text('English')),
-                PopupMenuItem(value: 'ne', child: Text('नेपाली')),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.only(right: 12, top: 10, bottom: 10),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: context.palette.card,
-                    border: Border.all(color: context.palette.outline),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.language,
-                          size: 19, color: context.palette.accent),
-                      const SizedBox(width: 5),
-                      Text(lang == 'en' ? 'EN' : 'ने',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: context.palette.accent)),
-                      Icon(Icons.expand_more,
-                          size: 17, color: context.palette.accent),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            NotificationBell(lang: lang),
           ],
         ),
         body: ClipRect(

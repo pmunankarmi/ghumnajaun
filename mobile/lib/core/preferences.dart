@@ -99,6 +99,26 @@ class AppPreferences extends ChangeNotifier {
       _saved.containsKey(destination.canonicalId);
   List<Destination> get saved => _saved.values.toList().reversed.toList();
 
+  List<String> notificationCache(String lang) =>
+      _prefs.getStringList('${namespace}notification_cache_$lang') ?? [];
+
+  Future<void> saveNotificationCache(String lang, List<String> rows) async {
+    await _prefs.setStringList('${namespace}notification_cache_$lang', rows);
+  }
+
+  Set<int> get readNotificationIds =>
+      (_prefs.getStringList('${namespace}read_notifications') ?? [])
+          .map(int.tryParse)
+          .whereType<int>()
+          .toSet();
+
+  Future<void> saveReadNotificationIds(Set<int> ids) async {
+    await _prefs.setStringList(
+      '${namespace}read_notifications',
+      ids.map((id) => '$id').toList(),
+    );
+  }
+
   Future<void> setAppearance(AppAppearance value) async {
     if (value == appearance) return;
     appearance = value;

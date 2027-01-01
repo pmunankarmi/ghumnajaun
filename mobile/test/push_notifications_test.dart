@@ -69,9 +69,10 @@ void main() {
 
   test('validates typed content payloads, never arbitrary URLs', () {
     final message = ContentNotification.parse(
-        {'kind': 'article', 'id': '9', 'lang': 'ne'}, 'New blog');
+        {'kind': 'article', 'id': '9', 'lang': 'ne', 'notification_id': '7'}, 'New blog');
     expect(message?.id, 9);
     expect(message?.kind, 'article');
+    expect(message?.notificationId, 7);
     for (final bad in [
       {'kind': 'link', 'id': '9', 'lang': 'en'},
       {'kind': 'destination', 'id': '-9', 'lang': 'en'},

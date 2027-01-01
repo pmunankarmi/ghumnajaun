@@ -165,3 +165,18 @@ pending/retry jobs, with the same per-audience deduplication and locks.
 The live v0.4.0 upgrade passed its source hash and PHP lint, both metadata
 hooks and the manual Facebook handler were active, the website returned HTTP
 200, and the queue was empty. No live test alert was issued.
+
+### Public notification inbox (plugin v0.5.0, Android v0.9.6)
+
+The GET-only `ghumnajaun/v1/notifications?lang=en|ne` endpoint exposes up to
+50 latest confirmed Facebook publication events from the durable event ledger.
+Only still-public, non-password-protected English destinations/posts are
+eligible; titles and target IDs use published Nepali translations when
+available. New event markers store the exact confirmation time. Existing
+v0.4 markers have unknown dates and the app labels them “Earlier update.”
+The endpoint never enqueues or sends push messages and contains no device
+tokens, credentials or audience delivery status. Reading works without push
+permission. The app caches public entries and stores canonical IDs read on
+the device, with the same read status across languages. New push payloads
+include the canonical notification ID so opening an alert marks the inbox item
+read. Earlier push events without Facebook confirmation do not appear.

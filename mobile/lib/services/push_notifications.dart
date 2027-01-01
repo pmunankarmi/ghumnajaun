@@ -12,12 +12,14 @@ final pushNotificationsProvider = ChangeNotifierProvider<PushNotifications?>(
 );
 
 class ContentNotification {
-  const ContentNotification(this.kind, this.id, this.language, this.title);
+  const ContentNotification(this.kind, this.id, this.language, this.title,
+      {this.notificationId});
 
   final String kind;
   final int id;
   final String language;
   final String title;
+  final int? notificationId;
 
   static ContentNotification? parse(Map<String, dynamic> data, String? title) {
     final kind = data['kind'];
@@ -29,7 +31,9 @@ class ContentNotification {
         (lang != 'en' && lang != 'ne')) {
       return null;
     }
-    return ContentNotification(kind as String, id, lang as String, title ?? '');
+    final canonical = int.tryParse('${data['notification_id']}');
+    return ContentNotification(kind as String, id, lang as String, title ?? '',
+        notificationId: canonical != null && canonical > 0 ? canonical : null);
   }
 }
 
@@ -81,7 +85,7 @@ class FirebasePushTransport implements PushTransport {
   Stream<String> get tokenRefresh => messaging.onTokenRefresh;
 
   static ContentNotification? _parse(RemoteMessage m) =>
-      ContentNotification.parse(m.data, m.notification?.title);
+      ContentNotification.parse(m.data, m.notification?.body ?? m.notification?.title);
 
   @override
   Stream<ContentNotification> get foreground =>

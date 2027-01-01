@@ -27,7 +27,12 @@ class FakeWpdb {
 	public $options = 'wp_options';
 	function esc_like( $value ) { return $value; }
 	function prepare( ...$args ) { return $args; }
-	function get_col( $query ) { return array_values( array_filter( array_keys( $GLOBALS['options'] ), function ( $key ) { return preg_match( '/^gj_push_publication_[0-9]+_(en|ne)_job$/D', $key ); } ) ); }
+	function get_col( $query ) {
+		if ( is_array( $query ) && strpos( $query[1], '_facebook_confirmed' ) !== false ) {
+			return array_reverse( array_values( array_filter( array_keys( $GLOBALS['options'] ), function ( $key ) { return preg_match( '/^gj_push_publication_[0-9]+_facebook_confirmed$/D', $key ); } ) ) );
+		}
+		return array_values( array_filter( array_keys( $GLOBALS['options'] ), function ( $key ) { return preg_match( '/^gj_push_publication_[0-9]+_(en|ne)_job$/D', $key ); } ) );
+	}
 }
 $GLOBALS['wpdb'] = new FakeWpdb();
 function pll_get_post_language( $id, $field ) { return in_array( $id, array( 2, 8, 11 ), true ) ? 'ne' : ( 9 === $id ? false : 'en' ); }
@@ -100,9 +105,9 @@ verify( 'facebook' === get_option( gj_push_job_key( 1, 'en' ) )['source'], 'job 
 verify( gj_push_payload( $ne ) === false && gj_push_payload( $ne, 'ne' ) === false, 'no payload can originate from a Nepali publication' );
 verify( gj_push_payload( $en )['message']['topic'] === 'gj_updates_en', 'English audience topic' );
 verify( gj_push_payload( $en, 'ne' )['message']['topic'] === 'gj_updates_ne', 'Nepali audience topic from English publication' );
-verify( gj_push_payload( $en, 'ne' )['message']['data'] === array( 'kind' => 'destination', 'id' => '11', 'lang' => 'ne' ), 'opens existing published Nepali translation' );
+verify( gj_push_payload( $en, 'ne' )['message']['data'] === array( 'kind' => 'destination', 'id' => '11', 'lang' => 'ne', 'notification_id' => '1' ), 'opens existing published Nepali translation' );
 verify( gj_push_payload( $en, 'ne' )['message']['notification']['body'] === 'नगरकोट', 'uses translated title' );
-verify( gj_push_payload( $english_blog, 'ne' )['message']['data'] === array( 'kind' => 'article', 'id' => '10', 'lang' => 'ne' ), 'opens English article when no published Nepali translation exists' );
+verify( gj_push_payload( $english_blog, 'ne' )['message']['data'] === array( 'kind' => 'article', 'id' => '10', 'lang' => 'ne', 'notification_id' => '10' ), 'opens English article when no published Nepali translation exists' );
 $GLOBALS['posts'][11]->post_status = 'draft';
 verify( gj_push_payload( $en, 'ne' )['message']['data']['id'] === '1', 'never links to unpublished translations' );
 $GLOBALS['posts'][11]->post_status = 'publish';
@@ -162,3 +167,18 @@ verify( ! get_option( gj_push_job_key( 14, 'en' ) ) && get_option( gj_push_job_k
 gj_push_store_job( 14, 'ne', 1, time() - 1 );
 $GLOBALS['meta'][14]['_gj_facebook_status'] = 'uncertain';
 verify( gj_push_run_due_queue() === 1 && get_option( gj_push_audience_key( 14, 'ne' ) ) === 'skipped' && count( $GLOBALS['requests'] ) === 5, 'worker rechecks Facebook confirmation before delivery' );
+
+// The public inbox is independent of device receipts, read only, and contains
+// only confirmed public updates from the existing Facebook event ledger.
+$before = count( $GLOBALS['requests'] );
+$feed = gj_push_notification_feed( 'en' );
+verify( array_column( $feed, 'notification_id' ) === array( 10, 1 ), 'inbox is newest first and includes only confirmed Facebook publication events' );
+verify( $feed[0]['published_at'] > 1 && array_keys( $feed[0] ) === array( 'notification_id', 'id', 'kind', 'lang', 'title', 'published_at' ), 'inbox exposes only public content fields and real event timestamps' );
+$ne_feed = gj_push_notification_feed( 'ne' );
+verify( $ne_feed[1]['notification_id'] === 1 && $ne_feed[1]['id'] === 11 && $ne_feed[1]['title'] === 'नगरकोट', 'inbox uses linked translation with the same canonical notification id' );
+verify( $ne_feed[0]['id'] === 10 && $ne_feed[0]['lang'] === 'ne', 'inbox falls back to public English article when translation unavailable' );
+update_option( gj_push_state_key( 1 ) . '_facebook_confirmed', '1' );
+verify( gj_push_notification_feed( 'en' )[1]['published_at'] === null, 'legacy confirmations do not invent a publication time' );
+$GLOBALS['posts'][10]->post_password = 'private';
+verify( array_column( gj_push_notification_feed( 'en' ), 'id' ) === array( 1 ), 'password protected updates are removed from public inbox' );
+verify( gj_push_notification_feed( 'xx' ) === array() && count( $GLOBALS['requests'] ) === $before, 'invalid language rejected and reading inbox never broadcasts' );

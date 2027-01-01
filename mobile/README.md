@@ -393,3 +393,13 @@ not configured until Google Play Console internal testing is ready.
 - Map controls, search and map float as one scroll-aware header. The result
   list uses the full viewport when scrolling into the list, and the header
   reappears on the reverse gesture. Map pan/zoom and search focus are retained.
+
+### 0.9.6
+- Main header keeps the appearance toggle and replaces the language selector
+  with a notification bell and unread count. Language remains in More >
+  Preferences.
+- Dedicated notification history reads confirmed Facebook publication events
+  directly from WordPress (plugin v0.5.0); it also works if Android push
+  permission is off, without registering for push. Read state is stored on the
+  device and shared between languages. Pull to refresh, mark all read and
+  opening the relevant guide/article are supported.

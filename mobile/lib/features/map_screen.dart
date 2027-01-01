@@ -595,7 +595,7 @@ class _MapTilesState extends State<_MapTiles> {
   late final _provider = NetworkTileProvider(
     headers: kIsWeb
         ? {}
-        : {'User-Agent': 'GhumnaJaun/0.9.5 (https://ghumnajaun.com/contact/)'},
+        : {'User-Agent': 'GhumnaJaun/0.9.6 (https://ghumnajaun.com/contact/)'},
     silenceExceptions: true,
   );
   @override
