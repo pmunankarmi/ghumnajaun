@@ -1,6 +1,8 @@
 (() => {
 	const form = document.querySelector('.trip-feedback-form');
 	if (!form) return;
+	// The hidden AJAX field named "action" shadows the form.action property.
+	const endpoint = form.getAttribute('action');
 	const button = form.querySelector('button[type="submit"]');
 	const status = form.querySelector('[role="status"]');
 	button.disabled = false;
@@ -15,7 +17,7 @@
 		const controller = new AbortController();
 		const timeout = setTimeout(() => controller.abort(), 30000);
 		const request = async (body) => {
-			const response = await fetch(form.action, {
+			const response = await fetch(endpoint, {
 				method: 'POST', body, credentials: 'same-origin', cache: 'no-store',
 				headers: { Accept: 'application/json' }, signal: controller.signal,
 			});

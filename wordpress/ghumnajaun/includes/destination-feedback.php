@@ -69,6 +69,7 @@ function gj_send_destination_feedback() {
 	$name = $name ?: 'Anonymous';
 	$submission = gj_save_contact_submission( $name, $email, $subject, $body, array(
 		'_gj_feedback_destination' => $id,
+		'_gj_feedback_topic' => $topic,
 		'_gj_feedback_title' => $title,
 		'_gj_feedback_url' => $url,
 		'_gj_feedback_language' => $language,
@@ -77,7 +78,8 @@ function gj_send_destination_feedback() {
 	if ( is_wp_error( $submission ) || ! $submission ) {
 		wp_send_json_error( array( 'code' => 'failed' ), 503 );
 	}
-	gj_deliver_contact_submission( $submission, $name, $email, $subject, $title . "\n" . $url . "\n\n" . $body );
+	$admin_link = admin_url( 'post.php?post=' . $submission . '&action=edit' );
+	gj_deliver_contact_submission( $submission, $name, $email, $subject, $title . "\n" . $url . "\n\n" . $body . "\n\nReview submission: " . $admin_link );
 	wp_send_json_success();
 }
 

@@ -61,6 +61,7 @@ jobs:
           node tools/tests/theme-contract.cjs
           node tools/tests/listing-scroll.cjs
           node tools/tests/content-share.cjs
+          node tools/tests/destination-feedback.cjs
           node tools/tests/publish-state.cjs
       - name: Package theme
         env:

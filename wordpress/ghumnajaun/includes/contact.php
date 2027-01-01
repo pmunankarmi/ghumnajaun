@@ -67,6 +67,10 @@ function gj_deliver_contact_submission( $submission_id, $name, $email, $subject,
 			$name . "\n" . $email . "\n\n" . $body,
 			array_merge( array( 'From: Ghumna Jaun <' . $sender . '>' ), $email ? array( 'Reply-To: ' . $email ) : array() )
 		);
+	} catch ( \Throwable $error ) {
+		// The private submission is already saved; a mail transport failure must not
+		// cause the visitor to retry and create a duplicate.
+		$sent = false;
 	} finally {
 		remove_action( 'phpmailer_init', $configure_sender, PHP_INT_MAX );
 

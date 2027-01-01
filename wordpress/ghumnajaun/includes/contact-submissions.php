@@ -84,13 +84,24 @@ add_action( 'manage_gj_submission_posts_custom_column', function ( $column, $pos
 		echo esc_html( get_post_meta( $post_id, '_gj_sender_name', true ) ) . '<br>';
 		echo esc_html( get_post_meta( $post_id, '_gj_sender_email', true ) );
 	} elseif ( 'gj_topic' === $column ) {
-		echo esc_html( get_post_meta( $post_id, '_gj_subject', true ) );
+		echo esc_html( gj_contact_submission_topic( $post_id ) );
 	} elseif ( 'gj_mail' === $column ) {
 		echo esc_html( gj_contact_mail_status( $post_id ) );
 	} elseif ( 'gj_review' === $column && get_post_meta( $post_id, '_gj_feedback_destination', true ) ) {
+		echo esc_html( get_post_meta( $post_id, '_gj_feedback_title', true ) ) . '<br>';
 		echo esc_html( ucfirst( get_post_meta( $post_id, '_gj_feedback_review', true ) ?: 'new' ) );
 	}
 }, 10, 2 );
+
+function gj_contact_submission_topic( $post_id ) {
+	$subject = get_post_meta( $post_id, '_gj_subject', true );
+	if ( get_post_meta( $post_id, '_gj_feedback_destination', true ) && function_exists( 'gj_feedback_topics' ) ) {
+		$topics = gj_feedback_topics();
+		$topic = get_post_meta( $post_id, '_gj_feedback_topic', true );
+		return $topics[$topic] ?? $subject;
+	}
+	return $subject;
+}
 
 function gj_contact_mail_status( $post_id ) {
 	$labels = array( 'sent' => 'Accepted for delivery', 'failed' => 'Failed — message saved', 'pending' => 'Pending / not confirmed' );
@@ -120,7 +131,7 @@ add_action( 'add_meta_boxes_gj_submission', function ( $post ) {
 		echo '<p><strong>Received:</strong> ' . esc_html( get_the_date( 'F j, Y g:i a', $post ) ) . '</p>';
 		echo '<p><strong>Name:</strong> ' . esc_html( get_post_meta( $post->ID, '_gj_sender_name', true ) ) . '</p>';
 		echo '<p><strong>Email:</strong> <a href="' . esc_url( 'mailto:' . $email ) . '">' . esc_html( $email ) . '</a></p>';
-		echo '<p><strong>Topic:</strong> ' . esc_html( get_post_meta( $post->ID, '_gj_subject', true ) ) . '</p>';
+		echo '<p><strong>Topic:</strong> ' . esc_html( gj_contact_submission_topic( $post->ID ) ) . '</p>';
 		if ( get_post_meta( $post->ID, '_gj_feedback_destination', true ) ) {
 			$source_url = get_post_meta( $post->ID, '_gj_feedback_url', true );
 			echo '<p><strong>Destination:</strong> <a href="' . esc_url( $source_url ) . '">' . esc_html( get_post_meta( $post->ID, '_gj_feedback_title', true ) ) . '</a></p>';

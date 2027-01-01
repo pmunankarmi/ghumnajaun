@@ -37,6 +37,7 @@ node tools/tests/hero-captions.cjs
 node tools/tests/theme-contract.cjs
 node tools/tests/listing-scroll.cjs
 node tools/tests/content-share.cjs
+node tools/tests/destination-feedback.cjs
 node tools/tests/publish-state.cjs
 # Reject generated files that differ from the reviewed commit.
 bash tools/check-publish-state.sh FETCH_HEAD
