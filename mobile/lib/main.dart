@@ -11,6 +11,7 @@ import 'core/widgets.dart';
 import 'features/catalog.dart';
 import 'features/notification_shell.dart';
 import 'services/push_notifications.dart';
+import 'services/app_analytics.dart';
 
 void registerFontLicenses() {
   LicenseRegistry.addLicense(() async* {
@@ -26,10 +27,13 @@ Future<void> main() async {
   registerFontLicenses();
   final preferences = AppPreferences(await SharedPreferences.getInstance());
   final transport = await FirebasePushTransport.create();
+  final analytics = transport == null ? null : await AppAnalytics.create(preferences);
   runApp(
     ProviderScope(
       overrides: [
         preferencesProvider.overrideWith((ref) => preferences),
+        if (analytics != null)
+          appAnalyticsProvider.overrideWith((ref) => analytics),
         if (transport != null)
           pushNotificationsProvider
               .overrideWith((ref) => PushNotifications(preferences, transport)),
@@ -46,6 +50,7 @@ class GhumnaJaunApp extends ConsumerWidget {
     final prefs = ref.watch(preferencesProvider);
     final language = prefs.language;
     final localPreview = ref.watch(localPreviewProvider);
+    final analytics = ref.read(appAnalyticsProvider);
     // Live web testing uses the same app and real API as the native entry
     // point, but optionally retains the phone-width development preview.
     final previewFrame =
@@ -63,6 +68,9 @@ class GhumnaJaunApp extends ConsumerWidget {
       locale: Locale(language),
       supportedLocales: const [Locale('en'), Locale('ne')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      navigatorObservers: [
+        if (analytics != null) analytics.observer,
+      ],
       home: const NotificationShell(child: CatalogShell()),
       builder: (context, child) {
         if (!previewFrame) return child!;

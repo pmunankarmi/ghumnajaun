@@ -7,6 +7,7 @@ import '../core/theme.dart';
 import '../core/widgets.dart';
 import 'blog.dart';
 import '../services/push_notifications.dart';
+import '../services/app_analytics.dart';
 
 class MoreScreen extends ConsumerWidget {
   const MoreScreen({super.key, required this.lang, required this.onExplore});
@@ -73,6 +74,7 @@ class MoreScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final prefs = ref.watch(preferencesProvider);
     final push = ref.watch(pushNotificationsProvider);
+    final analytics = ref.watch(appAnalyticsProvider);
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       children: [
@@ -151,6 +153,22 @@ class MoreScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (analytics != null) ...[
+            SwitchListTile(
+              secondary: Icon(Icons.analytics_outlined, color: context.palette.accent),
+              title: Text(tr(lang, 'Usage analytics', 'प्रयोग तथ्याङ्क'),
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(analytics.failed
+                  ? tr(lang, 'Could not update. Tap to retry.', 'परिवर्तन गर्न सकिएन। फेरि प्रयास गर्नुहोस्।')
+                  : tr(lang, 'Optional: share usage statistics to improve the app.',
+                      'वैकल्पिक: एप सुधार्न प्रयोग तथ्याङ्क साझा गर्नुहोस्।')),
+              value: analytics.enabled,
+              onChanged: analytics.busy ? null : analytics.setEnabled,
+            ),
+            if (analytics.failed)
+              TextButton(onPressed: analytics.busy ? null : analytics.retry,
+                  child: Text(tr(lang, 'Retry analytics setup', 'फेरि प्रयास गर्नुहोस्'))),
+          ],
           if (push != null) ...[
             SwitchListTile(
               secondary: Icon(Icons.notifications_outlined,
@@ -192,6 +210,7 @@ class MoreScreen extends ConsumerWidget {
           _item(context, Icons.privacy_tip_outlined,
               tr(lang, 'Privacy & location', 'गोपनीयता र स्थान'), () {
             Navigator.of(context).push(MaterialPageRoute<void>(
+                settings: const RouteSettings(name: 'privacy'),
                 builder: (_) => Scaffold(
                       appBar: AppBar(
                           title: Text(tr(
@@ -234,6 +253,14 @@ class MoreScreen extends ConsumerWidget {
                                     'सूचना चालु गर्दा Firebase Cloud Messaging ले उपकरणको दर्ता टोकन र रोजिएको भाषा प्रयोग गर्छ। प्राथमिकता वा Android सेटिङमा सूचना बन्द गर्न सकिन्छ।'),
                                 style:
                                     const TextStyle(fontSize: 16, height: 1.6)),
+                            const SizedBox(height: 28),
+                            Text(tr(lang, 'Usage analytics', 'प्रयोग तथ्याङ्क'),
+                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                            const SizedBox(height: 12),
+                            Text(tr(lang,
+                                'If you enable Usage analytics, Google Analytics receives app activity, an app instance identifier, device and app information, and approximate region. We do not send your search text, GPS coordinates, or advertising ID. You can turn it off in Preferences at any time.',
+                                'प्रयोग तथ्याङ्क चालु गरेमा Google Analytics ले एप गतिविधि, एपको पहिचान, उपकरण र एप जानकारी तथा अनुमानित क्षेत्र प्राप्त गर्छ। खोजेको शब्द, GPS स्थान वा विज्ञापन ID पठाइँदैन। प्राथमिकताबाट जुनसुकै बेला बन्द गर्न सक्नुहुन्छ।'),
+                                style: const TextStyle(fontSize: 16, height: 1.6)),
                             const SizedBox(height: 28),
                             OutlinedButton.icon(
                                 onPressed: () =>

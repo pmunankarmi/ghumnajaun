@@ -378,6 +378,7 @@ class _SearchShortcut extends StatelessWidget {
 
 void _openGuide(BuildContext context, Destination destination) {
   Navigator.of(context).push(MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'destination'),
     builder: (_) => GuideScreen(initial: destination),
   ));
 }

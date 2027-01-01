@@ -21,6 +21,7 @@ class AppPreferences extends ChangeNotifier {
       (value) => value.name == _prefs.getString('${namespace}appearance'),
       orElse: () => AppAppearance.light,
     );
+    analyticsEnabled = _prefs.getBool('${namespace}analytics_enabled') ?? false;
     notificationsEnabled =
         _prefs.getBool('${namespace}notifications_enabled') ?? false;
     notificationCleanupPending =
@@ -53,6 +54,7 @@ class AppPreferences extends ChangeNotifier {
   final SharedPreferences _prefs;
   final String namespace;
   late String language;
+  late bool analyticsEnabled;
   late bool notificationsEnabled;
   late bool notificationCleanupPending;
   late AppAppearance appearance;
@@ -124,6 +126,13 @@ class AppPreferences extends ChangeNotifier {
     appearance = value;
     notifyListeners();
     await _prefs.setString('${namespace}appearance', value.name);
+  }
+
+  Future<void> setAnalyticsEnabled(bool value) async {
+    final saved = await _prefs.setBool('${namespace}analytics_enabled', value);
+    if (!saved) throw StateError('Could not save analytics preference');
+    analyticsEnabled = value;
+    notifyListeners();
   }
 
   Future<void> setNotificationsEnabled(bool value) async {

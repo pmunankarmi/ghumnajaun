@@ -37,7 +37,7 @@ Future<bool> openNotificationContent(
     unawaited(
       Navigator.of(
         context,
-      ).push(MaterialPageRoute<void>(builder: (_) => screen)),
+      ).push(MaterialPageRoute<void>(settings: RouteSettings(name: kind), builder: (_) => screen)),
     );
     return true;
   } catch (_) {
@@ -75,6 +75,7 @@ class NotificationBell extends ConsumerWidget {
           FocusManager.instance.primaryFocus?.unfocus();
           Navigator.of(context).push(
             MaterialPageRoute<void>(
+              settings: const RouteSettings(name: 'notifications'),
               builder: (_) => const NotificationsScreen(),
             ),
           );

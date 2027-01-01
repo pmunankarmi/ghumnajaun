@@ -10,6 +10,10 @@ Play App Signing. Do not upload a debug/test APK to production.
 - Foreground location is optional; distances are calculated locally.
 - No background location, login or payment flow.
 - Offline guide downloads use app-specific storage, bounded at 250 MiB for photos.
+- Optional Firebase Analytics (off by default; no advertising ID, GPS coordinates,
+  or raw searches are sent to Analytics). Verify consent and revocation on a real
+  device in GA4 Realtime before launch. Disclose Analytics data collection and
+  preferences in the Play Data safety form and public privacy policy.
 - App privacy/location explanation in More. The existing website privacy policy
   should be reviewed and updated for the app, including map tile requests and
   network logs, before listing it as the Play privacy URL.

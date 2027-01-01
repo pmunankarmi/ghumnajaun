@@ -6,6 +6,7 @@ import 'package:html/parser.dart' as html;
 import '../models/destination.dart';
 
 import '../core/preferences.dart';
+import '../services/app_analytics.dart';
 import '../core/theme.dart';
 import '../core/widgets.dart';
 import '../models/blog_article.dart';
@@ -14,12 +15,14 @@ import 'photo_viewer.dart';
 
 void openBlog(BuildContext context, String lang) {
   Navigator.of(context).push(MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'blog'),
     builder: (_) => BlogScreen(lang: lang),
   ));
 }
 
 void openArticle(BuildContext context, String lang, BlogArticle article) {
   Navigator.of(context).push(MaterialPageRoute<void>(
+    settings: const RouteSettings(name: 'article'),
     builder: (_) => ArticleScreen(lang: lang, initialArticle: article),
   ));
 }
@@ -97,7 +100,7 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
   final _search = TextEditingController();
   final _items = <BlogArticle>[];
   Timer? _debounce;
-  String _query = '';
+  String _query = '', _lastTrackedSearch = '';
   int _generation = 0, _page = 0;
   bool _hasMore = true, _loading = false, _error = false;
 
@@ -129,6 +132,7 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
     if (!reset && (_loading || !_hasMore)) return;
     final token = ++_generation;
     final page = reset ? 1 : _page + 1;
+    final query = _query;
     setState(() {
       if (reset) {
         _items.clear();
@@ -143,8 +147,14 @@ class _BlogScreenState extends ConsumerState<BlogScreen> {
           ? const BlogPage([], 1, 0)
           : await ref
               .read(apiProvider)
-              .blogArticles(language: widget.lang, page: page, query: _query);
+              .blogArticles(language: widget.lang, page: page, query: query);
       if (!mounted || token != _generation) return;
+      if (reset && query == _search.text.trim() && query != _lastTrackedSearch) {
+        _lastTrackedSearch = query;
+        if (query.isNotEmpty) {
+          ref.read(appAnalyticsProvider)?.searchCompleted('blog', result.items.length);
+        }
+      }
       setState(() {
         final ids = _items.map((a) => a.id).toSet();
         _items.addAll(result.items.where((a) => ids.add(a.id)));
@@ -322,6 +332,7 @@ class _ArticleScreenState extends ConsumerState<ArticleScreen> {
   @override
   void initState() {
     super.initState();
+    ref.read(appAnalyticsProvider)?.articleViewed(widget.initialArticle.id, widget.initialArticle.title);
     _request = _load();
   }
 
@@ -534,6 +545,7 @@ class _RelatedGuidesState extends ConsumerState<_RelatedGuides> {
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
+                              settings: const RouteSettings(name: 'destination'),
                               builder: (_) => GuideScreen(initial: guide))),
                     ))),
         ]);

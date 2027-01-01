@@ -8,6 +8,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../core/preferences.dart';
+import '../services/app_analytics.dart';
 import '../core/theme.dart';
 import '../core/tab_swipe.dart';
 import '../core/widgets.dart';
@@ -150,7 +151,7 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
 
   void _open(Destination d) => Navigator.of(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => GuideScreen(initial: d)));
+  ).push(MaterialPageRoute<void>(settings: const RouteSettings(name: 'destination'), builder: (_) => GuideScreen(initial: d)));
 
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Destination>>(
@@ -238,7 +239,12 @@ class _DestinationMapScreenState extends ConsumerState<DestinationMapScreen> {
                               controller: _search,
                               focusNode: _searchFocus,
                               textInputAction: TextInputAction.search,
-                              onSubmitted: (_) => _searchFocus.unfocus(),
+                              onSubmitted: (value) {
+                                _searchFocus.unfocus();
+                                if (value.trim().isNotEmpty) {
+                                  ref.read(appAnalyticsProvider)?.searchCompleted('map', items.length);
+                                }
+                              },
                               onChanged: (_) =>
                                   setState(() => _selected = null),
                               decoration: InputDecoration(

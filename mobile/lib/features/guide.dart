@@ -11,6 +11,7 @@ import '../core/widgets.dart';
 import '../models/destination.dart';
 import 'photo_viewer.dart';
 import '../services/offline_guide.dart';
+import '../services/app_analytics.dart';
 
 class GuideScreen extends ConsumerStatefulWidget {
   const GuideScreen({super.key, required this.initial});
@@ -29,6 +30,7 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
     super.initState();
     _destination = ref.read(preferencesProvider).downloadedGuide(widget.initial)
         ?? widget.initial;
+    ref.read(appAnalyticsProvider)?.destinationViewed(_destination);
     _refresh();
   }
 
@@ -587,8 +589,10 @@ class _GuideScreenState extends ConsumerState<GuideScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 12),
                     ),
-                    onPressed: () =>
-                        openWeb(context, directions ?? d.mapSearchUrl),
+                    onPressed: () {
+                      ref.read(appAnalyticsProvider)?.directionsTapped(d);
+                      openWeb(context, directions ?? d.mapSearchUrl);
+                    },
                     icon: Icon(
                         directions != null
                             ? Icons.directions_outlined

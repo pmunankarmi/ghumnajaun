@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../core/tab_swipe.dart';
 import '../core/widgets.dart';
 import '../models/destination.dart';
+import '../services/app_analytics.dart';
 import '../models/explore_selection.dart';
 import 'guide.dart';
 import 'home.dart';
@@ -64,6 +65,7 @@ class _CatalogShellState extends ConsumerState<CatalogShell>
       if (!openingMore) _contentTab = index;
       if (index == 2) _mapVisited = true;
     });
+    ref.read(appAnalyticsProvider)?.selectTab(index);
     if (openingMore) {
       // Leave the current page behind the moving panel; keep the green
       // bottom bar fixed rather than sliding the entire Scaffold.
@@ -315,6 +317,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   int _page = 0, _generation = 0;
   bool _loading = true, _hasMore = true, _failed = false;
   bool _grid = true;
+  String _lastTrackedSearch = '';
   bool get _hasFilters =>
       _city.isNotEmpty || _type.isNotEmpty || _category.isNotEmpty;
 
@@ -341,6 +344,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
     if (!reset && (_loading || !_hasMore)) return;
     final generation = ++_generation;
     final next = reset ? 1 : _page + 1;
+    final query = _search.text.trim();
     setState(() {
       _loading = true;
       _failed = false;
@@ -355,12 +359,18 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
             language: widget.lang,
             page: next,
             summaryOnly: true,
-            query: _search.text.trim(),
+            query: query,
             city: _city,
             type: _type,
             category: _category,
           );
       if (!mounted || generation != _generation) return;
+      if (reset && query != _lastTrackedSearch) {
+        _lastTrackedSearch = query;
+        if (query.isNotEmpty) {
+          ref.read(appAnalyticsProvider)?.searchCompleted('explore', result.items.length);
+        }
+      }
       setState(() {
         final ids = _items.map((item) => item.id).toSet();
         _items.addAll(result.items.where((item) => ids.add(item.id)));
@@ -790,6 +800,7 @@ class MapDestinationCard extends StatelessWidget {
                 style: TextStyle(color: context.palette.secondary)),
             trailing: Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              settings: const RouteSettings(name: 'destination'),
               builder: (_) => GuideScreen(initial: destination),
             )),
           ),
@@ -1035,6 +1046,7 @@ class DestinationCard extends StatelessWidget {
       child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
+            settings: const RouteSettings(name: 'destination'),
             builder: (_) => GuideScreen(initial: destination),
           ),
         ),

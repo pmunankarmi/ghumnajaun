@@ -1,7 +1,7 @@
 # Ghumna Jaun mobile — local development
 
 Flutter/Dart app in a separate project folder. The existing WordPress theme,
-database, translations and analytics have **not** been modified.
+database and translations have **not** been modified. Android analytics uses the existing website GA4 property with a separate Android stream.
 
 ## What is implemented in source
 
@@ -55,7 +55,7 @@ This is a first increment, not a release-ready app. Full website rendering parit
   sources, video and related guides), shared Jetpack badges on every catalog
   and guide screen (Home ranking is implemented), native map,
 GPS/nearby discovery, complete offline image downloads, accessibility/device QA and
-app icons are next milestones. No analytics events or visit counter POSTs are sent.
+app icons are next milestones. Android usage analytics is optional (More > Preferences); when enabled it records screen activity, public destination/article views, searches without search text, and save actions. No visit counter POSTs are sent. Local/web previews do not send app analytics.
 The web guide is always linked when its URL exists. No authentication, notifications,
 ads or booking features have been introduced.
 

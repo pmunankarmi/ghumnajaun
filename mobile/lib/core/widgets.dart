@@ -15,6 +15,7 @@ import 'social_icons.dart';
 import '../services/local_preview_api.dart';
 import '../services/network_identity.dart';
 import '../services/offline_photos.dart';
+import '../services/app_analytics.dart';
 
 String tr(String lang, String english, String nepali) =>
     lang == 'ne' ? nepali : english;
@@ -300,7 +301,12 @@ class SaveButton extends ConsumerWidget {
               'Save destination',
               'गन्तव्य सुरक्षित गर्नुहोस्',
             ),
-      onPressed: () => prefs.toggleSaved(destination),
+      onPressed: () async {
+        final analytics = ref.read(appAnalyticsProvider);
+        final wasSaved = prefs.isSaved(destination);
+        await prefs.toggleSaved(destination);
+        analytics?.savedChanged(destination, !wasSaved);
+      },
       icon: Icon(saved ? Icons.favorite : Icons.favorite_border),
     );
   }
