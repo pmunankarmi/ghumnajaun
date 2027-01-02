@@ -23,6 +23,7 @@ php tools/tests/blog-views.php
 php tools/tests/polylang-slug.php
 php tools/tests/facebook-sharing.php
 php tools/tests/destination-feedback.php
+php tools/tests/business-listings.php
 php tools/tests/content-share.php
 php tools/tests/runtime-data.php
 node --check wordpress/ghumnajaun/assets/theme.js

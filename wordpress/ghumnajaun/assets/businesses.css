@@ -1,0 +1,28 @@
+/* Compact, contact-free local listings; expanded cards for featured businesses only. */
+#gj .trip-business-list { list-style: none; margin: 0; padding: 0; }
+#gj .trip-business-list-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#gj .trip-business-list-row strong { font-weight: 600; }
+#gj .trip-business-list-meta { color: var(--muted); font-size: .9rem; }
+#gj .trip-business-list-description { flex-basis: 100%; color: var(--muted); }
+#gj .trip-business-listings { margin-block: 28px; }
+#gj .trip-business-listings > h3 { margin-bottom: 14px; }
+#gj .trip-business-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+#gj .trip-business-card { min-width: 0; overflow: hidden; padding: 0; }
+#gj .trip-business-copy { padding: 20px; overflow-wrap: anywhere; }
+#gj .trip-business-copy h4 { font-size: 1.2rem; line-height: 1.3; margin: 0 0 8px; }
+#gj .trip-business-copy .trip-business-meta { color: var(--muted); font-size: .9rem; margin: 0 0 8px; }
+#gj .trip-business-copy > p { margin: 0 0 12px; }
+#gj .trip-business-copy > :last-child { margin-bottom: 0; }
+#gj .trip-business-photo { aspect-ratio: 16 / 8; background: var(--dining-surface); overflow: hidden; }
+#gj .trip-business-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#gj .trip-business-badge { display: inline-block; font-size: .8rem; font-weight: 600; color: var(--action-text); background: var(--action); border-radius: 5px; padding: 4px 9px; margin-bottom: 12px; }
+#gj .trip-business-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+#gj .trip-business-links .page-link { min-height: 40px; display: inline-flex; align-items: center; }
+#gj .trip-business-request { margin-top: 26px; }
+#gj .trip-business-request > h3 { font-family: 'Instrument Serif', Georgia, serif; font-size: clamp(25px, 3vw, 34px); font-weight: 400; margin: 0 0 8px; }
+#gj .trip-business-form { max-width: none; }
+#gj .trip-business-form > div { min-width: 0; }
+@media (max-width: 600px) {
+	#gj .trip-business-grid { grid-template-columns: minmax(0, 1fr); }
+	#gj .trip-business-copy { padding: 16px; }
+}

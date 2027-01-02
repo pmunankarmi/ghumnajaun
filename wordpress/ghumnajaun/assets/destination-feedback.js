@@ -1,6 +1,4 @@
-(() => {
-	const form = document.querySelector('.trip-feedback-form');
-	if (!form) return;
+document.querySelectorAll('.trip-feedback-form, .trip-business-form').forEach((form) => {
 	// The hidden AJAX field named "action" shadows the form.action property.
 	const endpoint = form.getAttribute('action');
 	const button = form.querySelector('button[type="submit"]');
@@ -24,7 +22,7 @@
 			return response.json();
 		};
 		try {
-			const fresh = await request(new URLSearchParams({ action: 'gj_feedback_nonce' }));
+			const fresh = await request(new URLSearchParams({ action: form.dataset.nonceAction || 'gj_feedback_nonce' }));
 			if (!fresh.success || !fresh.data?.nonce) throw new Error('failed');
 			const data = new FormData(form);
 			data.set('gj_nonce', fresh.data.nonce);
@@ -43,4 +41,4 @@
 			button.disabled = false;
 		}
 	});
-})();
+});

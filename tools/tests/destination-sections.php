@@ -51,6 +51,9 @@ function wp_get_attachment_image( $id, ...$args ) {
  return '<img src="fixture-' . $id . '.jpg" alt="Fixture"' . $attributes . '>';
 }
 function get_post_meta( $id, $key = '', $single = false ) { return ''; }
+function get_post_type( $id ) { return 'destination'; }
+function absint( $id ) { return abs( (int) $id ); }
+function get_posts( $args ) { return array(); }
 function wp_get_attachment_caption( $id ) { return ''; }
 function wp_get_original_image_url( $id ) { return 'https://example.test/image-' . $id . '.jpg'; }
 function get_the_terms( $id, $taxonomy ) { return false; }
@@ -81,6 +84,7 @@ require $theme . '/includes/fields.php';
 require $theme . '/includes/faqs.php';
 require $theme . '/includes/destination-sections.php';
 require $theme . '/includes/destination-feedback.php';
+require $theme . '/includes/businesses.php';
 foreach ( $hooks['acf/init'] as $callback ) { $callback(); }
 $schema = array();
 function collect_fields( $fields ) {
@@ -160,7 +164,7 @@ $loop = false;
 ob_start();
 require $theme . '/single-destination.php';
 $html = ob_get_clean();
-foreach ( array( 'FAQPage', 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'id="gj-visit"', 'href="#gj-visit"', 'id="gj-getting"', 'href="#gj-getting"', 'id="gj-eat"', 'href="#gj-eat"', 'id="gj-day"', 'href="#gj-day"', 'gj-related-title' ) as $text ) {
+foreach ( array( 'FAQPage', 'id="gj-experiences"', 'href="#gj-experiences"', 'gj-visitor-information-title', 'id="gj-faq"', 'href="#gj-faq"', 'gj-best-time', 'gj-travel-tips', 'gj-important-notice', 'id="gj-visit"', 'href="#gj-visit"', 'id="gj-getting"', 'href="#gj-getting"', 'id="gj-day"', 'href="#gj-day"', 'gj-related-title' ) as $text ) {
 	check( ! str_contains( $html, $text ), 'Empty section stays hidden: ' . $text );
 }
 
@@ -190,7 +194,8 @@ $withheld_photos = array();
 $fields = array( 'visit_notes' => '<p>&nbsp;</p>', 'meal_note' => '  ', 'day_plan' => array( array( 'stage_title' => '', 'stage_description' => '' ) ), 'related' => array( 29 ), 'bus' => 'Take the bus to Jhamsikhel.' );
 $loop = false;
 ob_start(); require $theme . '/single-destination.php'; $jump = ob_get_clean();
-foreach ( array( 'gj-visit', 'gj-eat', 'gj-day' ) as $id ) { check( ! str_contains( $jump, 'id="' . $id . '"' ) && ! str_contains( $jump, 'href="#' . $id . '"' ), 'Jump-style empty section and navigation hidden: ' . $id ); }
+foreach ( array( 'gj-visit', 'gj-day' ) as $id ) { check( ! str_contains( $jump, 'id="' . $id . '"' ) && ! str_contains( $jump, 'href="#' . $id . '"' ), 'Jump-style empty section and navigation hidden: ' . $id ); }
+check( str_contains( $jump, 'id="gj-eat"' ) && str_contains( $jump, 'href="#gj-eat"' ) && str_contains( $jump, 'Feature your business' ) && ! str_contains( $jump, 'Local businesses' ) && ! str_contains( $jump, 'Featured businesses' ), 'Business form and navigation are available even without dining content; empty listing groups are hidden' );
 check( str_contains( $jump, 'id="gj-getting"' ) && str_contains( $jump, 'href="#gj-getting"' ) && str_contains( $jump, 'Take the bus' ) && ! str_contains( $jump, '>By car<' ), 'Populated bus directions stay visible without an empty car subsection' );
 check( gj_destination_has_content( '<img src="photo.jpg" alt="Photo">' ), 'Image-only editor content remains visible' );
 $fields = array( 'visit_notes_ne' => 'भ्रमणअघि जानकारी लिनुहोस्।', 'facilities' => 'Seating is available.', 'meal_note' => 'Lunch nearby.', 'day_plan' => array( array( 'stage_title' => 'Morning', 'stage_description' => 'Visit the centre.' ) ) );

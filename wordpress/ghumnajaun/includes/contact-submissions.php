@@ -75,7 +75,7 @@ add_filter( 'manage_gj_submission_posts_columns', function ( $columns ) {
 		'gj_sender' => 'Sender',
 		'gj_topic' => 'Topic',
 		'gj_mail' => 'Email notification',
-		'gj_review' => 'Destination feedback',
+		'gj_review' => 'Destination / review',
 		'date' => 'Received',
 	);
 } );
@@ -87,6 +87,9 @@ add_action( 'manage_gj_submission_posts_custom_column', function ( $column, $pos
 		echo esc_html( gj_contact_submission_topic( $post_id ) );
 	} elseif ( 'gj_mail' === $column ) {
 		echo esc_html( gj_contact_mail_status( $post_id ) );
+	} elseif ( 'gj_review' === $column && get_post_meta( $post_id, '_gj_business_request_destination', true ) ) {
+		echo esc_html( get_post_meta( $post_id, '_gj_business_request_title', true ) ) . '<br>';
+		echo esc_html( gj_business_request_status( $post_id ) );
 	} elseif ( 'gj_review' === $column && get_post_meta( $post_id, '_gj_feedback_destination', true ) ) {
 		echo esc_html( get_post_meta( $post_id, '_gj_feedback_title', true ) ) . '<br>';
 		echo esc_html( ucfirst( get_post_meta( $post_id, '_gj_feedback_review', true ) ?: 'new' ) );
@@ -142,6 +145,7 @@ add_action( 'add_meta_boxes_gj_submission', function ( $post ) {
 				echo '<a class="button" href="' . esc_url( $url ) . '">Mark ' . esc_html( $state ) . '</a> ';
 			}
 		}
+		if ( function_exists( 'gj_business_request_admin_details' ) ) { gj_business_request_admin_details( $post->ID ); }
 		echo '<p><strong>Email notification:</strong> ' . esc_html( gj_contact_mail_status( $post->ID ) ) . '</p><hr>';
 		echo '<div style="white-space:pre-wrap;overflow-wrap:anywhere">' . esc_html( $post->post_content ) . '</div>';
 	}, 'gj_submission', 'normal', 'high' );

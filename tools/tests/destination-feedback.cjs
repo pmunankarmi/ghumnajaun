@@ -5,15 +5,15 @@ const path = require('node:path');
 const script = fs.readFileSync(path.resolve(__dirname, '../../wordpress/ghumnajaun/assets/destination-feedback.js'), 'utf8');
 const endpoint = 'https://example.test/wp-admin/admin-ajax.php';
 
-async function submit(responses) {
+async function submit(responses, business = false) {
 	const button = { disabled: true };
 	const status = { hidden: true, dataset: {} };
-	const fields = {action: 'gj_destination_feedback', destination_id: '10', topic: 'missing', body: 'Test suggestion'};
+	const fields = {action: business ? 'gj_business_request' : 'gj_destination_feedback', destination_id: '10', topic: 'missing', body: 'Test suggestion'};
 	const requests = [];
 	const form = {
 		// A real form exposes the named hidden input instead of the action URL.
 		action: { tagName: 'INPUT', value: fields.action },
-		dataset: { sending: 'Sending', success: 'Received', invalid: 'Invalid', limited: 'Wait', failed: 'Failed' },
+		dataset: { ...(business ? {nonceAction: 'gj_business_nonce'} : {}), sending: 'Sending', success: 'Received', invalid: 'Invalid', limited: 'Wait', failed: 'Failed' },
 		getAttribute(name) { assert.equal(name, 'action'); return endpoint; },
 		querySelector(selector) { return selector === 'button[type="submit"]' ? button : status; },
 		addEventListener(name, callback) { assert.equal(name, 'submit'); this.submit = callback; },
@@ -26,7 +26,7 @@ async function submit(responses) {
 		constructor(source) { assert.equal(source, form); super(fields); }
 	}
 	vm.runInNewContext(script, {
-		document: { querySelector() { return form; } },
+		document: { querySelectorAll() { return [form]; } },
 		URLSearchParams, FormData: FormDataMock, AbortController, setTimeout, clearTimeout,
 		async fetch(url, options) {
 			requests.push({url, action: options.body.get('action'), body: Object.fromEntries(options.body)});
@@ -68,4 +68,8 @@ async function submit(responses) {
 	assert.equal(failed.status.textContent, 'Failed');
 	assert.equal(failed.form.resetCalled, undefined);
 	console.log('PASS nonce failure prevents submission');
+	const listing = await submit([nonce, {success: true}], true);
+	assert.deepEqual(listing.requests.map(r => r.action), ['gj_business_nonce', 'gj_business_request']);
+	assert.equal(listing.status.dataset.state, 'success');
+	console.log('PASS business form uses its own fresh nonce and request action');
 })().catch(error => { console.error(error); process.exitCode = 1; });

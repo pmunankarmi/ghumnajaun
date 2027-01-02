@@ -4,7 +4,8 @@ defined( 'ABSPATH' ) || exit;
 
 $destination_id = get_the_ID();
 $section_state = gj_destination_sections( $destination_id );
-if ( ! $section_state['eat'] ) { return; }
+$show_businesses = gj_business_section_available( $destination_id );
+if ( ! $section_state['eat'] && ! $show_businesses ) { return; }
 // Optional heading override for this destination.
 $eat_stay_heading = get_field( 'eat_stay_heading', $destination_id ) ?: __( 'Eat & stay', 'ghumnajaun' );
 $venues = $section_state['venues'];
@@ -19,9 +20,12 @@ foreach ( $venues as $venue ) {
 ?>
 <section aria-labelledby="gj-eat-title" id="gj-eat">
 			<h2 id="gj-eat-title"><?php echo esc_html( $eat_stay_heading ); ?></h2>
+			<?php if ( gj_destination_has_content( get_field( 'meal_note', $destination_id ) ) ) : ?>
 			<p class="trip-section-note" data-trip-meal-note="">
 				<?php echo esc_html( get_field( 'meal_note', $destination_id ) ); ?>
 			</p>
+			<?php endif; ?>
+			<?php if ( count( $venues ) > count( $stays ) ) : ?>
 			<div class="trip-meals" data-trip-meals=""><?php
 foreach ( $venues as $meal ) :
 	if ( ( $meal['venue_kind'] ?? 'meal' ) === 'stay' ) {
@@ -47,6 +51,7 @@ foreach ( $venues as $meal ) :
 				</article>
 <?php endforeach; ?>
 			</div>
+			<?php endif; ?>
 			<div class="trip-overnight">
 				<?php if ( $stays ) : ?>
 				<h3><?php esc_html_e( 'Stay nearby', 'ghumnajaun' ); ?></h3>
@@ -79,4 +84,8 @@ foreach ( array( 'Restaurants' => __( 'Find nearby restaurants', 'ghumnajaun' ),
 
 				</div>
 			</div>
+			<?php if ( $show_businesses ) {
+				get_template_part( 'template-parts/destination/business-listings', null, array( 'groups' => gj_destination_businesses( $destination_id ) ) );
+				get_template_part( 'template-parts/destination/business-request' );
+			} ?>
 		</section>

@@ -501,6 +501,15 @@ msgstr "बूढानीलकण्ठ"
 msgid "Budhanilkantha Temple, Kathmandu"
 msgstr "बूढानीलकण्ठ मन्दिर, काठमाडौं"
 
+msgid "Business location"
+msgstr "व्यवसायको स्थान"
+
+msgid "Business name"
+msgstr "व्यवसायको नाम"
+
+msgid "Business type"
+msgstr "व्यवसायको प्रकार"
+
 msgid "By bus"
 msgstr "बसबाट"
 
@@ -518,6 +527,9 @@ msgstr "CC BY-SA"
 
 msgid "COUNTRYSIDE OUTING"
 msgstr "गाउँघरतिर घुमघाम"
+
+msgid "Call"
+msgstr "फोन गर्नुहोस्"
 
 msgid "Carved stone detail on the temple wall"
 msgstr "मन्दिरको भित्तामा रहेको ढुङ्गाको कलाकृति"
@@ -786,6 +798,9 @@ msgstr "सार्वजनिक यातायात प्रयोग ग
 msgid "Contact"
 msgstr "सम्पर्क"
 
+msgid "Contact person"
+msgstr "सम्पर्क व्यक्ति"
+
 msgid "Contact us"
 msgstr "सम्पर्क गर्नुहोस्"
 
@@ -1040,6 +1055,15 @@ msgstr "परिवार"
 
 msgid "Family trips with kids"
 msgstr "बालबालिकासँग पारिवारिक घुमघाम"
+
+msgid "Feature your business"
+msgstr "आफ्नो व्यवसायलाई चिनाउनुहोस्"
+
+msgid "Featured business"
+msgstr "विशेष व्यवसाय"
+
+msgid "Featured businesses"
+msgstr "विशेष व्यवसायहरू"
 
 msgid "Featured destinations"
 msgstr "विशेष गन्तव्यहरू"
@@ -1377,6 +1401,9 @@ msgstr "इतिहास"
 msgid "History of %s"
 msgstr "%s को इतिहास"
 
+msgid "Homestay"
+msgstr "होमस्टे"
+
 msgid "Honeymoon"
 msgstr "मधुमास"
 
@@ -1388,6 +1415,9 @@ msgstr "नवविवाहित जोडीका लागि एकदि
 
 msgid "Hosting and email services may process technical records needed to deliver the site or messages, maintain security and investigate faults. These records may include IP addresses, requested URLs, browser information and request times."
 msgstr "वेबसाइट वा सन्देश उपलब्ध गराउन, सुरक्षा कायम राख्न र समस्या पत्ता लगाउन होस्टिङ तथा इमेल सेवाले आवश्यक प्राविधिक अभिलेख प्रशोधन गर्न सक्छन्। यसमा IP ठेगाना, खोल्न खोजिएको URL, ब्राउजरको विवरण र अनुरोध गरिएको समय समावेश हुन सक्छ।"
+
+msgid "Hotel"
+msgstr "होटल"
 
 msgid "Hotel Godawari"
 msgstr "होटल गोदावरी"
@@ -1709,6 +1739,9 @@ msgstr "सूचीकरण र सहकार्य"
 
 msgid "Listings marked as samples illustrate a possible listing. Their menus and prices are examples rather than confirmed offers."
 msgstr "“नमुना” भनेर चिनाइएका विवरणले सूची कस्तो हुन सक्छ भन्ने मात्र देखाउँछन्। तिनमा राखिएका मेनु र मूल्य उदाहरण हुन्, पुष्टि गरिएका प्रस्ताव होइनन्।"
+
+msgid "Local businesses"
+msgstr "स्थानीय व्यवसायहरू"
 
 msgid "Look across the surrounding hills when the sky is clear."
 msgstr "आकाश सफा हुँदा वरपरका पहाडहरू हेर्नुहोस्।"
@@ -2094,6 +2127,9 @@ msgstr "वैकल्पिक नक्सा र भिडियो लो�
 msgid "Other SAARC"
 msgstr "अन्य सार्क मुलुकका नागरिक"
 
+msgid "Other business"
+msgstr "अन्य व्यवसाय"
+
 msgid "Other feedback"
 msgstr "अन्य सुझाव"
 
@@ -2120,6 +2156,9 @@ msgstr "हाम्रा मार्गदर्शन पर्यटन ब
 
 msgid "Outing"
 msgstr "घुमघामको प्रकार"
+
+msgid "Own a restaurant, café, hotel or resort nearby? Let travellers discover your business on Ghumna Jaun."
+msgstr "नजिकै रेस्टुरेन्ट, क्याफे, होटल वा रिसोर्ट सञ्चालन गर्नुहुन्छ? घुम्न जाऔँमार्फत यात्रुहरूलाई आफ्नो व्यवसायबारे जानकारी दिनुहोस्।"
 
 msgid "PICNIC PARK · BALAJU, KATHMANDU"
 msgstr "पिकनिक पार्क · बालाजु, काठमाडौं"
@@ -2201,6 +2240,9 @@ msgstr "फर्पिङ"
 
 msgid "Pharping brings together Buddhist and Hindu pilgrimage sites on the southern side of the valley. Visit Asura Cave and Vajrayogini Temple as separate stops around town, then continue to Dakshinkali if you have time."
 msgstr "उपत्यकाको दक्षिणतिरको फर्पिङमा बौद्ध र हिन्दू तीर्थस्थल छन्। बस्ती वरपरका असुर गुफा र वज्रयोगिनी मन्दिर छुट्टाछुट्टै घुम्नुहोस्। समय मिले दक्षिणकालीतिर पनि जानुहोस्।"
+
+msgid "Phone / WhatsApp"
+msgstr "फोन / ह्वाट्सएप"
 
 msgid "Photo Credits page"
 msgstr "तस्बिरको श्रेयसम्बन्धी पृष्ठ"
@@ -2310,6 +2352,9 @@ msgstr "भ्रमणको तयारी"
 msgid "Plan your visit to %s"
 msgstr "%s भ्रमणको योजना"
 
+msgid "Please check your business details and try again."
+msgstr "कृपया व्यवसायको विवरण जाँचेर फेरि प्रयास गर्नुहोस्।"
+
 msgid "Please check your feedback and try again."
 msgstr "कृपया आफ्नो सुझाव जाँचेर फेरि प्रयास गर्नुहोस्।"
 
@@ -2418,8 +2463,17 @@ msgstr "सम्बन्धित गन्तव्यहरू"
 msgid "Reply-To:"
 msgstr "Reply-To:"
 
+msgid "Request a listing"
+msgstr "सूचीकरणका लागि अनुरोध गर्नुहोस्"
+
+msgid "Resort"
+msgstr "रिसोर्ट"
+
 msgid "Resort website"
 msgstr "रिसोर्टको वेबसाइट"
+
+msgid "Restaurant / Café"
+msgstr "रेस्टुरेन्ट / क्याफे"
 
 msgid "Restaurant details"
 msgstr "रेस्टुरेन्टको विवरण"
@@ -2598,6 +2652,9 @@ msgstr "टिकट विवरण हेर्नुहोस्"
 msgid "Select and copy the link below."
 msgstr "तलको लिङ्क छानेर प्रतिलिपि गर्नुहोस्।"
 
+msgid "Select business type"
+msgstr "व्यवसायको प्रकार छान्नुहोस्"
+
 msgid "Send information that you have the right to share, and identify the destination or listing concerned. We may review factual suggestions when maintaining a guide."
 msgstr "आफूलाई साझा गर्ने अधिकार भएको जानकारी मात्र पठाउनुहोस् र सम्बन्धित गन्तव्य वा सूची स्पष्ट पार्नुहोस्। मार्गदर्शन अद्यावधिक गर्दा हामी तथ्यसम्बन्धी सुझावको समीक्षा गर्न सक्छौँ।"
 
@@ -2609,6 +2666,9 @@ msgstr "सुझाव पठाउनुहोस्"
 
 msgid "Send us a message and we’ll reply by email."
 msgstr "हामीलाई सन्देश पठाउनुहोस्। हामी इमेलबाट जवाफ दिनेछौँ।"
+
+msgid "Sending your listing request…"
+msgstr "तपाईंको सूचीकरण अनुरोध पठाउँदै…"
 
 msgid "Sending your suggestion…"
 msgstr "तपाईंको सुझाव पठाउँदै…"
@@ -2817,6 +2877,9 @@ msgstr "गोदावरी वनस्पति उद्यानको ख
 msgid "Stupa"
 msgstr "स्तूप"
 
+msgid "Submit listing request"
+msgstr "सूचीकरण अनुरोध पठाउनुहोस्"
+
 msgid "Suggest a favourite spot, share an update to a guide or tell us about your restaurant, stay or travel service."
 msgstr "आफूलाई मन परेको ठाउँ सुझाउनुहोस्, मार्गदर्शनमा सच्याउनुपर्ने कुरा पठाउनुहोस् वा आफ्नो रेस्टुरेन्ट, बासस्थान वा यात्रा सेवाबारे बताउनुहोस्।"
 
@@ -2964,6 +3027,9 @@ msgstr "प्राविधिक अभिलेख र सेवा प्�
 msgid "Telkot, Bhaktapur"
 msgstr "तेलकोट, भक्तपुर"
 
+msgid "Tell us about your business"
+msgstr "आफ्नो व्यवसायबारे बताउनुहोस्"
+
 msgid "Tell us about your venue or service, where it is based and how people can reach you."
 msgstr "आफ्नो ठाउँ वा सेवाबारे बताउनुहोस्। कहाँ छ र मानिसले कसरी सम्पर्क गर्न वा पुग्न सक्छन् भन्ने जानकारी पनि दिनुहोस्।"
 
@@ -3035,6 +3101,9 @@ msgstr "मन्दिर · सूर्यविनायक, भक्तप
 
 msgid "Terms of Use"
 msgstr "प्रयोगका सर्तहरू"
+
+msgid "Thank you! Your listing request has been received."
+msgstr "धन्यवाद! तपाईंको सूचीकरण अनुरोध प्राप्त भयो।"
 
 msgid "Thank you! Your suggestion has been received."
 msgstr "धन्यवाद! तपाईंको सुझाव प्राप्त भयो।"
@@ -3564,6 +3633,9 @@ msgstr "तपाईंको सोधपुछको जवाफ दिन, �
 msgid "We may update these terms as the service changes. The revision date appears at the top of this page."
 msgstr "सेवा बदलिँदा यी सर्त अद्यावधिक गर्न सक्छौँ। संशोधन गरिएको मिति पृष्ठको माथि दिइएको हुन्छ।"
 
+msgid "We review each request before featuring a business. Contact details are private until public business information has been verified and approved."
+msgstr "व्यवसायलाई सूचीमा राख्नुअघि प्रत्येक अनुरोधको समीक्षा गरिन्छ। सार्वजनिक व्यवसायको जानकारी प्रमाणित र स्वीकृत नभएसम्म सम्पर्क विवरण गोप्य राखिन्छ।"
+
 msgid "We save your choice in local storage under “ghumna-jaun-consent” for up to 180 days. If storage is unavailable, your choice lasts for the current page visit. Rejecting later stops future embed loading. You may need browser controls to clear cookies or storage already set by a provider."
 msgstr "तपाईंको रोजाइ ब्राउजरको local storage मा “ghumna-jaun-consent” नाममा बढीमा 180 दिनसम्म राखिन्छ। भण्डारण उपलब्ध नभए रोजाइ अहिले खोलिएको पृष्ठसम्म मात्र लागू हुन्छ। पछि अस्वीकार गर्दा त्यसपछिका बाह्य सामग्री लोड हुँदैनन्। सेवा प्रदायकले पहिले नै राखेका कुकी वा विवरण हटाउन ब्राउजरको सेटिङ प्रयोग गर्नुपर्ने हुन सक्छ।"
 
@@ -3572,6 +3644,9 @@ msgstr "नयाँ सम्पर्क फारम, विश्लेष�
 
 msgid "Wear shoes with grip for the stone steps and carry water."
 msgstr "ढुङ्गाका सिँढीमा नचिप्लिने जुत्ता लगाउनुहोस् र पानी बोक्नुहोस्।"
+
+msgid "Website / Facebook page (optional)"
+msgstr "वेबसाइट / फेसबुक पेज (ऐच्छिक)"
 
 msgid "Weekend outings"
 msgstr "सप्ताहान्तको घुमघाम"

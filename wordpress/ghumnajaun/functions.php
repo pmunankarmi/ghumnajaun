@@ -31,3 +31,5 @@ require_once get_template_directory() . '/includes/updates.php';
 require_once get_template_directory() . '/includes/travel-tags.php';
 require_once get_template_directory() . '/includes/facebook-sharing.php';
 require_once get_template_directory() . '/includes/destination-feedback.php';
+require_once get_template_directory() . '/includes/businesses.php';
+require_once get_template_directory() . '/includes/business-requests.php';

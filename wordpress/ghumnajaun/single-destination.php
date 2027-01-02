@@ -76,7 +76,7 @@ while ( have_posts() ) :
 		<?php if ( $section_state['getting'] ) : ?>
 		<a class="page-link" href="#gj-getting"><?php esc_html_e( 'Getting there', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
-		<?php if ( $section_state['eat'] ) : ?>
+		<?php if ( $section_state['eat'] || gj_business_section_available( $destination_id ) ) : ?>
 		<a class="page-link" href="#gj-eat"><?php esc_html_e( 'Eat & stay', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
 		<?php if ( $section_state['day'] ) : ?>
