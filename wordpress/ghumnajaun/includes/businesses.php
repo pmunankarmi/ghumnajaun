@@ -137,6 +137,72 @@ add_action( 'manage_gj_business_posts_custom_column', function ( $column, $id ) 
 	}
 }, 10, 2 );
 
+/** One destination choice per linked language group, preferring the English guide. */
+function gj_business_admin_destination_choices() {
+	$destinations = get_posts( array(
+		'post_type' => 'destination', 'post_status' => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+		'posts_per_page' => -1, 'orderby' => 'title', 'order' => 'ASC',
+		'suppress_filters' => true, 'lang' => '', 'update_post_meta_cache' => false,
+	) );
+	$by_id = array();
+	foreach ( $destinations as $destination ) { $by_id[ $destination->ID ] = $destination; }
+	$choices = $seen = array();
+	foreach ( $destinations as $destination ) {
+		$id = (int) $destination->ID;
+		if ( isset( $seen[ $id ] ) ) { continue; }
+		$translations = function_exists( 'pll_get_post_translations' ) ? pll_get_post_translations( $id ) : array();
+		$canonical = isset( $by_id[ $translations['en'] ?? 0 ] ) ? (int) $translations['en'] : $id;
+		foreach ( gj_business_destination_ids( array( $id ) ) as $linked_id ) { $seen[ $linked_id ] = true; }
+		$guide = $by_id[ $canonical ];
+		$label = $guide->post_title ?: sprintf( __( 'Destination #%d', 'ghumnajaun' ), $canonical );
+		if ( 'publish' !== $guide->post_status ) { $label .= ' (' . $guide->post_status . ')'; }
+		$choices[ $canonical ] = $label;
+	}
+	natcasesort( $choices );
+	return $choices;
+}
+
+function gj_business_admin_destination_filter_id() {
+	$value = $_GET['gj_destination'] ?? '';
+	if ( ! is_string( $value ) || ! preg_match( '/^[1-9][0-9]*$/D', $value ) ) { return 0; }
+	$id = absint( $value );
+	return 'destination' === get_post_type( $id ) ? $id : 0;
+}
+
+add_action( 'restrict_manage_posts', function ( $post_type, $which ) {
+	if ( 'gj_business' !== $post_type || 'top' !== $which || ! current_user_can( 'manage_options' ) ) { return; }
+	$selected_ids = gj_business_destination_ids( array( gj_business_admin_destination_filter_id() ) );
+	echo '<label class="screen-reader-text" for="gj_destination">' . esc_html__( 'Filter by destination', 'ghumnajaun' ) . '</label>';
+	echo '<select name="gj_destination" id="gj_destination"><option value="">' . esc_html__( 'All destinations', 'ghumnajaun' ) . '</option>';
+	foreach ( gj_business_admin_destination_choices() as $id => $label ) {
+		echo '<option value="' . esc_attr( $id ) . '"' . selected( in_array( $id, $selected_ids, true ), true, false ) . '>' . esc_html( $label ) . '</option>';
+	}
+	echo '</select>';
+}, 10, 2 );
+
+/** Match ACF's serialized numeric relationship values, never array indexes or partial IDs. */
+function gj_business_admin_destination_meta_clause( $ids ) {
+	$ids = array_filter( array_map( 'absint', (array) $ids ) );
+	if ( ! $ids ) { return array(); }
+	$alternatives = implode( '|', $ids );
+	return array(
+		'key' => 'business_destinations',
+		'value' => '^a:[0-9]+:[{](i:[0-9]+;(s:[0-9]+:"[0-9]+";|i:[0-9]+;))*i:[0-9]+;(s:[0-9]+:"(' . $alternatives . ')";|i:(' . $alternatives . ');)',
+		'compare' => 'REGEXP',
+	);
+}
+
+add_action( 'pre_get_posts', function ( $query ) {
+	global $pagenow;
+	if ( ! is_admin() || 'edit.php' !== $pagenow || ! $query->is_main_query() || 'gj_business' !== $query->get( 'post_type' ) || ! current_user_can( 'manage_options' ) ) { return; }
+	$id = gj_business_admin_destination_filter_id();
+	if ( ! $id ) { return; }
+	$clause = gj_business_admin_destination_meta_clause( gj_business_destination_ids( array( $id ) ) );
+	if ( ! $clause ) { return; }
+	$existing = $query->get( 'meta_query' );
+	$query->set( 'meta_query', empty( $existing ) ? array( $clause ) : array( 'relation' => 'AND', $existing, $clause ) );
+} );
+
 /** Invalidate old and new guide links after native/ACF updates, including removals. */
 function gj_business_queue_cache_purge( $business_id ) {
 	if ( get_post_type( $business_id ) !== 'gj_business' ) { return; }

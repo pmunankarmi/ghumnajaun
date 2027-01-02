@@ -20,7 +20,9 @@ function esc_html( $s ) { return htmlspecialchars( (string) $s, ENT_QUOTES, 'UTF
 function esc_attr( $s ) { return esc_html( $s ); }
 function esc_url( $s ) { return esc_html( $s ); }
 function esc_html_e( $s, ...$args ) { echo esc_html( $s ); }
+function esc_html__( $s, ...$args ) { return esc_html( $s ); }
 function esc_attr__( $s, ...$args ) { return esc_attr( $s ); }
+function selected( $selected, $current, $echo = true ) { $result = $selected == $current ? ' selected="selected"' : ''; if ( $echo ) { echo $result; } return $result; }
 function wp_parse_url( $s ) { return parse_url( $s ); }
 function esc_url_raw( $s, ...$args ) { return $s; }
 function absint( $n ) { return abs( (int) $n ); }
@@ -30,7 +32,12 @@ function get_post_status( $id ) { return get_post( $id )->post_status ?? ''; }
 function get_post_field( $field, $id ) { return get_post( $id )->$field ?? ''; }
 function get_the_title( $p ) { return ( is_object( $p ) ? $p : get_post( $p ) )->post_title; }
 function get_permalink( $p ) { return 'https://example.test/destination/' . $p->ID; }
-function get_posts( $args ) { check( $args['post_status'] === 'publish' && $args['post_type'] === 'gj_business', 'Only published businesses queried' ); return array_filter( $GLOBALS['posts'], fn ( $p ) => 'gj_business' === $p->post_type ); }
+function get_posts( $args ) {
+	if ( 'destination' === $args['post_type'] ) { return array_filter( $GLOBALS['posts'], fn ( $p ) => 'destination' === $p->post_type && in_array( $p->post_status, $args['post_status'], true ) ); }
+	check( $args['post_status'] === 'publish' && $args['post_type'] === 'gj_business', 'Only published businesses queried' );
+	return array_filter( $GLOBALS['posts'], fn ( $p ) => 'gj_business' === $p->post_type );
+}
+function is_admin() { return $GLOBALS['admin_context'] ?? true; }
 function is_preview() { return $GLOBALS['preview'] ?? false; }
 function pll_get_post_translations( $id ) { return in_array( $id, array( 10, 11 ) ) ? array( 'en' => 10, 'ne' => 11 ) : array(); }
 function gj_is_nepali() { return $GLOBALS['ne'] ?? false; }
@@ -113,5 +120,35 @@ $admin = false;
 check( gj_destination_businesses( 12 ) === array( 'free' => array(), 'featured' => array() ) && ! gj_business_listings_available( 10 ), 'Unauthorized preview cannot display listings or the request form' );
 $admin = true; $preview = false;
 check( gj_destination_businesses( 12 ) === array( 'free' => array(), 'featured' => array() ), 'Draft business listings never appear outside the authorized preview' );
+
+$choices = gj_business_admin_destination_choices();
+check( $choices === array( 10 => 'Dhulikhel', 12 => 'Draft guide (draft)', 13 => 'Protected guide' ), 'Admin filter includes drafts, sorts titles and avoids duplicate translated guides' );
+$_GET['gj_destination'] = '11';
+ob_start(); foreach ( $hooks['restrict_manage_posts'] as $callback ) { $callback( 'gj_business', 'top' ); } $dropdown = ob_get_clean();
+check( str_contains( $dropdown, 'All destinations' ) && str_contains( $dropdown, 'value="10" selected="selected"' ) && ! str_contains( $dropdown, 'Dhulikhel NE' ), 'Admin dropdown recognizes either language and selects the canonical option' );
+ob_start(); foreach ( $hooks['restrict_manage_posts'] as $callback ) { $callback( 'post', 'top' ); $callback( 'gj_business', 'bottom' ); } $dropdown_elsewhere = ob_get_clean();
+check( '' === $dropdown_elsewhere, 'Admin dropdown is limited to the top of the Businesses list' );
+$clause = gj_business_admin_destination_meta_clause( gj_business_destination_ids( array( 10 ) ) );
+$matches = fn ( $values ) => preg_match( '~' . $clause['value'] . '~', serialize( $values ) ) === 1;
+check( $matches( array( '10' ) ) && $matches( array( 88, 11 ) ) && $matches( array( '88', 10, '99' ) ) && $matches( array( 88, '11' ) ), 'Filter matches exact linked IDs with either string or integer ACF serialization' );
+check( ! $matches( array( '110', '111' ) ) && ! $matches( array_fill( 0, 14, 99 ) ) && ! $matches( array( 99, 101, 111 ) ), 'Filter does not match partial IDs or numeric serialized array indexes' );
+class Business_Admin_Query {
+	public $vars; public $main;
+	public function __construct( $vars, $main = true ) { $this->vars = $vars; $this->main = $main; }
+	public function get( $key ) { return $this->vars[$key] ?? null; }
+	public function set( $key, $value ) { $this->vars[$key] = $value; }
+	public function is_main_query() { return $this->main; }
+}
+$pagenow = 'edit.php';
+$existing = array( array( 'key' => 'business_featured', 'value' => '1' ) );
+$query = new Business_Admin_Query( array( 'post_type' => 'gj_business', 'meta_query' => $existing, 's' => 'hotel', 'post_status' => 'draft' ) );
+foreach ( $hooks['pre_get_posts'] as $callback ) { $callback( $query ); }
+check( $query->get( 'meta_query' ) === array( 'relation' => 'AND', $existing, gj_business_admin_destination_meta_clause( array( 11, 10 ) ) ) && 'hotel' === $query->get( 's' ) && 'draft' === $query->get( 'post_status' ), 'Destination admin filter combines with existing status, search and meta constraints' );
+foreach ( array( new Business_Admin_Query( array( 'post_type' => 'post' ) ), new Business_Admin_Query( array( 'post_type' => 'gj_business' ), false ) ) as $unrelated ) {
+	foreach ( $hooks['pre_get_posts'] as $callback ) { $callback( $unrelated ); }
+	check( null === $unrelated->get( 'meta_query' ), 'Unrelated and secondary queries remain unchanged' );
+}
+foreach ( array( '0', '10x', array( 10 ), '20' ) as $bad ) { $_GET['gj_destination'] = $bad; check( 0 === gj_business_admin_destination_filter_id(), 'Invalid destination filter is ignored' ); }
+unset( $_GET['gj_destination'] );
 for ( $i = 0; $i < 4; $i++ ) { request(); }
 check( request()->status === 429, 'Requests share contact abuse limit' );
