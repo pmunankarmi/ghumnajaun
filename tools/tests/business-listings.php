@@ -105,5 +105,13 @@ $free_html = explode( 'trip-business-featured', $html )[0];
 check( str_contains( $free_html, 'trip-business-list-row' ) && ! str_contains( $free_html, 'trip-business-card' ) && ! str_contains( $free_html, 'tel:' ) && ! str_contains( $free_html, 'private-free' ) && ! str_contains( $free_html, 'maps-free' ) && ! str_contains( $free_html, 'wa.me' ), 'Free listings are simple rows with no contact details or links' );
 check( str_contains( $html, 'tel:+9779810000000' ) && str_contains( $html, 'https://wa.me/9779810000000' ) && str_contains( $html, 'https://example.test/featured' ), 'Featured cards retain approved contact links' );
 check( gj_destination_businesses( 12 ) === array('free'=>array(),'featured'=>array()) && ! gj_business_section_available( 13 ), 'No business form or listing on draft or protected destination' );
+$meta[21]['business_destinations'][] = '12';
+$preview = true;
+check( array_column( gj_destination_businesses( 12 )['free'], 'ID' ) === array( 21 ) && ! gj_business_section_available( 12 ), 'An authorized draft preview shows only approved linked listings, never the request form' );
+check( ! gj_business_listings_available( 13 ) && ! gj_business_section_available( 13 ), 'Password-protected destination stays excluded in preview' );
+$admin = false;
+check( gj_destination_businesses( 12 ) === array( 'free' => array(), 'featured' => array() ) && ! gj_business_listings_available( 10 ), 'Unauthorized preview cannot display listings or the request form' );
+$admin = true; $preview = false;
+check( gj_destination_businesses( 12 ) === array( 'free' => array(), 'featured' => array() ), 'Draft business listings never appear outside the authorized preview' );
 for ( $i = 0; $i < 4; $i++ ) { request(); }
 check( request()->status === 429, 'Requests share contact abuse limit' );

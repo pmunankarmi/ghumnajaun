@@ -67,6 +67,15 @@ function gj_business_section_available( $id ) {
 	return ! is_preview() && 'publish' === get_post_status( $id ) && ! get_post_field( 'post_password', $id );
 }
 
+/** Editors may review approved listings on a draft preview, but never submit requests there. */
+function gj_business_listings_available( $id ) {
+	return gj_business_section_available( $id ) || ( is_preview()
+		&& 'destination' === get_post_type( $id )
+		&& in_array( get_post_status( $id ), array( 'publish', 'draft', 'pending', 'future' ), true )
+		&& ! get_post_field( 'post_password', $id )
+		&& current_user_can( 'edit_post', $id ) );
+}
+
 function gj_business_is_featured( $id ) {
 	$expiry = (string) get_post_meta( $id, 'business_expiry', true );
 	return (bool) get_post_meta( $id, 'business_featured', true ) && ( '' === $expiry || ( preg_match( '/^\d{8}$/D', $expiry ) && $expiry >= current_time( 'Ymd' ) ) );
@@ -75,7 +84,7 @@ function gj_business_is_featured( $id ) {
 /** Match exact linked IDs, including translations, never titles or slug fragments. */
 function gj_destination_businesses( $destination_id ) {
 	$groups = array( 'free' => array(), 'featured' => array() );
-	if ( ! gj_business_section_available( $destination_id ) ) { return $groups; }
+	if ( ! gj_business_listings_available( $destination_id ) ) { return $groups; }
 	$ids = gj_business_destination_ids( array( $destination_id ) );
 	if ( ! $ids ) { return $groups; }
 	$meta = array( 'relation' => 'OR' );

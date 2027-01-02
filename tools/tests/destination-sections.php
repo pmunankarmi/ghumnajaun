@@ -40,6 +40,7 @@ function is_singular( $type = '' ) { return $type === '' || $type === ( $GLOBALS
 function get_post_status( $id ) { return $GLOBALS['fixture_status'] ?? 'publish'; }
 function post_password_required( $id ) { return $GLOBALS['fixture_protected'] ?? false; }
 function is_preview() { return $GLOBALS['fixture_preview'] ?? false; }
+function current_user_can( $cap, ...$args ) { return $GLOBALS['fixture_edit_permission'] ?? false; }
 function gj_external_seo() { return $GLOBALS['fixture_external_seo'] ?? false; }
 function get_permalink( $id ) { return 'https://example.test/destination/fixture/'; }
 function get_bloginfo( $key ) { return $GLOBALS['fixture_language'] ?? 'en-US'; }
@@ -147,6 +148,20 @@ check( ! str_contains( $html, 'Incomplete row' ) && ! str_contains( $html, 'Inco
 check( strpos( $html, 'Destination introduction.' ) < strpos( $html, 'gj-visitor-information-title' ), 'Quick information follows introduction' );
 check( str_contains( $html, 'href="#gj-faq"' ), 'FAQs appear in section navigation' );
 check( strpos( $html, 'id="gj-experiences"' ) < strpos( $html, 'id="gj-history"' ), 'Things to do precedes History' );
+$saved_fields = $fields;
+$fields['dining_stays'] = array(
+	array( 'venue_kind' => 'meal', 'venue_stage' => '', 'venue_title' => 'General dining advice', 'venue_description' => 'Local food options.', 'venue_url' => '', 'venue_links' => array() ),
+	array( 'venue_kind' => 'meal', 'venue_stage' => '', 'venue_title' => 'General cafe advice', 'venue_description' => 'Options for a break.', 'venue_url' => '', 'venue_links' => array() ),
+	array( 'venue_kind' => 'meal', 'venue_stage' => '', 'venue_title' => 'General picnic advice', 'venue_description' => 'Plan a picnic.', 'venue_url' => '', 'venue_links' => array() ),
+	array( 'venue_kind' => 'stay', 'venue_title' => 'Plan a 2-Day, 1-Night Trip', 'venue_description' => 'Stay overnight.', 'venue_url' => '', 'venue_links' => array() ),
+	array( 'venue_kind' => 'stay', 'venue_title' => 'Existing linked stay', 'venue_description' => 'Accommodation advice.', 'venue_url' => 'https://example.test/stay', 'venue_links' => array() ),
+);
+ob_start(); get_template_part( 'template-parts/destination/eat-and-stay' ); $dining_html = ob_get_clean();
+check( substr_count( $dining_html, 'class="trip-card"' ) === 3 && strpos( $dining_html, 'General picnic advice' ) < strpos( $dining_html, 'Stay nearby' ), 'Three saved general information cards precede the stay section' );
+check( str_contains( $dining_html, 'class="trip-stay-editorial"' ) && ! str_contains( $dining_html, 'href=""' ) && str_contains( $dining_html, 'href="https://example.test/stay"' ), 'Editorial stays have no empty website link; valid existing website links remain' );
+ob_start(); get_template_part( 'template-parts/destination/eat-and-stay', null, array( 'business_groups' => array( 'free' => array( (object) array( 'ID' => 99, 'post_title' => 'Local business fixture' ) ), 'featured' => array() ) ) ); $directory_html = ob_get_clean();
+check( strpos( $directory_html, 'Stay nearby' ) < strpos( $directory_html, 'Local businesses' ) && strpos( $directory_html, 'Local businesses' ) < strpos( $directory_html, 'Feature your business' ) && str_contains( $directory_html, 'trip-business-list-row' ), 'General dining, stay information and free listings render before the listing request form' );
+$fields = $saved_fields;
 $text_section = explode( '</section>', explode( 'id="gj-experiences"', $html )[1] )[0];
 check( ! str_contains( $text_section, '<img' ), 'Existing plain-text activities render without added images' );
 // Images and formatted subheadings belong inside the existing editor content.

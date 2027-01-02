@@ -1,4 +1,7 @@
 /* Compact, contact-free local listings; expanded cards for featured businesses only. */
+#gj .trip-stays .trip-stay-editorial { display: block; padding: 0 0 10px; border: 0; }
+#gj .trip-stays .trip-stay-editorial > strong { display: block; margin-bottom: 5px; }
+#gj .trip-stays .trip-stay-editorial > span { display: block; line-height: 1.65; }
 #gj .trip-business-list { list-style: none; margin: 0; padding: 0; }
 #gj .trip-business-list-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 #gj .trip-business-list-row strong { font-weight: 600; }

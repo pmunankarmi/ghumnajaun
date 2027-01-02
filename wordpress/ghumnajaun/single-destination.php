@@ -6,6 +6,7 @@ while ( have_posts() ) :
 
 	$destination_id = get_the_ID();
 	$section_state = gj_destination_sections( $destination_id );
+	$business_groups = gj_destination_businesses( $destination_id );
 	$related_names = gj_related_destinations( $destination_id );
 	// Section headings come from ACF, with standard labels when empty.
 	$related_heading = get_field( 'related_heading', $destination_id ) ?: __( 'Related destinations', 'ghumnajaun' );
@@ -76,7 +77,7 @@ while ( have_posts() ) :
 		<?php if ( $section_state['getting'] ) : ?>
 		<a class="page-link" href="#gj-getting"><?php esc_html_e( 'Getting there', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
-		<?php if ( $section_state['eat'] || gj_business_section_available( $destination_id ) ) : ?>
+		<?php if ( $section_state['eat'] || gj_business_section_available( $destination_id ) || ! empty( $business_groups['free'] ) || ! empty( $business_groups['featured'] ) ) : ?>
 		<a class="page-link" href="#gj-eat"><?php esc_html_e( 'Eat & stay', 'ghumnajaun' ); ?></a>
 		<?php endif; ?>
 		<?php if ( $section_state['day'] ) : ?>
@@ -126,7 +127,7 @@ while ( have_posts() ) :
 		<?php get_template_part( 'template-parts/destination/history-and-video' ); ?>
 		<?php get_template_part( 'template-parts/destination/gallery' ); ?>
 		<?php get_template_part( 'template-parts/destination/plan-your-visit' ); ?>
-		<?php get_template_part( 'template-parts/destination/eat-and-stay' ); ?>
+		<?php get_template_part( 'template-parts/destination/eat-and-stay', null, array( 'business_groups' => $business_groups ) ); ?>
 		<?php get_template_part( 'template-parts/destination/day-plan' ); ?>
 		<?php if ( $faqs ) {
 			get_template_part( 'template-parts/destination/faq', null, array( 'faqs' => $faqs ) );
